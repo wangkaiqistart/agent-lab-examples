@@ -7,7 +7,7 @@
 无需 API 密钥，直接运行离线回放：
 
 ```bash
-cd lesson-1-1
+cd 1-1
 python3 replay_loop.py
 ```
 
