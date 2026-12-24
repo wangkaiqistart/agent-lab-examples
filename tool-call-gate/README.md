@@ -1,6 +1,6 @@
 # Tool Call 到 handler 之间，程序检查了什么？
 
-固定一次订单查询，逐项撤销过滤条件、读取权限和审批。观察 handler 调用次数、原始调用 ID 和反馈给模型的错误。
+同一条查单请求，为什么有时换了调用 ID，有时却执行了两次？用八种离线情境核对模型提议、实际回填、处理器次数和部分失败。
 
 ## 复现
 
@@ -8,15 +8,27 @@
 
 ```sh
 python -m pip install -r requirements.txt
-python tool_runtime.py
+python scenarios.py
 python -m unittest discover -v
 ```
 
 ## 从代码里找证据
 
+### 先固定问题，再改变一个条件
+
+[`scenarios.py · replay`](scenarios.py)　场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。
+
 ### 暴露协议，保留策略
 
 [`tool_runtime.py · to_model_tool`](tool_runtime.py)　提供给模型的工具只有名称、说明和输入约定，身份、风险与处理器都留在 Runtime。
+
+### 区分可见工具与执行许可
+
+[`conversation.py · model_request`](conversation.py)　可见时加入工具定义和自动选择选项。没有工具仍能回答，若旧消息仍提出调用，程序还要在执行前核对权限。
+
+### 保留提议，检查整批编号
+
+[`conversation.py · chat`](conversation.py)　先核对消息格式和调用 ID，再按顺序处理。确认相互独立的查询才能开启并行。收齐对应结果后才请求下一轮。
 
 ### 把跨字段校验留在程序内
 
@@ -26,6 +38,10 @@ python -m unittest discover -v
 
 [`tool_runtime.py · execute`](tool_runtime.py)　业务函数只在全部前置条件满足后执行。只读且幂等的瞬时故障可以消耗重试预算。输出错误不进入修复循环。
 
+### 核对获批的具体内容
+
+[`tool_runtime.py · approval_key`](tool_runtime.py)　这里把用户、调用编号、工具名和原始参数文本一起比较。多一个空格也会失配。真实写操作还要核对有效期、票据消费状态和业务回执。
+
 ### 让每个结果带着调用编号
 
 [`tool_batch.py · execute_bound`](tool_batch.py)　并行任务完成顺序可以改变。用原始 ID 收集，不靠列表下标猜配对关系。
@@ -34,19 +50,31 @@ python -m unittest discover -v
 
 [`minimal_tool_loop.py · roundtrip`](minimal_tool_loop.py)　结果写入历史时先保留 assistant 请求，再追加对应的 tool 消息。验证模型输入不泄露内部状态。
 
+### 把超时留给正确的查询
+
+[`test_gate.py · test_reverse_completion_keeps_partial_success`](test_gate.py)　call_B 先查到已付款订单 C，call_A 超时。检查结果归属以及最终回答，防止把查询失败说成没有订单。
+
+### 对照修正与重试
+
+[`test_gate.py · test_repair_changes_call_retry_keeps_call`](test_gate.py)　补齐筛选条件需要新提议。瞬时故障由 Runtime 在同一编号内重试。两边查到的订单相同，轮数和执行次数不同。
+
 ### 识别已经发生的调用
 
 [`test_gate.py · test_bad_output`](test_gate.py)　处理器额外返回用户标识，输出模型拒绝这个结果。调用次数是一次，不能误记为未执行。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 14 项测试，诊断日志和测试耗时无需逐字匹配。
+下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 29 项测试，诊断日志和测试耗时无需逐字匹配。
 
 ```text
-call_0 INVALID_ARGUMENT 处理次数 0
-call_1 INVALID_ARGUMENT 处理次数 0
-call_2 OK 处理次数 1
-{"orders":[{"order_id":"A","status":"pending","created_at":"2026-08-01","amount_cents":1200}]}
+正常查询 call_A=OK 处理器 1 次
+直接回答 无调用 处理器 0 次
+无可见工具 无调用 处理器 0 次
+越权提议 call_A=PERMISSION_DENIED 处理器 0 次
+修正参数 call_A=INVALID_ARGUMENT call_B=OK 处理器 1 次
+原参重试 call_A=OK 处理器 2 次
+部分超时 call_B=OK call_A=TIMEOUT 处理器 2 次
+输出异常 call_A=INVALID_OUTPUT 处理器 1 次
 ```
 
 ## 关键测试
@@ -63,8 +91,8 @@ python -m unittest -v test_gate.GateTests.test_bad_output
 
 ## 换一个条件
 
-把 limit 改成字符串，再将处理器改成多返回一个 user_id。比较两个错误码，观察哪一个发生在真实调用之后。
+先把查询上限改成字符串，再让处理器多返回一个 user_id。分别检查错误码、处理器次数和回填编号。用 python scenarios.py --json 可以对照 cases.json 的原始记录。
 
 ## 验证边界
 
-Pydantic 校验和异步超时真实执行，订单来自固定内存样本。示例审批仅用于一次会话的只读演示，真实退款另需绑定主体与完整参数。
+模型提议和回答由脚本生成，订单是内存样本。实际运行 Python 循环、参数校验、授权、异步处理和回填。部分超时由事件和异常注入，另有测试验证协程超时。未调用在线模型或支付服务。

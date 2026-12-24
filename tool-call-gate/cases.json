@@ -1,0 +1,266 @@
+[
+  {
+    "id": "single",
+    "title": "正常查询",
+    "question": "我有哪些待处理订单？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 2,
+    "proposed": {
+      "call_A": {
+        "status": "pending"
+      }
+    },
+    "observed": {
+      "call_A": {
+        "orders": [
+          {
+            "order_id": "A",
+            "status": "pending",
+            "created_at": "2026-08-01",
+            "amount_cents": 1200
+          }
+        ]
+      }
+    },
+    "trace": [
+      {
+        "id": "call_A",
+        "attempt": 1,
+        "code": "OK"
+      }
+    ],
+    "attempts": 1,
+    "answer": "待处理订单有 A。"
+  },
+  {
+    "id": "direct",
+    "title": "直接回答",
+    "question": "待处理是什么意思？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 1,
+    "proposed": {},
+    "observed": {},
+    "trace": [],
+    "attempts": 0,
+    "answer": "待处理表示订单仍在等待处理，无需读取个人订单。"
+  },
+  {
+    "id": "hidden",
+    "title": "无可见工具",
+    "question": "我有哪些待处理订单？",
+    "visible": [],
+    "choice": null,
+    "rounds": 1,
+    "proposed": {},
+    "observed": {},
+    "trace": [],
+    "attempts": 0,
+    "answer": "当前没有可用的订单查询工具，无法核实订单。"
+  },
+  {
+    "id": "denied",
+    "title": "越权提议",
+    "question": "我有哪些待处理订单？",
+    "visible": [],
+    "choice": null,
+    "rounds": 2,
+    "proposed": {
+      "call_A": {
+        "status": "pending"
+      }
+    },
+    "observed": {
+      "call_A": {
+        "error": {
+          "code": "PERMISSION_DENIED",
+          "message": "",
+          "retryable": false
+        }
+      }
+    },
+    "trace": [
+      {
+        "id": "call_A",
+        "attempt": 0,
+        "code": "PERMISSION_DENIED"
+      }
+    ],
+    "attempts": 0,
+    "answer": "没有读取权限，未查询订单。"
+  },
+  {
+    "id": "repair",
+    "title": "修正参数",
+    "question": "我有哪些待处理订单？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 3,
+    "proposed": {
+      "call_A": {},
+      "call_B": {
+        "status": "pending"
+      }
+    },
+    "observed": {
+      "call_A": {
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "[{\"path\": \"\", \"message\": \"Value error, status 与 created_from 至少提供一个\"}]",
+          "retryable": false
+        }
+      },
+      "call_B": {
+        "orders": [
+          {
+            "order_id": "A",
+            "status": "pending",
+            "created_at": "2026-08-01",
+            "amount_cents": 1200
+          }
+        ]
+      }
+    },
+    "trace": [
+      {
+        "id": "call_A",
+        "attempt": 0,
+        "code": "INVALID_ARGUMENT"
+      },
+      {
+        "id": "call_B",
+        "attempt": 1,
+        "code": "OK"
+      }
+    ],
+    "attempts": 1,
+    "answer": "待处理订单有 A。"
+  },
+  {
+    "id": "retry",
+    "title": "原参重试",
+    "question": "我有哪些待处理订单？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 2,
+    "proposed": {
+      "call_A": {
+        "status": "pending"
+      }
+    },
+    "observed": {
+      "call_A": {
+        "orders": [
+          {
+            "order_id": "A",
+            "status": "pending",
+            "created_at": "2026-08-01",
+            "amount_cents": 1200
+          }
+        ]
+      }
+    },
+    "trace": [
+      {
+        "id": "call_A",
+        "attempt": 2,
+        "code": "OK"
+      }
+    ],
+    "attempts": 2,
+    "answer": "待处理订单有 A。"
+  },
+  {
+    "id": "mixed",
+    "title": "部分超时",
+    "question": "待处理和已付款的订单分别有哪些？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 2,
+    "proposed": {
+      "call_A": {
+        "status": "pending"
+      },
+      "call_B": {
+        "status": "paid"
+      }
+    },
+    "observed": {
+      "call_B": {
+        "orders": [
+          {
+            "order_id": "C",
+            "status": "paid",
+            "created_at": "2026-08-01",
+            "amount_cents": 500
+          }
+        ]
+      },
+      "call_A": {
+        "error": {
+          "code": "TIMEOUT",
+          "message": "调用暂不可用",
+          "retryable": true
+        }
+      }
+    },
+    "trace": [
+      {
+        "id": "call_B",
+        "attempt": 1,
+        "code": "OK"
+      },
+      {
+        "id": "call_A",
+        "attempt": 1,
+        "code": "TIMEOUT"
+      }
+    ],
+    "attempts": 2,
+    "answer": "已付款订单有 C。待处理查询超时，暂时无法确认。"
+  },
+  {
+    "id": "output",
+    "title": "输出异常",
+    "question": "我有哪些待处理订单？",
+    "visible": [
+      "search_orders"
+    ],
+    "choice": "auto",
+    "rounds": 2,
+    "proposed": {
+      "call_A": {
+        "status": "pending"
+      }
+    },
+    "observed": {
+      "call_A": {
+        "error": {
+          "code": "INVALID_OUTPUT",
+          "message": "处理器输出不符合约定",
+          "retryable": false
+        }
+      }
+    },
+    "trace": [
+      {
+        "id": "call_A",
+        "attempt": 1,
+        "code": "INVALID_OUTPUT"
+      }
+    ],
+    "attempts": 1,
+    "answer": "返回数据未通过校验，暂时无法确认订单。"
+  }
+]
