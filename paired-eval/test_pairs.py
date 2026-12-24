@@ -12,6 +12,12 @@ class Pairs(unittest.TestCase):
         )
 
     def test_missing_both(self):
+        """两版恰好都漏掉最后一题，配对比较能发现吗？
+
+        从两份结果同时删掉末项，保留原评测计划。
+        缺失题必须标为 unpaired，发布结论为 hold。
+        只比较两边的交集会漏掉它。
+        """
         a, b = sample()
         changes, verdict = compare(PLAN, a[:-1], b[:-1])
         self.assertEqual((changes[-1], verdict), ("unpaired", "hold"))

@@ -1,4 +1,4 @@
-name: Offline examples
+name: Agent Lab examples
 on:
   push:
     branches: [main]
@@ -24,4 +24,51 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
       - run: python verify.py
+      - run: python verify.py --focus
       - run: python guide.py --check
+
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check Mini Chat over HTTP and SSE
+        working-directory: mini-chat
+        run: |
+          docker compose up --build --wait api
+          python check_http.py
+      - name: Check PostgreSQL and Redis through the draft API
+        working-directory: draft-store
+        run: |
+          sh stack.sh up --build --wait
+          sh stack.sh exec -T db postgres --version
+          sh stack.sh exec -T cache redis-server --version
+          python - <<'PY'
+          import subprocess
+          from check_stack import check, request
+
+          # 只在隔离的临时运行器里停缓存、重启 API。三次读取必须属于同一份新建草稿。
+          path = check()
+          def compose(*args):
+              subprocess.run(["sh", "stack.sh", *args], check=True)
+          compose("stop", "cache")
+          expected = {"body": "周六", "revision": 2}
+          assert request("GET", "/health/ready") == {"ready": True}
+          assert request("GET", path, source="database") == expected
+          compose("start", "cache")
+          compose("restart", "api")
+          compose("up", "--wait")
+          assert request("GET", path, source="database") == expected
+          assert request("GET", path, source="cache") == expected
+          print("缓存中断及 API 重启后，草稿均为周六 v2。")
+          PY
+      - name: Stop the temporary services
+        if: always()
+        run: |
+          docker compose -f mini-chat/compose.yaml down
+          sh draft-store/stack.sh down

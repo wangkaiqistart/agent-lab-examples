@@ -41,6 +41,18 @@ general-primary → general-backup success
 general-primary failed
 ```
 
+## 关键测试
+
+**状态码是 200，为什么仍要检查最后一个事件？**
+
+主路由输出半句后超时。响应中出现 response.failed，备用文本没有出现。用响应头里的请求编号核对轨迹，其中只有主路由的一次尝试。
+
+[查看断言 · `TestGateway.test_partial`](test_gateway.py#L65)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_gateway.TestGateway.test_partial
+```
+
 ## 换一个条件
 
 让主模型传出一个空字符串后超时，再换成非空文字。对照备用模型调用次数、末帧和对应的 Trace。

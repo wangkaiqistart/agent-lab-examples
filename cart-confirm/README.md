@@ -41,6 +41,18 @@ confirmation_stale
 handoff_ready invalid_confirmation 1
 ```
 
+## 关键测试
+
+**重放旧加购回执会让购物车从两件退回一件吗？**
+
+先加一件，再把总量设成两件。重放返回一件的原始回执，当前总量仍为两件。用原键换动作或数量都应报告 key_conflict。
+
+[查看断言 · `Shopping.test_repeat_after_change`](test_cart.py#L17)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_cart.Shopping.test_repeat_after_change
+```
+
 ## 换一个条件
 
 重复提交相同业务键，再改数量但沿用旧键。用更新前签发的确认尝试结算，观察交接记录有没有增加。

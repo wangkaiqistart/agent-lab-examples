@@ -56,7 +56,8 @@
     "group": "模型与调用",
     "dependencies": null,
     "test": "test_replay.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "CompactTests.test_actual_tool_result"
   },
   {
     "id": "model-harness",
@@ -112,7 +113,8 @@
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_harness.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "HarnessTests.test_deadline_after_sleep"
   },
   {
     "id": "streaming-run",
@@ -167,7 +169,8 @@
     "group": "模型与调用",
     "dependencies": null,
     "test": "test_stream.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "StreamTests.test_partial"
   },
   {
     "id": "prompt-contract",
@@ -215,7 +218,8 @@
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_prompt.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "PromptTests.test_literal"
   },
   {
     "id": "structured-repair",
@@ -269,7 +273,8 @@
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_decision.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Rules.test_never_search_on_failure"
   },
   {
     "id": "gateway-fallback",
@@ -318,7 +323,8 @@
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_gateway.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "TestGateway.test_partial"
   },
   {
     "id": "model-service",
@@ -373,7 +379,8 @@
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_service.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "ServiceTests.test_ledger"
   },
   {
     "id": "output-budget",
@@ -414,7 +421,8 @@
     "group": "模型与调用",
     "dependencies": null,
     "test": "test_budget.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Budget.test_unknown_steps"
   },
   {
     "id": "tool-call-gate",
@@ -475,7 +483,8 @@
     "group": "工具与权限",
     "dependencies": "requirements.txt",
     "test": "test_gate.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "GateTests.test_bad_output"
   },
   {
     "id": "tool-snapshot",
@@ -516,7 +525,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_registry.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "SnapshotTests.test_stable"
   },
   {
     "id": "mcp-session",
@@ -564,7 +574,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_exchange.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Exchange.test_paths"
   },
   {
     "id": "refund-approval",
@@ -612,7 +623,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_approval.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "TestApproval.test_race"
   },
   {
     "id": "cancellation",
@@ -660,7 +672,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_deadline.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "DeadlineTests.test_late_result"
   },
   {
     "id": "plugin-lifecycle",
@@ -707,7 +720,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_plugins.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "PluginTests.test_retry_only_failed"
   },
   {
     "id": "cart-confirm",
@@ -754,7 +768,8 @@
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_cart.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Shopping.test_repeat_after_change"
   },
   {
     "id": "loop-stop",
@@ -801,7 +816,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_guard.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "GuardTests.test_title_only"
   },
   {
     "id": "planning",
@@ -849,7 +865,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_plan.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "PlanningTests.test_late_failure"
   },
   {
     "id": "resume-write",
@@ -897,7 +914,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_resume_write.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "ResumeTests.test_reopen_after_commit"
   },
   {
     "id": "workspace",
@@ -944,7 +962,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_workspace.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "WorkspaceTests.test_missing"
   },
   {
     "id": "acceptance-gate",
@@ -991,7 +1010,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_evidence.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "EvidenceTests.test_mutation"
   },
   {
     "id": "interrupt-resume",
@@ -1046,7 +1066,8 @@
     "group": "编排与恢复",
     "dependencies": "requirements.txt",
     "test": "test_release.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "ReleaseTests.test_refusal_cannot_be_overridden"
   },
   {
     "id": "code-eval",
@@ -1088,7 +1109,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_audit.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "AuditTests.test_same_count_wrong_quote"
   },
   {
     "id": "replay-window",
@@ -1136,7 +1158,8 @@
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_window.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Window.test_evicted_cursor"
   },
   {
     "id": "context-pack",
@@ -1183,7 +1206,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_packing.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Packing.test_do_not_discard_broken_calls"
   },
   {
     "id": "working-memory",
@@ -1230,7 +1254,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_memory.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Memory.test_proposal_is_not_a_receipt"
   },
   {
     "id": "memory-scope",
@@ -1271,7 +1296,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_recall.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Recall.test_scope_and_time"
   },
   {
     "id": "retrieval-rank",
@@ -1320,7 +1346,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_rank.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Rank.test_right_index_wrong_claim"
   },
   {
     "id": "citation-budget",
@@ -1368,7 +1395,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_citation_budget.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "CitationTests.test_number_not_enough"
   },
   {
     "id": "wiki-impact",
@@ -1415,7 +1443,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_impact.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Impact.test_drift"
   },
   {
     "id": "hybrid-search",
@@ -1463,7 +1492,8 @@
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_search.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Scope.test_cut_too_early"
   },
   {
     "id": "delegation",
@@ -1511,7 +1541,8 @@
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_orders.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Checks.test_empty_order_and_owner"
   },
   {
     "id": "review-merge",
@@ -1558,7 +1589,8 @@
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_review_merge.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "MergeTests.test_arrival_order_does_not_choose_winner"
   },
   {
     "id": "skill-trace",
@@ -1599,7 +1631,8 @@
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_trace.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "TraceChecks.test_failed_or_wrong_read"
   },
   {
     "id": "trial-metrics",
@@ -1641,7 +1674,8 @@
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_trials.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Trials.test_unknown"
   },
   {
     "id": "paired-eval",
@@ -1682,7 +1716,8 @@
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_pairs.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Pairs.test_missing_both"
   },
   {
     "id": "inference-latency",
@@ -1724,7 +1759,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_latency.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Latency.test_end_has_overhead"
   },
   {
     "id": "cache-layers",
@@ -1771,7 +1807,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_cache.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Cache.test_revoke"
   },
   {
     "id": "policy-replay",
@@ -1812,7 +1849,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_replay.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Replay.test_switch"
   },
   {
     "id": "monitoring",
@@ -1854,7 +1892,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_metrics.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Metrics.test_gaps"
   },
   {
     "id": "canary-release",
@@ -1901,7 +1940,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_release.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Canary.test_in_flight"
   },
   {
     "id": "usage-ledger",
@@ -1949,7 +1989,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_usage_ledger.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "LedgerTests.test_unknown_is_not_free"
   },
   {
     "id": "platform-replay",
@@ -1997,7 +2038,8 @@
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_platform.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "PlatformTests.test_match_but_wrong"
   },
   {
     "id": "python-basics",
@@ -2045,7 +2087,8 @@
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_basics.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Basics.test_keep_cause"
   },
   {
     "id": "shell-status",
@@ -2087,7 +2130,8 @@
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_pipeline.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Pipe.test_failed"
   },
   {
     "id": "mini-chat",
@@ -2135,7 +2179,8 @@
     "group": "基础与应用",
     "dependencies": "requirements-dev.txt",
     "test": "test_app.py",
-    "framework": "pytest"
+    "framework": "pytest",
+    "focus": "test_failure_after_output_does_not_restart"
   },
   {
     "id": "draft-store",
@@ -2184,7 +2229,8 @@
     "group": "基础与应用",
     "dependencies": "requirements-dev.txt",
     "test": "test_storage.py",
-    "framework": "pytest"
+    "framework": "pytest",
+    "focus": "test_old_refill_and_conflict"
   },
   {
     "id": "model-math",
@@ -2226,7 +2272,8 @@
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_numbers.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Intuition.test_wrong_value"
   },
   {
     "id": "chat-history",
@@ -2273,7 +2320,8 @@
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_history.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Messages.test_same_answer_missing_history"
   },
   {
     "id": "agent-decisions",
@@ -2321,7 +2369,8 @@
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_decisions.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "DecisionTests.test_timeout"
   },
   {
     "id": "evidence-fields",
@@ -2341,7 +2390,7 @@
         "observations.py",
         "locatable",
         "确认能回到原位置",
-        "框坐标要求右下角大于左上角。录音与视频区间要求结束晚于开始，来源必须存在。"
+        "框坐标要求右下角大于左上角，录音或视频的结束时间必须晚于开始。这里仅检查来源标识和位置格式，不访问原文件。"
       ],
       [
         "observations.py",
@@ -2358,10 +2407,11 @@
     ],
     "run": "observations.py",
     "output": "原观察 ('needs_review', None)\n表头修正后 ('needs_review', 18)",
-    "count": 3,
+    "count": 6,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_observations.py",
-    "framework": "unittest"
+    "framework": "unittest",
+    "focus": "Evidence.test_conflict"
   }
 ]

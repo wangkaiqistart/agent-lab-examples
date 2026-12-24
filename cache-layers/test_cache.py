@@ -12,6 +12,11 @@ class Cache(unittest.TestCase):
         self.result = ask(self.scope, "q", authorized=True, **self.options)
 
     def test_revoke(self):
+        """权限撤销前已经预热缓存，再查同一个问题会返回旧正文吗？
+
+        保留相同作用域、问题和热缓存，仅关闭当前授权。
+        再次调用必须抛出 PermissionError，证明命中缓存也不能绕过权限检查。
+        """
         with self.assertRaises(PermissionError):
             ask(self.scope, "q", authorized=False, **self.options)
 

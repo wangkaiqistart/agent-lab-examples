@@ -40,6 +40,18 @@ python -m pytest -q
 跨进程读回周六 v2，拒绝 v1 的覆盖请求。
 ```
 
+## 关键测试
+
+**旧缓存被迟到的请求重新填回，能覆盖已保存的新草稿吗？**
+
+把正文更新为“周六”后手动填回旧键。带 v1 的迟到写入应返回 409，随后从数据库读到“周六”与 v2，下一次才命中新缓存。
+
+[查看断言 · `test_old_refill_and_conflict`](test_storage.py#L76)。在当前目录单独运行这项测试。
+
+```sh
+python -m pytest -q test_storage.py::test_old_refill_and_conflict
+```
+
 ## 换一个条件
 
 在提交新正文后向旧版本键重新塞入旧值，再读取草稿。检查返回的版本号和正文。

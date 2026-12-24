@@ -40,6 +40,18 @@ python -m unittest discover -v
 回切前的试点任务 {"status": "ready"} 旧客户端可读 False
 ```
 
+## 关键测试
+
+**路由已经切回 A，为什么仍有 B 格式的结果返回？**
+
+切换前后各启动一个请求。新请求与 A 兼容，旧请求只与 B 兼容。需要按启动时的版本验收每条在途请求。
+
+[查看断言 · `Canary.test_in_flight`](test_release.py#L18)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_release.Canary.test_in_flight
+```
+
 ## 换一个条件
 
 保留一个试点请求不结束，先回滚，再让新旧请求各完成一次。用稳定版解析器分别验收，比较时间点的影响。

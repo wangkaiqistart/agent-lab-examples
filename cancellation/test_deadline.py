@@ -6,6 +6,12 @@ from deadline import Runtime
 
 class DeadlineTests(unittest.IsolatedAsyncioTestCase):
     async def test_late_result(self):
+        """调用方收到超时后，处理器还可能写入吗？
+
+        用事件暂停接到取消信号的处理器。
+        超时时回执列表为空，放行后能读到“已受理”。
+        回收任务后待处理集合必须清空。
+        """
         release = asyncio.Event()
         receipts = []
 

@@ -5,6 +5,11 @@ from guard import SOURCES, run, script
 
 class GuardTests(TestCase):
     def test_title_only(self):
+        """只有“登录”标题的报告，能让循环正常结束吗？
+
+        同一段轨迹在宽松模式下六轮即可完成，五轮会耗尽预算。
+        改用内容校验后出现 FINAL_REJECTED，能区分轮数不足和交付物不合格。
+        """
         rows = script("# 登录")
         self.assertEqual(run(rows, 5, False)[0], "MAX_TURNS_EXCEEDED")
         self.assertEqual(run(rows, 6, False)[0], "COMPLETED")

@@ -41,6 +41,18 @@ python -m unittest discover -v
 游标 None (2, ['C', 'D'], 'running')
 ```
 
+## 关键测试
+
+**两个游标都收到 C、D，为什么只有一个需要补历史？**
+
+从序号 1 续订会缺一条，从序号 2 续订没有缺口，从序号 4 续订收到空列表。必须同时核对缺口与返回内容。
+
+[查看断言 · `Window.test_evicted_cursor`](test_window.py#L18)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_window.Window.test_evicted_cursor
+```
+
 ## 换一个条件
 
 将窗口缩小到一条，保存第一条游标，再让后台发布两条。比较重新读取快照与直接拼接文本的结果。

@@ -63,6 +63,12 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(model.requests)
 
     def test_deadline_after_sleep(self):
+        """退避前还有时间，醒来时已经超时，还能再发一次吗？
+
+        用可控时钟模拟等待跨过截止时间。
+        外层收到 TimeoutError，发送函数只被调用一次。
+        单看最终异常会漏掉多发的一次请求。
+        """
         times = iter([0, 0, 0.01, 2])
         send = Mock(side_effect=TimeoutError)
         with self.assertRaises(TimeoutError):

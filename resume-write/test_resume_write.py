@@ -25,6 +25,11 @@ class ResumeTests(unittest.TestCase):
         self.send.assert_called_once()
 
     def test_reopen_after_commit(self):
+        """业务已经写入，检查点却还显示结果不明，重启后要再发一次吗？
+
+        在发送后中断并重开 SQLite，先核对业务行和 uncertain 状态。
+        恢复后任务完成，而发送函数在两次启动中合计只调用一次。
+        """
         self.assertEqual(self.start(cut="after_send"), "interrupted")
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(

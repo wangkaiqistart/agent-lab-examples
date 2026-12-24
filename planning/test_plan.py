@@ -14,6 +14,11 @@ class PlanningTests(TestCase):
         self.assertEqual((self.p.revision, self.p.left, self.p.ready()), (1, 1, ["复现"]))
 
     def test_late_failure(self):
+        """计划全部完成后，修补步骤又收到失败结果，应该撤销哪些完成标记？
+
+        向同一版本追加一条修补失败记录。
+        历史保留六条，已完成集合只剩复现，当前只允许重新修补，依赖它的验证需要重做。
+        """
         for stage in GRAPH:
             self.p.complete(stage, 1, True)
         self.p.complete("修补", 1, False)

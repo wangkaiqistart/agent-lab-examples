@@ -35,6 +35,18 @@ python -m unittest discover -v
 补齐 (['improved', 'unchanged', 'unchanged'], 'accept')
 ```
 
+## 关键测试
+
+**两版恰好都漏掉最后一题，配对比较能发现吗？**
+
+从两份结果同时删掉末项，保留原评测计划。缺失题必须标为 unpaired，发布结论为 hold。只比较两边的交集会漏掉它。
+
+[查看断言 · `Pairs.test_missing_both`](test_pairs.py#L23)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_pairs.Pairs.test_missing_both
+```
+
 ## 换一个条件
 
 交换候选结果的顺序，再改动一个源码版本。观察哪一次会真正破坏一一配对。

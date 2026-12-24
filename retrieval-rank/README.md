@@ -42,6 +42,18 @@ python -m unittest discover -v
 9 30 out_of_range
 ```
 
+## 关键测试
+
+**引用编号和数值都对，为什么答案仍可能无依据？**
+
+把登录时长 30 分钟用来回答支付时长，判定应为 unsupported。再分别测试越界编号和正确对象，确保三种结果能区分。
+
+[查看断言 · `Rank.test_right_index_wrong_claim`](test_rank.py#L32)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_rank.Rank.test_right_index_wrong_claim
+```
+
 ## 换一个条件
 
 先把保留量设成一条，再删掉两张榜上的登录规则。比较扩大窗口对排序落后与根本没召回的影响。

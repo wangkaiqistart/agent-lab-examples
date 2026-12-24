@@ -39,6 +39,18 @@ c1 INVALID_ARGUMENT 服务调用 0
 c2 MCP_TOOL_ERROR 服务调用 1
 ```
 
+## 关键测试
+
+**缺少订单号和订单不存在，都需要发往服务端吗？**
+
+比较每次调用前后的计数。有效查询返回 pending，缺参在本地拒绝且计数不变，未知订单返回 MCP_TOOL_ERROR 并多出一次请求。
+
+[查看断言 · `Exchange.test_paths`](test_exchange.py#L24)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_exchange.Exchange.test_paths
+```
+
 ## 换一个条件
 
 省略订单号，再传入不存在的订单号。比较两次协议调用数和回填 ID，解释为什么不能统一记作网络错误。

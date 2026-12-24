@@ -38,6 +38,18 @@ python -m unittest discover -v
 清理 C B A B 错误 0 工具 []
 ```
 
+## 关键测试
+
+**清理 B 失败后，重试会把已清理的 A 和 C 再执行一遍吗？**
+
+核对完整顺序为 C、B、A、B。重试只运行失败项，最后同时检查清理队列与工具表都为空。
+
+[查看断言 · `PluginTests.test_retry_only_failed`](test_plugins.py#L14)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_plugins.PluginTests.test_retry_only_failed
+```
+
 ## 换一个条件
 
 让 B 第一次清理时抛错，第二次再试。确认 C 和 A 不会重复清理，B 的所有权仍可追踪。

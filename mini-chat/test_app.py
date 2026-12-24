@@ -96,6 +96,11 @@ async def timeout_after_first(_):
 
 
 def test_failure_after_output_does_not_restart(client, monkeypatch):
+    """首段已经发出后超时，服务会重新生成一份回复吗？
+
+    把生成器替换为首段后超时的版本。
+    解码后只能看到一个序号为 1 的 delta 和一个 sent 为 1 的 failed，不能再出现第二次开头或正常结束。
+    """
     monkeypatch.setattr(service, "chunks", timeout_after_first)
     events = list(decode(client.post("/chat/stream", json=question())))
     assert events == [

@@ -6,16 +6,19 @@ from pathlib import Path
 
 
 def locatable(row):
-    """框坐标要求右下角大于左上角。
-    录音与视频区间要求结束晚于开始，来源必须存在。"""
-    if not row.get("source"):
+    """检查来源标识和位置格式。没有原始媒体，无法核对画面边界与录音时长。"""
+    if not isinstance(row, dict):
+        return False
+    source = row.get("source")
+    if not isinstance(source, str) or not source.strip():
         return False
     if ("box_xyxy" in row) == ("seconds" in row):
         return False
     spatial = "box_xyxy" in row
     pos = row["box_xyxy"] if spatial else row["seconds"]
+    # JSON 中的 true 也能参与整数比较。只接受数值，浮点数还需要排除 NaN 和无穷大。
     if not isinstance(pos, list) or not all(
-        type(x) in (int, float) and isfinite(x) and x >= 0 for x in pos
+        (type(x) is int or (type(x) is float and isfinite(x))) and x >= 0 for x in pos
     ):
         return False
     if spatial:
@@ -26,11 +29,17 @@ def locatable(row):
 def review(rows):
     """只有带原始位置且标作实收的记录才作为候选。
     即使只有一个候选也保留人工确认。"""
+    if not isinstance(rows, list):
+        return "invalid_evidence", None
     values = set()
     for row in rows:
         if not locatable(row) or type(row.get("value")) is not int or row["value"] < 0:
             return "invalid_evidence", None
-        if row["field"] == "received":
+        # 丢失表头与已确认“计划量”是两种情况。拼错的字段也不能当作有效观察跳过。
+        field = row.get("field")
+        if field not in ("planned", "reported", "visible", "received"):
+            return "invalid_evidence", None
+        if field == "received":
             values.add(row["value"])
     if len(values) > 1:
         return "conflict", None

@@ -13,6 +13,12 @@ class PromptTests(unittest.TestCase):
             template.render(task="检查")
 
     def test_literal(self):
+        """待审代码中的双花括号会被二次渲染吗？
+
+        把 {{ task }} 当作代码内容传入模板。
+        渲染后仍能找到这段原文。
+        该断言只核对模板替换，模型如何理解文本还需单独验证。
+        """
         self.assertIn("{{ task }}", render_prompt(replace(self.ctx, code="{{ task }}"))[0])
 
     def test_hash(self):

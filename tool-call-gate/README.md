@@ -49,6 +49,18 @@ call_2 OK 处理次数 1
 {"orders":[{"order_id":"A","status":"pending","created_at":"2026-08-01","amount_cents":1200}]}
 ```
 
+## 关键测试
+
+**返回值多带了用户标识，应该算调用前拒绝吗？**
+
+让处理器在空订单列表之外返回 user_id。检查处理器确实执行过一次，末条轨迹记录 INVALID_OUTPUT。输出被拒收时，调用本身已经发生。
+
+[查看断言 · `GateTests.test_bad_output`](test_gate.py#L88)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_gate.GateTests.test_bad_output
+```
+
 ## 换一个条件
 
 把 limit 改成字符串，再将处理器改成多返回一个 user_id。比较两个错误码，观察哪一个发生在真实调用之后。

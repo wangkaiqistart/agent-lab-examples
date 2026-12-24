@@ -40,6 +40,18 @@ ops 3 match invalid_citation
 ops 1 match unsupported
 ```
 
+## 关键测试
+
+**同一份轨迹能完全重放，为什么还要复核答案？**
+
+先让回放返回 match，再核对原答案得到 unsupported。把回答改成 10 分钟并切换引用编号，分别观察越界、支持和无依据。
+
+[查看断言 · `PlatformTests.test_match_but_wrong`](test_platform.py#L17)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_platform.PlatformTests.test_match_but_wrong
+```
+
 ## 换一个条件
 
 先把引用编号从三改成一，再换成运维部身份。比较引用是否存在、内容是否相符与回放是否一致三个结果。

@@ -20,6 +20,11 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(choose("普通", [], 0, True), "insufficient")
 
     def test_timeout(self):
+        """只差一项检查时，超时能否算作已经完成？
+
+        A、B 已核实，缺 C 时只生成草稿。
+        C 超时且仍有预算时只重试 C，补齐 C 的核实记录后才允许发布。
+        """
         state = {"A": "verified", "B": "verified"}
         self.assertEqual(decide(state, 1), ("draft", ["C"]))
         state["C"] = "timeout"

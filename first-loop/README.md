@@ -45,6 +45,18 @@ python -m unittest discover -v
 {"cases": [{"tool": "get_weather", "answer": "北京晴", "ok": true}, {"tool": "run_python", "answer": "144", "ok": true}], "ok": true}
 ```
 
+## 关键测试
+
+**把乘法工具的返回值改成 21，第二轮还会说 144 吗？**
+
+保持提问和脚本不变，只替换工具。断言最终文本为字符串“21”，能排除把常见答案写死在循环里的实现。
+
+[查看断言 · `CompactTests.test_actual_tool_result`](test_replay.py#L47)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_replay.CompactTests.test_actual_tool_result
+```
+
 ## 换一个条件
 
 把乘法改成 12 × 1，观察为什么字符串检查仍会放行，再对比独立的参数和输出断言。

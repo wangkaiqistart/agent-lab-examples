@@ -27,11 +27,14 @@ def check():
     for source in ("database", "cache"):
         if request("GET", path, source=source) != {"body": "周五", "revision": 1}:
             raise RuntimeError("首次读回不符")
-    request("PUT", path, {"body": "周六", "revision": 1})
+    updated = request("PUT", path, {"body": "周六", "revision": 1})
+    if updated["revision"] != 2:
+        raise RuntimeError("更新响应中缺少新版次")
     request("PUT", path, {"body": "周日", "revision": 1}, expected=409)
-    if request("GET", path) != {"body": "周六", "revision": 2}:
+    if request("GET", path, source="database") != {"body": "周六", "revision": 2}:
         raise RuntimeError("旧版覆盖了新版")
     print("版本冲突已被拒绝，重新读取确认周六 v2。")
+    return path
 
 
 if __name__ == "__main__":

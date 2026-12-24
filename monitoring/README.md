@@ -34,6 +34,18 @@ python -m unittest discover -v
 [(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]
 ```
 
+## 关键测试
+
+**中间少一次评估，能用前后两段异常拼出连续告警吗？**
+
+让第 3 次评估缺失，输入时刻为 1、2、4、5、6、7。检查所有 firing 时刻，只有 7 应触发，避免把缺测误算成连续异常。
+
+[查看断言 · `Metrics.test_gaps`](test_metrics.py#L14)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_metrics.Metrics.test_gaps
+```
+
 ## 换一个条件
 
 把某次窗口改成恰好百分之十，再删掉一个采样点。观察持续时间是否被重置，取消请求是否改变模型失败率。

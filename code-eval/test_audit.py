@@ -10,6 +10,12 @@ class AuditTests(TestCase):
         self.assertEqual(list(scan(self.files)), [Finding("a.py", 2, "# TODO: 写测试")])
 
     def test_same_count_wrong_quote(self):
+        """报告里的文件、行号和条数都对，原文错了也能交付吗？
+
+        替换同一行的 TODO 文本。
+        验收应失败，缺失和额外记录各有一条。
+        只对比总数会让两个方向的差异相互抵消。
+        """
         row = accept(self.files, [Finding("a.py", 2, "# TODO: 加标签")])
         self.assertFalse(row["accepted"])
         self.assertEqual((len(row["missing"]), len(row["extra"])), (1, 1))

@@ -38,6 +38,18 @@ python -m pytest -q
 回声：周五发版吗 分段 2 普通响应与流式拼接一致
 ```
 
+## 关键测试
+
+**首段已经发出后超时，服务会重新生成一份回复吗？**
+
+把生成器替换为首段后超时的版本。解码后只能看到一个序号为 1 的 delta 和一个 sent 为 1 的 failed，不能再出现第二次开头或正常结束。
+
+[查看断言 · `test_failure_after_output_does_not_restart`](test_app.py#L106)。在当前目录单独运行这项测试。
+
+```sh
+python -m pytest -q test_app.py::test_failure_after_output_does_not_restart
+```
+
 ## 换一个条件
 
 让替身先产出一段文字再超时，观察 HTTP 状态、错误帧和 done 事件能否同时成立。

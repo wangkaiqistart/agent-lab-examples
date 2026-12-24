@@ -35,6 +35,18 @@ python -m unittest discover -v
 剩余 900，申请 900 或 901 True False
 ```
 
+## 关键测试
+
+**总量 1500、请求上限 1000，能判定哪一步超限吗？**
+
+只提供汇总用量。总量高于请求值应为真，单步是否超限仍为未知。没有分步回执时，强行填真或假都会丢失信息。
+
+[查看断言 · `Budget.test_unknown_steps`](test_budget.py#L15)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_budget.Budget.test_unknown_steps
+```
+
 ## 换一个条件
 
 给出总量但删除步骤明细，观察哪些结论还成立。再删除总量，检查是否仍然会默认放行下一步。

@@ -24,6 +24,11 @@ class ServiceTests(unittest.TestCase):
         self.addCleanup(self.c.close)
 
     def test_ledger(self):
+        """一个请求最终成功，为什么数据库里有三条记录？
+
+        模拟两次主路由超时和一次备用路由成功。
+        逐行核对相同请求编号、模板 v2 和尝试顺序，再确认记录中没有待审的隐私正文。
+        """
         self.send.side_effect = [TimeoutError(), TimeoutError(), OK]
         r = self.c.post(CHAT, json=dict(BODY, version="v2"), headers=HEAD)
         self.assertEqual(

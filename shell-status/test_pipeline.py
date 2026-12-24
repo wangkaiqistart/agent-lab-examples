@@ -8,6 +8,12 @@ from pipeline import ROOT, run_check
 
 class Pipe(unittest.TestCase):
     def test_failed(self):
+        """日志成功写入后，失败的检查会被误报为通过吗？
+
+        在带空格的临时路径运行失败样本。
+        检查退出码为 1，日志中有 failed，标准输出没有“检查通过”。
+        三个条件分别覆盖状态、留证与提示。
+        """
         with TemporaryDirectory(prefix="case with spaces ") as path:
             result = run_check(Path(path), passing=False)
             self.assertEqual(result.returncode, 1)

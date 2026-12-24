@@ -15,6 +15,11 @@ class Impact(unittest.TestCase):
         self.assertEqual(affected(["发票"], PAGES), [])
 
     def test_drift(self):
+        """来源内容变化与来源消失，都能被清单发现吗？
+
+        让 a 改变内容，删除原本为空文件的 b，保留 c。
+        差异应精确列出 a 和 b，不能把缺失文件当成空文件。
+        """
         old = {"a": fingerprint(b"old"), "b": fingerprint(b""), "c": fingerprint(b"ok")}
         self.assertEqual(validate(old, {"a": b"new", "c": b"ok"}), ["a", "b"])
 

@@ -10,6 +10,11 @@ class WorkspaceTests(TestCase):
         self.assertEqual(execute("ok"), {"exit": 0, "export": "accepted", "removed": True})
 
     def test_missing(self):
+        """进程正常退出却没有报告，执行环境算交付成功吗？
+
+        跳过报告生成，退出码为零但导出结果为 missing，临时目录仍要回收。
+        再提供一份损坏报告，导出结果应改为 invalid。
+        """
         self.assertEqual(execute("skip"), {"exit": 0, "export": "missing", "removed": True})
         self.assertEqual(execute("malformed")["export"], "invalid")
 

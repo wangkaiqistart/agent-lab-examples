@@ -38,6 +38,18 @@ python -m unittest discover -v
 待核对 ('write', 'patch')
 ```
 
+## 关键测试
+
+**测试工具执行成功，也记录了修复建议，重启后能标记为修好吗？**
+
+恢复日志后工具状态为成功，业务断言仍失败，版本仍是 v1。没有已确认的写入回执，修复建议不能改变当前事实。
+
+[查看断言 · `Memory.test_proposal_is_not_a_receipt`](test_memory.py#L22)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_memory.Memory.test_proposal_is_not_a_receipt
+```
+
 ## 换一个条件
 
 追加一条写入意图后模拟进程停止。恢复时检查下一步是否先核对回执，旧测试是否仍被保存为历史。

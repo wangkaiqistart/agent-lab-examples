@@ -39,6 +39,18 @@ python -m unittest discover -v
 轮数 6 核对正文 True INCOMPLETE ('FINAL_REJECTED', ['缺少 route 的关系和来源', '缺少 service 的关系和来源', '缺少 session 的关系和来源'])
 ```
 
+## 关键测试
+
+**只有“登录”标题的报告，能让循环正常结束吗？**
+
+同一段轨迹在宽松模式下六轮即可完成，五轮会耗尽预算。改用内容校验后出现 FINAL_REJECTED，能区分轮数不足和交付物不合格。
+
+[查看断言 · `GuardTests.test_title_only`](test_guard.py#L14)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_guard.GuardTests.test_title_only
+```
+
 ## 换一个条件
 
 依次执行四次搜索，中间插入一次不同的关键词。把最后一条的字段逆序，观察它能否绕过第三次相同动作的限制。

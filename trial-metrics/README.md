@@ -36,6 +36,18 @@ unknown observed=3/4 any=None all=None
 交付后又改过 pending
 ```
 
+## 关键测试
+
+**一次通过、一次未知，能继续计算多次尝试的成功概率吗？**
+
+保留已观察到的通过占比 1/2，将至少一次成功和全部成功的估计同时留空。未知既不能删掉，也不能擅自补成失败。
+
+[查看断言 · `Trials.test_unknown`](test_trials.py#L29)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_trials.Trials.test_unknown
+```
+
 ## 换一个条件
 
 把一次失败改成未知，检查两个组合指标是否停止计算。再给已通过测试的文件换版本，观察单次门禁。

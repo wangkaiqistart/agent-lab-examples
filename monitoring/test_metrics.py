@@ -5,6 +5,11 @@ from metrics import aggregate, alerts, sample
 
 class Metrics(unittest.TestCase):
     def test_gaps(self):
+        """中间少一次评估，能用前后两段异常拼出连续告警吗？
+
+        让第 3 次评估缺失，输入时刻为 1、2、4、5、6、7。
+        检查所有 firing 时刻，只有 7 应触发，避免把缺测误算成连续异常。
+        """
         states = list(alerts((i, 9, 60) for i in (1, 2, 4, 5, 6, 7)))
         self.assertEqual([t for t, state in states if state == "firing"], [7])
 

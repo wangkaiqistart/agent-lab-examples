@@ -5,6 +5,12 @@ from budget import allow, summarize
 
 class Budget(unittest.TestCase):
     def test_unknown_steps(self):
+        """总量 1500、请求上限 1000，能判定哪一步超限吗？
+
+        只提供汇总用量。
+        总量高于请求值应为真，单步是否超限仍为未知。
+        没有分步回执时，强行填真或假都会丢失信息。
+        """
         row = summarize(1000, 1500)
         self.assertTrue(row["above_request_value"])
         self.assertIsNone(row["step_exceeded"])

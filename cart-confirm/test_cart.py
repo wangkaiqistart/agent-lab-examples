@@ -5,6 +5,12 @@ from cart import Cart
 
 class Shopping(unittest.TestCase):
     def test_repeat_after_change(self):
+        """重放旧加购回执会让购物车从两件退回一件吗？
+
+        先加一件，再把总量设成两件。
+        重放返回一件的原始回执，当前总量仍为两件。
+        用原键换动作或数量都应报告 key_conflict。
+        """
         c = Cart()
         c.change("a", "add", 1)
         c.change("b", "set", 2)

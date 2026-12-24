@@ -15,6 +15,12 @@ class Checks(unittest.TestCase):
                 self.assertEqual(list(joined), list(range(100, 100 + n)))
 
     def test_empty_order_and_owner(self):
+        """把逐单查询合成一次查询，会漏掉空订单或混入其他人吗？
+
+        核对第一位用户的三张订单，其中一张明细为空。
+        切换用户后只能看到订单 200。
+        查询次数下降也必须保持结果集合正确。
+        """
         with closing(fixture(3)) as db:
             self.assertEqual(measure(db, True)[0], {100: [], 101: ["a", "b"], 102: ["a", "b"]})
             self.assertEqual(list_orders(db, 20, batched=True), {200: ["其他用户的书"]})

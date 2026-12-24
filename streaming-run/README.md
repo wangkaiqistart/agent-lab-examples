@@ -43,6 +43,18 @@ python -m unittest discover -v
 增量拼接 除数为零时会抛出异常。
 ```
 
+## 关键测试
+
+**已经发出“除数”后断流，页面应该保留什么？**
+
+让上游在首段之后超时。最后事件是 run.failed，partial_text 仍为“除数”，发送次数为 1。这样可以同时发现丢失正文和重复执行。
+
+[查看断言 · `StreamTests.test_partial`](test_stream.py#L39)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_stream.StreamTests.test_partial
+```
+
 ## 换一个条件
 
 把游标从 17 改成 18。比较拼接发出的增量和终态中的全文，再删掉用量片段，观察哪个字段变为未知。

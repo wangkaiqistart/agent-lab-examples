@@ -65,6 +65,11 @@ def test_reopen_file_without_cache(url):
 
 
 def test_old_refill_and_conflict(api):
+    """旧缓存被迟到的请求重新填回，能覆盖已保存的新草稿吗？
+
+    把正文更新为“周六”后手动填回旧键。
+    带 v1 的迟到写入应返回 409，随后从数据库读到“周六”与 v2，下一次才命中新缓存。
+    """
     client, cache = api
     path = create(client)
     old = cache_key(path.rsplit("/", 1)[1], 1)

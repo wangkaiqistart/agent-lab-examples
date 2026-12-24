@@ -40,6 +40,18 @@ python -m unittest discover -v
 并发读取 ('订单完成', '政策完成')
 ```
 
+## 关键测试
+
+**连续两次超时，调用方还能定位最初的失败原因吗？**
+
+让读取函数每次都抛出 TimeoutError。检查调用次数恰好为 2，最终异常为 LookupUnavailable，且原始超时仍可从异常链找到。
+
+[查看断言 · `Basics.test_keep_cause`](test_basics.py#L32)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_basics.Basics.test_keep_cause
+```
+
 ## 换一个条件
 
 把最后一条用户消息改成纯空白。比较宽松历史查找与严格新请求的结果，再用不可恢复的输入错误替换第一次超时。

@@ -39,6 +39,18 @@ python -m unittest discover -v
 重叠 6 秒
 ```
 
+## 关键测试
+
+**把逐单查询合成一次查询，会漏掉空订单或混入其他人吗？**
+
+核对第一位用户的三张订单，其中一张明细为空。切换用户后只能看到订单 200。查询次数下降也必须保持结果集合正确。
+
+[查看断言 · `Checks.test_empty_order_and_owner`](test_orders.py#L25)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_orders.Checks.test_empty_order_and_owner
+```
+
 ## 换一个条件
 
 把用户的订单从三单增加到六单。对比逐单查询与一次联表的语句数，再为一份没有明细的订单补充断言。

@@ -13,6 +13,11 @@ class Memory(unittest.TestCase):
         fixture(self.log)
 
     def test_proposal_is_not_a_receipt(self):
+        """测试工具执行成功，也记录了修复建议，重启后能标记为修好吗？
+
+        恢复日志后工具状态为成功，业务断言仍失败，版本仍是 v1。
+        没有已确认的写入回执，修复建议不能改变当前事实。
+        """
         state = restore(self.log)
         self.assertTrue(state["fact"]["tool_ok"])
         self.assertFalse(state["fact"]["assertion_passed"])

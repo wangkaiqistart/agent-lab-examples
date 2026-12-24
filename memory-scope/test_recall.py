@@ -11,6 +11,11 @@ class Recall(unittest.TestCase):
         sample(self.db)
 
     def test_scope_and_time(self):
+        """同一个时长键，在生效边界应该读到哪一条？
+
+        仓储范围在时刻 29 读到 30 分钟，时刻 30 切为 60 分钟，时刻 100 已缺失。
+        计费范围在时刻 30 仍是 5 分钟。
+        """
         self.assertEqual(recall(self.db, "billing", "ttl", 30)[1][0][0], "5 分钟")
         self.assertEqual(recall(self.db, "warehouse", "ttl", 29)[1][0][0], "30 分钟")
         self.assertEqual(recall(self.db, "warehouse", "ttl", 30)[1][0][0], "60 分钟")

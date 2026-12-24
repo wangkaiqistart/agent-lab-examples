@@ -40,6 +40,18 @@ python -m unittest discover -v
 拒收 {'lines': 'no_evidence'}
 ```
 
+## 关键测试
+
+**先返回的审查报告能决定最终结论吗？**
+
+对同一组报告枚举所有到达次序，保持事件、版本和文件不变。每次都对比完整汇总，避免排序变化改变冲突判定。
+
+[查看断言 · `MergeTests.test_arrival_order_does_not_choose_winner`](test_review_merge.py#L33)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_review_merge.MergeTests.test_arrival_order_does_not_choose_winner
+```
+
 ## 换一个条件
 
 让两位审查者交换返回次序。分别比较接收、冲突和缺失列表，再补一份没有证据的成功报告。

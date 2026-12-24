@@ -35,6 +35,18 @@ python -m unittest discover -v
 失败样本退出码 1 成功提示 False
 ```
 
+## 关键测试
+
+**日志成功写入后，失败的检查会被误报为通过吗？**
+
+在带空格的临时路径运行失败样本。检查退出码为 1，日志中有 failed，标准输出没有“检查通过”。三个条件分别覆盖状态、留证与提示。
+
+[查看断言 · `Pipe.test_failed`](test_pipeline.py#L19)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_pipeline.Pipe.test_failed
+```
+
 ## 换一个条件
 
 保留日志管道，先移除再恢复 pipefail。让测试失败一次，观察最终退出码和“检查通过”是否仍然同时出现。

@@ -47,6 +47,11 @@ class ReleaseTests(unittest.TestCase):
             advance(self.db, "R")
 
     def test_refusal_cannot_be_overridden(self):
+        """负责人拒绝后，安全审核人通过能覆盖前一票吗？
+
+        在同一张工单上重开检查点，先提交拒绝，再提交同意。
+        最终状态必须为 rejected，不能只读取最后一张票。
+        """
         from review import review
 
         self.assertEqual(review(self.db), "rejected")

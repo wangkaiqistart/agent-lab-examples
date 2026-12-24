@@ -19,6 +19,11 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_stable(self):
+        """工具升级为 v2 后，旧请求会被静默改写吗？
+
+        保留旧快照再注册新定义。
+        旧视图读到 v1，重新取快照读到 v2，直接改写旧视图会抛出 TypeError。
+        """
         self.r.register("weather", Tool("v2", self.handler))
         self.assertEqual((await self.ask())[2]["version"], "v1")
         self.assertEqual((await self.ask(self.r.snapshot()))[2]["version"], "v2")

@@ -6,6 +6,11 @@ from server import dispatch
 
 class Exchange(unittest.TestCase):
     def test_paths(self):
+        """缺少订单号和订单不存在，都需要发往服务端吗？
+
+        比较每次调用前后的计数。
+        有效查询返回 pending，缺参在本地拒绝且计数不变，未知订单返回 MCP_TOOL_ERROR 并多出一次请求。
+        """
         with session() as h:
             for i, (params, expect, count) in enumerate(
                 [

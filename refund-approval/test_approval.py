@@ -45,6 +45,12 @@ class TestApproval(unittest.TestCase):
         self.assertNotIn(self.req.reason, str(self.store.audit))
 
     def test_race(self):
+        """两个执行者同时提交同一份审批凭据，会受理两次退款吗？
+
+        不预设谁先完成。
+        两次结果应各有一个 ACCEPTED 和 ALREADY_ACCEPTED，处理器调用与受理记录均只有一次。
+        只检查两个返回码会漏掉重复写入。
+        """
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(lambda _: self.submit(), range(2)))
         self.assertCountEqual(outcomes, ["ACCEPTED", "ALREADY_ACCEPTED"])

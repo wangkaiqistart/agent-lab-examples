@@ -20,6 +20,11 @@ class Trials(unittest.TestCase):
                     )
 
     def test_unknown(self):
+        """一次通过、一次未知，能继续计算多次尝试的成功概率吗？
+
+        保留已观察到的通过占比 1/2，将至少一次成功和全部成功的估计同时留空。
+        未知既不能删掉，也不能擅自补成失败。
+        """
         result = summarize(["pass", "unknown"], 1)
         self.assertEqual(result, {"observed": Fraction(1, 2), "any": None, "all": None})
 

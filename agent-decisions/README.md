@@ -39,6 +39,18 @@ python -m unittest discover -v
 验收 ('retry', ['C']) ('draft', ['C'])
 ```
 
+## 关键测试
+
+**只差一项检查时，超时能否算作已经完成？**
+
+A、B 已核实，缺 C 时只生成草稿。C 超时且仍有预算时只重试 C，补齐 C 的核实记录后才允许发布。
+
+[查看断言 · `DecisionTests.test_timeout`](test_decisions.py#L29)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_decisions.DecisionTests.test_timeout
+```
+
 ## 换一个条件
 
 把一项超时改成完全没有记录，再把剩余预算提高到两次。确认有预算也不能据此断言可以安全重试。

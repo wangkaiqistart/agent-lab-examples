@@ -43,6 +43,18 @@ python -m unittest discover -v
 先确认除数为零的约定
 ```
 
+## 关键测试
+
+**退避前还有时间，醒来时已经超时，还能再发一次吗？**
+
+用可控时钟模拟等待跨过截止时间。外层收到 TimeoutError，发送函数只被调用一次。单看最终异常会漏掉多发的一次请求。
+
+[查看断言 · `HarnessTests.test_deadline_after_sleep`](test_harness.py#L74)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_harness.HarnessTests.test_deadline_after_sleep
+```
+
 ## 换一个条件
 
 把第二次回复中的 step 改为 edit，再提供一条好回复。检查第三条是否被读取，以及哪一层拒绝了编辑。

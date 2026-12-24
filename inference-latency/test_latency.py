@@ -5,6 +5,12 @@ from latency import Load, capacity, p95, timing
 
 class Latency(unittest.TestCase):
     def test_end_has_overhead(self):
+        """最后一个 Token 在 580 到达，为什么整次请求耗时 600？
+
+        固定到达时刻 400、450、530、580 和结束时刻 600。
+        间隔为 50、80、50，平均为 60。
+        单个 Token 没有间隔，平均值应为空。
+        """
         self.assertEqual(
             timing([400, 450, 530, 580], 600),
             dict(ttft=400, itl=[50, 80, 50], tpot=60, e2e=600),

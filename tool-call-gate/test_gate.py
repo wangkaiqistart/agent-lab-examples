@@ -77,6 +77,12 @@ class GateTests(unittest.IsolatedAsyncioTestCase):
         self.handler.assert_awaited_once()
 
     async def test_bad_output(self):
+        """返回值多带了用户标识，应该算调用前拒绝吗？
+
+        让处理器在空订单列表之外返回 user_id。
+        检查处理器确实执行过一次，末条轨迹记录 INVALID_OUTPUT。
+        输出被拒收时，调用本身已经发生。
+        """
         rt = self.runtime(handler=AsyncMock(return_value={"orders": [], "user_id": "u7"}))
         await rt.execute(CALL, CTX)
         self.handler.assert_awaited_once()

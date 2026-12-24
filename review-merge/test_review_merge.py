@@ -23,6 +23,11 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(result["uncontested"], {})
 
     def test_arrival_order_does_not_choose_winner(self):
+        """先返回的审查报告能决定最终结论吗？
+
+        对同一组报告枚举所有到达次序，保持事件、版本和文件不变。
+        每次都对比完整汇总，避免排序变化改变冲突判定。
+        """
         expected = self.report()
         for order in permutations(self.rows):
             self.assertEqual(merge(order, self.events, self.revision, self.files), expected)

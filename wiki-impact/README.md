@@ -39,6 +39,18 @@ python -m unittest discover -v
 当前实现 1900 现行规则 3700
 ```
 
+## 关键测试
+
+**来源内容变化与来源消失，都能被清单发现吗？**
+
+让 a 改变内容，删除原本为空文件的 b，保留 c。差异应精确列出 a 和 b，不能把缺失文件当成空文件。
+
+[查看断言 · `Impact.test_drift`](test_impact.py#L24)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_impact.Impact.test_drift
+```
+
 ## 换一个条件
 
 让导读和问答互相引用，确认每张页面只复核一次。修改一行规则，看看旧草稿能否继续通过。

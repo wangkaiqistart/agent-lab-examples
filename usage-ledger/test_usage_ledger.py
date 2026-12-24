@@ -34,6 +34,12 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(self.totals()["total_micros"], 700)
 
     def test_unknown_is_not_free(self):
+        """一次尝试未结算，另一次已知是 700，能把 700 当总额吗？
+
+        记录 A 的未知费用与 B 的已知费用。
+        已知小计为 700 微美元，待结算次数为一，总额保持未知。
+        补齐回执之前不能把未知记成零。
+        """
         self.add("A", None)
         self.add("B", 700)
         self.assertIsNone(self.totals()["total_micros"])

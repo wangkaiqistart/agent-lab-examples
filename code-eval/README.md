@@ -34,6 +34,18 @@ python -m unittest discover -v
 {'accepted': False, 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}
 ```
 
+## 关键测试
+
+**报告里的文件、行号和条数都对，原文错了也能交付吗？**
+
+替换同一行的 TODO 文本。验收应失败，缺失和额外记录各有一条。只对比总数会让两个方向的差异相互抵消。
+
+[查看断言 · `AuditTests.test_same_count_wrong_quote`](test_audit.py#L20)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_audit.AuditTests.test_same_count_wrong_quote
+```
+
 ## 换一个条件
 
 在注释与字符串里各放一个 TODO。比较纯文本搜索和词法分析的结果，然后只上报第一条观察。

@@ -43,6 +43,18 @@ ready 60 单位
 窗口缩到 79 too_large
 ```
 
+## 关键测试
+
+**一条依据足以支持结论，再附一个无关编号会更好吗？**
+
+回答 10 时单引第 2 条得到支持，增加第 1 条后应被拒绝。把数值改成 30 也会失败。要求逐条核查每个引用。
+
+[查看断言 · `CitationTests.test_number_not_enough`](test_citation_budget.py#L64)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_citation_budget.CitationTests.test_number_not_enough
+```
+
 ## 换一个条件
 
 把窗口从 100 缩到 80，再减到 79。记录原来的第二条引用从什么时候失效。

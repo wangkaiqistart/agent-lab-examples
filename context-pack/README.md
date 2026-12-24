@@ -40,6 +40,18 @@ assertion test-001 v1 1/3 项失败 [('equal', 100, False, True)]
 REQUIRED_TOO_LARGE
 ```
 
+## 关键测试
+
+**输入预算为零时，能直接扔掉结果缺失的可选工具调用吗？**
+
+分别删除结果和换成错误的配对标识。即使条目可丢弃、预算为零，也要先报告 MISSING_TOOL_RESULT，避免裁剪掩盖损坏的历史。
+
+[查看断言 · `Packing.test_do_not_discard_broken_calls`](test_packing.py#L27)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_packing.Packing.test_do_not_discard_broken_calls
+```
+
 ## 换一个条件
 
 把预算从 722 改成 193，检查能否拒绝发送。再把结果编号改为另一笔调用，观察错误发生在选材前还是选材后。

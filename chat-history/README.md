@@ -39,6 +39,18 @@ python -m unittest discover -v
 回复相等 True 请求相等 False
 ```
 
+## 关键测试
+
+**两次回答一模一样，能说明两次都传了历史消息吗？**
+
+比较替身收到的两份请求，只有一份包含 A7，但两次回复相同。应断言请求中实际出现的证据，避免从最终文本倒推上下文。
+
+[查看断言 · `Messages.test_same_answer_missing_history`](test_history.py#L15)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_history.Messages.test_same_answer_missing_history
+```
+
 ## 换一个条件
 
 让替身始终返回同一个订单号，删去追问之前的消息。保留原来的答案断言，再加入针对请求内容的断言。

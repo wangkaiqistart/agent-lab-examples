@@ -41,6 +41,18 @@ python -m unittest discover -v
 300 KEY_CONFLICT 处理次数 1
 ```
 
+## 关键测试
+
+**两个执行者同时提交同一份审批凭据，会受理两次退款吗？**
+
+不预设谁先完成。两次结果应各有一个 ACCEPTED 和 ALREADY_ACCEPTED，处理器调用与受理记录均只有一次。只检查两个返回码会漏掉重复写入。
+
+[查看断言 · `TestApproval.test_race`](test_approval.py#L56)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_approval.TestApproval.test_race
+```
+
 ## 换一个条件
 
 把 30 元改成 300 元，重复消费审批，再切换到同键不同参数。检查拒绝码、受理记录与 handler 计数。

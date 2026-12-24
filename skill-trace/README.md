@@ -38,6 +38,18 @@ python -m unittest discover -v
 读取失败 selected
 ```
 
+## 关键测试
+
+**记录里出现过读取操作，能把技能状态升级为已读取吗？**
+
+分别替换路径、把读取标为失败、返回过期内容。三组结果都停在 selected，避免把任意文件访问误认作目标技能的成功读取。
+
+[查看断言 · `TraceChecks.test_failed_or_wrong_read`](test_trace.py#L16)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_trace.TraceChecks.test_failed_or_wrong_read
+```
+
 ## 换一个条件
 
 让加载事件失败却保留后续事件，再让另一任务补上动作。检查两次是否都不能把这项工作判成完成。

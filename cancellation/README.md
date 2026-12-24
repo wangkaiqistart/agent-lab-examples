@@ -38,6 +38,18 @@ write TOOL_TIMEOUT 实际尝试 1
 read TOOL_TIMEOUT 实际尝试 4
 ```
 
+## 关键测试
+
+**调用方收到超时后，处理器还可能写入吗？**
+
+用事件暂停接到取消信号的处理器。超时时回执列表为空，放行后能读到“已受理”。回收任务后待处理集合必须清空。
+
+[查看断言 · `DeadlineTests.test_late_result`](test_deadline.py#L28)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_deadline.DeadlineTests.test_late_result
+```
+
 ## 换一个条件
 
 保留幂等声明，只把风险从 read 改成 write。观察在同样的重试预算下，处理次数如何变化。

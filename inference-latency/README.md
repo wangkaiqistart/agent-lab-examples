@@ -35,6 +35,18 @@ python -m unittest discover -v
 已测并发中最高合格档 4
 ```
 
+## 关键测试
+
+**最后一个 Token 在 580 到达，为什么整次请求耗时 600？**
+
+固定到达时刻 400、450、530、580 和结束时刻 600。间隔为 50、80、50，平均为 60。单个 Token 没有间隔，平均值应为空。
+
+[查看断言 · `Latency.test_end_has_overhead`](test_latency.py#L14)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_latency.Latency.test_end_has_overhead
+```
+
 ## 换一个条件
 
 只保留一个输出时刻，检查平均间隔是否保持未知。把错误率提高到边界值，再看哪一档仍满足要求。

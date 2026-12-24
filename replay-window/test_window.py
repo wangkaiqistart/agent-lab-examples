@@ -10,6 +10,11 @@ class Window(unittest.TestCase):
             self.stream.publish(value)
 
     def test_evicted_cursor(self):
+        """两个游标都收到 C、D，为什么只有一个需要补历史？
+
+        从序号 1 续订会缺一条，从序号 2 续订没有缺口，从序号 4 续订收到空列表。
+        必须同时核对缺口与返回内容。
+        """
         self.assertEqual(self.stream.resume("chat", "job", 1)[:2], (1, ["C", "D"]))
         self.assertEqual(self.stream.resume("chat", "job", 2)[:2], (0, ["C", "D"]))
         self.assertEqual(self.stream.resume("chat", "job", 4)[:2], (0, []))

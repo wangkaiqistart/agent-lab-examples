@@ -45,6 +45,18 @@ primary timeout v1
 spare ok v1
 ```
 
+## 关键测试
+
+**一个请求最终成功，为什么数据库里有三条记录？**
+
+模拟两次主路由超时和一次备用路由成功。逐行核对相同请求编号、模板 v2 和尝试顺序，再确认记录中没有待审的隐私正文。
+
+[查看断言 · `ServiceTests.test_ledger`](test_service.py#L34)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_service.ServiceTests.test_ledger
+```
+
 ## 换一个条件
 
 把首选路由的协议从 both 改成 chat，重新发送 Responses 请求。只有 Chat 请求还能使用这条路由。

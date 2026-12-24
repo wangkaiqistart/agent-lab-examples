@@ -16,6 +16,11 @@ class Intuition(unittest.TestCase):
             activated([(3, 3)])
 
     def test_wrong_value(self):
+        """金额字段类型正确，就能给满分吗？
+
+        目标金额为 18。
+        数字 80 只能通过格式评分，字符串“18”两项都不通过，数字 18 才同时满足格式与数值要求。
+        """
         self.assertEqual(reward({"amount": 18}, 18), (1, 1))
         self.assertEqual(reward({"amount": 80}, 18), (1, 0))
         self.assertEqual(reward({"amount": "18"}, 18), (0, 0))

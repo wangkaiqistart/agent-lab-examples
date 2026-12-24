@@ -35,6 +35,18 @@ python -m unittest discover -v
 格式分和事实分 (1, 0)
 ```
 
+## 关键测试
+
+**金额字段类型正确，就能给满分吗？**
+
+目标金额为 18。数字 80 只能通过格式评分，字符串“18”两项都不通过，数字 18 才同时满足格式与数值要求。
+
+[查看断言 · `Intuition.test_wrong_value`](test_numbers.py#L24)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_numbers.Intuition.test_wrong_value
+```
+
 ## 换一个条件
 
 保持每枚 Token 激活两位专家，改变两枚 Token 选择的专家是否重叠。比较单次激活、整批涉及与全量参数。

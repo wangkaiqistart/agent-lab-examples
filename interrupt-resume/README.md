@@ -45,6 +45,18 @@ False True 仅末票 True 整体 rejected 预发 0
 False False 仅末票 False 整体 rejected 预发 0
 ```
 
+## 关键测试
+
+**负责人拒绝后，安全审核人通过能覆盖前一票吗？**
+
+在同一张工单上重开检查点，先提交拒绝，再提交同意。最终状态必须为 rejected，不能只读取最后一张票。
+
+[查看断言 · `ReleaseTests.test_refusal_cannot_be_overridden`](test_release.py#L57)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_release.ReleaseTests.test_refusal_cannot_be_overridden
+```
+
 ## 换一个条件
 
 技术负责人拒绝、安全负责人同意时，对照只看最后一条意见的实现和检查全部意见的实现。检查预发计数是否为零。

@@ -39,6 +39,18 @@ missing ('no_evidence', [], None)
 None ('retrieved', ['C', 'B', 'A'], None)
 ```
 
+## 关键测试
+
+**先取第一名再检查访问范围，会漏掉什么？**
+
+固定榜单 A、B、C，仅 C 合格。先截取一条再过滤会返回空集合，先确定范围再取一条应命中 C。
+
+[查看断言 · `Scope.test_cut_too_early`](test_search.py#L15)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_search.Scope.test_cut_too_early
+```
+
 ## 换一个条件
 
 将向量候选移空，让关键词榜的第一名为文档。查一条代码，比较提前裁剪、漏筛一侧和双侧筛选。

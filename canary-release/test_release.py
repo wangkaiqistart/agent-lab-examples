@@ -5,6 +5,12 @@ from release import compatible, decision, finish, start
 
 class Canary(unittest.TestCase):
     def test_in_flight(self):
+        """路由已经切回 A，为什么仍有 B 格式的结果返回？
+
+        切换前后各启动一个请求。
+        新请求与 A 兼容，旧请求只与 B 兼容。
+        需要按启动时的版本验收每条在途请求。
+        """
         routes = {"pilot": "B"}
         old = start(routes, "pilot")
         routes["pilot"] = "A"

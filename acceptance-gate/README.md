@@ -40,6 +40,18 @@ done 缺项 ['边界']
 done 缺项 []
 ```
 
+## 关键测试
+
+**验证命令退出码为零，文件在验证期间变化，结果还有效吗？**
+
+在命令返回后改写文件。前后摘要不同，验收仍列出缺少的边界验证。只有对当前文件重新执行，缺项才消失。
+
+[查看断言 · `EvidenceTests.test_mutation`](test_evidence.py#L30)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_evidence.EvidenceTests.test_mutation
+```
+
 ## 换一个条件
 
 先取得一次通过，再让同一范围的测试取消。随后保持退出码为零但改写工作区，检查两份结果分别为什么不再适用。

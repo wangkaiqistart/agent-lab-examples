@@ -41,6 +41,18 @@ A settled 已知 1000 未知 0
 1 个任务 2 次尝试 1000 微美元
 ```
 
+## 关键测试
+
+**一次尝试未结算，另一次已知是 700，能把 700 当总额吗？**
+
+记录 A 的未知费用与 B 的已知费用。已知小计为 700 微美元，待结算次数为一，总额保持未知。补齐回执之前不能把未知记成零。
+
+[查看断言 · `LedgerTests.test_unknown_is_not_free`](test_usage_ledger.py#L45)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_usage_ledger.LedgerTests.test_unknown_is_not_free
+```
+
 ## 换一个条件
 
 把 A 的迟到金额从 300 改成显式零值和缺失值，比较两次账单的可结算状态。

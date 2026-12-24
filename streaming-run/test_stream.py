@@ -23,6 +23,13 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(self.run_state.events[-1]["data"]["usage"], {"total_tokens": 12})
 
     def test_partial(self):
+        """已经发出“除数”后断流，页面应该保留什么？
+
+        让上游在首段之后超时。
+        最后事件是 run.failed，partial_text 仍为“除数”，发送次数为 1。
+        这样可以同时发现丢失正文和重复执行。
+        """
+
         def broken():
             yield {"text": "除数"}
             raise TimeoutError

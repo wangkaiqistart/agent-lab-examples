@@ -40,6 +40,18 @@ malformed {'exit': 0, 'export': 'invalid', 'removed': True}
 fail {'exit': 1, 'export': 'not_run', 'removed': True}
 ```
 
+## 关键测试
+
+**进程正常退出却没有报告，执行环境算交付成功吗？**
+
+跳过报告生成，退出码为零但导出结果为 missing，临时目录仍要回收。再提供一份损坏报告，导出结果应改为 invalid。
+
+[查看断言 · `WorkspaceTests.test_missing`](test_workspace.py#L18)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_workspace.WorkspaceTests.test_missing
+```
+
 ## 换一个条件
 
 让测试正常结束但略过报告输出，再让它输出格式错误的报告。检查三种情况下执行、导出和清理的状态。

@@ -24,6 +24,11 @@ class Rank(unittest.TestCase):
         self.assertEqual(metrics(["B", "C", "B"], {"B", "A"}, 3), (1, 0.5))
 
     def test_right_index_wrong_claim(self):
+        """引用编号和数值都对，为什么答案仍可能无依据？
+
+        把登录时长 30 分钟用来回答支付时长，判定应为 unsupported。
+        再分别测试越界编号和正确对象，确保三种结果能区分。
+        """
         self.assertEqual(verify([("登录", 30)], 1, "支付", 30), "unsupported")
         self.assertEqual(verify([("登录", 30)], 0, "登录", 30), "out_of_range")
         self.assertEqual(verify([("登录", 30)], 1, "登录", 30), "supported")

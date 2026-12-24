@@ -15,7 +15,7 @@ python -m unittest discover -v
 
 ### 确认能回到原位置
 
-[`observations.py · locatable`](observations.py)　框坐标要求右下角大于左上角。录音与视频区间要求结束晚于开始，来源必须存在。
+[`observations.py · locatable`](observations.py)　框坐标要求右下角大于左上角，录音或视频的结束时间必须晚于开始。这里仅检查来源标识和位置格式，不访问原文件。
 
 ### 不让数字相同掩盖字段不同
 
@@ -27,11 +27,23 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_observations.py`](test_observations.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+下面是标准输出。另用 [`test_observations.py`](test_observations.py) 核对 6 项测试，诊断日志和测试耗时无需逐字匹配。
 
 ```text
 原观察 ('needs_review', None)
 表头修正后 ('needs_review', 18)
+```
+
+## 关键测试
+
+**同一单据出现两个不同的实收候选，系统应选择哪一个？**
+
+把第一条观察改为实收，得到待复核候选 18。再把第二条也改为实收，结果转为 conflict 并将结果中的候选置空，避免擅自选择较大数字。
+
+[查看断言 · `Evidence.test_conflict`](test_observations.py#L54)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_observations.Evidence.test_conflict
 ```
 
 ## 换一个条件

@@ -25,6 +25,12 @@ class Rules(unittest.TestCase):
             self.assertEqual(issues[0][1], expected)
 
     def test_never_search_on_failure(self):
+        """修复次数耗尽时，有缓存就能继续执行搜索吗？
+
+        让模型连续交回无效决策。
+        无缓存时失败，有缓存时降级，两组都调用模型三次，搜索零次。
+        检查副作用才能分辨降级与误执行。
+        """
         for cache, status in [(None, "failed"), (self.cache, "degraded")]:
             ask = Mock(return_value=BAD)
             search = Mock()

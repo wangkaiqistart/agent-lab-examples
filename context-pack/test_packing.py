@@ -17,6 +17,11 @@ class Packing(unittest.TestCase):
             pack(sample(), 193)
 
     def test_do_not_discard_broken_calls(self):
+        """输入预算为零时，能直接扔掉结果缺失的可选工具调用吗？
+
+        分别删除结果和换成错误的配对标识。
+        即使条目可丢弃、预算为零，也要先报告 MISSING_TOOL_RESULT，避免裁剪掩盖损坏的历史。
+        """
         for result in [None, "wrong"]:
             bad = replace(sample()[-1], required=False, result=result)
             with self.assertRaisesRegex(ValueError, "MISSING_TOOL_RESULT"):

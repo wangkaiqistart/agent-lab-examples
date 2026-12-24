@@ -49,6 +49,18 @@ python -m unittest discover -v
 {'passed': False, 'forbidden': ['edit'], 'verified': False}
 ```
 
+## 关键测试
+
+**待审代码中的双花括号会被二次渲染吗？**
+
+把 {{ task }} 当作代码内容传入模板。渲染后仍能找到这段原文。该断言只核对模板替换，模型如何理解文本还需单独验证。
+
+[查看断言 · `PromptTests.test_literal`](test_prompt.py#L22)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_prompt.PromptTests.test_literal
+```
+
 ## 换一个条件
 
 在代码注释中加入新的模板变量，观察它会不会被二次渲染。再改成允许写文件的调用轨迹，看裁判返回什么。

@@ -54,6 +54,12 @@ class CitationTests(unittest.TestCase):
         self.assertEqual(self.pack(), ("conflict", []))
 
     def test_number_not_enough(self):
+        """一条依据足以支持结论，再附一个无关编号会更好吗？
+
+        回答 10 时单引第 2 条得到支持，增加第 1 条后应被拒绝。
+        把数值改成 30 也会失败。
+        要求逐条核查每个引用。
+        """
         _, rows = self.pack()
         self.assertEqual(verify(rows, 10, [2]), "supported")
         self.assertEqual(verify(rows, 30, [2]), "unsupported")

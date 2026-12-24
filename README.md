@@ -17,17 +17,22 @@ cd ..
 
 ## 验证整个仓库
 
-在 macOS 或 Linux 仓库根目录执行。使用 Codespaces 时，容器初始化已安装依赖，可以从最后两行开始。
+在 macOS 或 Linux 仓库根目录执行。使用 Codespaces 时，容器初始化已安装依赖，可以从列出实验开始。
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python verify.py --list
+python verify.py --focus
 python verify.py
 ```
 
-共 50 个实验、288 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
+共 50 个实验、291 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
+
+加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。
+
+另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。容器检查需要下载镜像，不计入上述离线测试。
 
 ## 从问题进入源码
 
@@ -114,10 +119,12 @@ python verify.py
 | [单个 Token 只用两个专家，为什么还要准备八个专家的权重？](model-math/) | [`model-math/numbers_demo.py`](model-math/numbers_demo.py) | 4 |
 | [两次回答一模一样，怎样看出有一次漏发了上下文？](chat-history/) | [`chat-history/chat.py`](chat-history/chat.py) | 3 |
 | [什么时候该继续查，什么时候应该把问题交回用户？](agent-decisions/) | [`agent-decisions/decisions.py`](agent-decisions/decisions.py) | 3 |
-| [照片、口述和视频各有一个数量，能直接写入实收吗？](evidence-fields/) | [`evidence-fields/observations.py`](evidence-fields/observations.py) | 3 |
+| [照片、口述和视频各有一个数量，能直接写入实收吗？](evidence-fields/) | [`evidence-fields/observations.py`](evidence-fields/observations.py) | 6 |
 
 ## 维护示例
 
 新增主题使用含义明确的英文目录名。放入完整实现、测试与必要的最小输入，固定默认行为，保留失败路径和已知边界。目录中只放可公开的文件。
 
-在 [catalog.json](catalog.json) 登记入口、观察点、运行输出与测试数量。核实预期后执行 `python guide.py` 更新说明，运行 `python verify.py` 和 `python guide.py --check`。参考测试的通过记录只属于被运行的版本，改写实现后请重新验收。
+在 [catalog.json](catalog.json) 登记入口、观察点、运行输出与测试数量。`focus` 指向一个可独立运行的测试函数，类方法写作 `类名.方法名`。在函数文档字符串中先写问题，空一行后说明输入、预期和失败条件。
+
+核实预期后执行 `python guide.py` 更新说明，运行 `python verify.py`、`python verify.py --focus` 和 `python guide.py --check`。参考测试的通过记录只属于被运行的版本，改写实现后请重新验收。

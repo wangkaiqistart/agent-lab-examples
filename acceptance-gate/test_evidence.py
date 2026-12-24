@@ -20,6 +20,12 @@ class EvidenceTests(TestCase):
         self.assertEqual(verdict([self.old, stop], digest(self.path), ["边界"]), ["边界"])
 
     def test_mutation(self):
+        """验证命令退出码为零，文件在验证期间变化，结果还有效吗？
+
+        在命令返回后改写文件。
+        前后摘要不同，验收仍列出缺少的边界验证。
+        只有对当前文件重新执行，缺项才消失。
+        """
         row = observe(self.path, "边界", after_run=lambda: self.path.write_text("fixed\n"))
         self.assertEqual(row.exit_code, 0)
         self.assertNotEqual(row.before, row.after)

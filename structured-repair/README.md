@@ -43,6 +43,18 @@ failed 生成 3 搜索 0
 degraded 生成 3 搜索 0
 ```
 
+## 关键测试
+
+**修复次数耗尽时，有缓存就能继续执行搜索吗？**
+
+让模型连续交回无效决策。无缓存时失败，有缓存时降级，两组都调用模型三次，搜索零次。检查副作用才能分辨降级与误执行。
+
+[查看断言 · `Rules.test_never_search_on_failure`](test_decision.py#L37)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_decision.Rules.test_never_search_on_failure
+```
+
 ## 换一个条件
 
 先删掉 query，再把 query 显式写成 null。检查两次的错误码，观察最后一轮仍不合格时工具执行次数。

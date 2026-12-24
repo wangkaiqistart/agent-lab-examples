@@ -5,6 +5,11 @@ from plugins import PluginManager, demo
 
 class PluginTests(unittest.TestCase):
     def test_retry_only_failed(self):
+        """清理 B 失败后，重试会把已清理的 A 和 C 再执行一遍吗？
+
+        核对完整顺序为 C、B、A、B。
+        重试只运行失败项，最后同时检查清理队列与工具表都为空。
+        """
         log, manager = demo()
         self.assertEqual(log, ["C", "B", "A", "B"])
         self.assertFalse(manager.actions)

@@ -39,6 +39,18 @@ python -m unittest discover -v
 版本 2 待执行 ['复现']
 ```
 
+## 关键测试
+
+**计划全部完成后，修补步骤又收到失败结果，应该撤销哪些完成标记？**
+
+向同一版本追加一条修补失败记录。历史保留六条，已完成集合只剩复现，当前只允许重新修补，依赖它的验证需要重做。
+
+[查看断言 · `PlanningTests.test_late_failure`](test_plan.py#L25)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_plan.PlanningTests.test_late_failure
+```
+
 ## 换一个条件
 
 先让全部步骤通过，再尝试让修补依赖验证。观察失败的修订有没有改动原计划，以及合法修订后旧测试还算不算数。

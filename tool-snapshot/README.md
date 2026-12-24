@@ -35,6 +35,18 @@ python -m unittest discover -v
 ('c7', 'TOOL_DISABLED', None)
 ```
 
+## 关键测试
+
+**工具升级为 v2 后，旧请求会被静默改写吗？**
+
+保留旧快照再注册新定义。旧视图读到 v1，重新取快照读到 v2，直接改写旧视图会抛出 TypeError。
+
+[查看断言 · `SnapshotTests.test_stable`](test_registry.py#L28)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_registry.SnapshotTests.test_stable
+```
+
 ## 换一个条件
 
 先保存快照，再修改路由。用相同参数依次请求旧快照和新快照，最后关闭开关并重试旧快照。

@@ -9,6 +9,11 @@ class PlatformTests(unittest.TestCase):
         self.run_record = self.app.execute("demo", "A", "ops", 1, Decision(30, 1))
 
     def test_match_but_wrong(self):
+        """同一份轨迹能完全重放，为什么还要复核答案？
+
+        先让回放返回 match，再核对原答案得到 unsupported。
+        把回答改成 10 分钟并切换引用编号，分别观察越界、支持和无依据。
+        """
         self.assertEqual(self.app.replay(self.run_record, "A", "ops", 1), "match")
         self.assertEqual(grounded(self.run_record), "unsupported")
         for i, status in [

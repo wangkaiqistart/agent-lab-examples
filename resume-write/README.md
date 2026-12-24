@@ -40,6 +40,18 @@ already_done 发布记录 1
 没有回执 needs_review
 ```
 
+## 关键测试
+
+**业务已经写入，检查点却还显示结果不明，重启后要再发一次吗？**
+
+在发送后中断并重开 SQLite，先核对业务行和 uncertain 状态。恢复后任务完成，而发送函数在两次启动中合计只调用一次。
+
+[查看断言 · `ResumeTests.test_reopen_after_commit`](test_resume_write.py#L33)。在当前目录单独运行这项测试。
+
+```sh
+python -m unittest -v test_resume_write.ResumeTests.test_reopen_after_commit
+```
+
 ## 换一个条件
 
 把中断点从写入后移到写入前。检查两份存档为什么相同，再对照回执和实际调用次数。

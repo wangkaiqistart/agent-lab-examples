@@ -36,6 +36,11 @@ class ReplayTests(unittest.IsolatedAsyncioTestCase):
 
 class CompactTests(unittest.TestCase):
     def test_actual_tool_result(self):
+        """把乘法工具的返回值改成 21，第二轮还会说 144 吗？
+
+        保持提问和脚本不变，只替换工具。
+        断言最终文本为字符串“21”，能排除把常见答案写死在循环里的实现。
+        """
         from compact import loop, scripted
 
         # 改成别的返回值，以免把写死的 144 当成真实回填。
