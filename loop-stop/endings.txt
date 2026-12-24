@@ -1,0 +1,4 @@
+读取 route、service、session → 写入登录说明 → 请求结束
+轮数已达上限 → MAX_TURNS_EXCEEDED
+仍有预算     → 检查引用与关系 → 缺少内容则记 FINAL_REJECTED
+                                满足条件则记 COMPLETED

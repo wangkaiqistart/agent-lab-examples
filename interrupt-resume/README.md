@@ -1,0 +1,54 @@
+# 双人审批中，后一次通过能否覆盖前一次拒绝？
+
+把四项检查和两次人工决定写进 LangGraph 的 SQLite 检查点。每次恢复都重新打开数据库，逐一核对四种组合。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
+
+```sh
+python -m pip install -r requirements.txt
+python release_graph.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 先确认四项证据够不够
+
+[`release_graph.py · collect_checks`](release_graph.py)　固定四个检查名，缺项、重复、失败都不能进入审批。通过只意味着可以转交人工。
+
+### 暂停点要能重入
+
+[`release_graph.py · approval`](release_graph.py)　由 interrupt 返回占位请求。恢复时重新执行这个节点，所以写动作放在独立节点中。
+
+### 完整检查两次决定
+
+[`release_graph.py · route_approval`](release_graph.py)　先核对角色、版本和决策类型。程序记录两次意见供审计，任何一次拒绝都防止进入预发。
+
+### 重开同一条执行记录
+
+[`release_graph.py · advance`](release_graph.py)　每次调用重建图，打开相同的 SQLite 文件。恢复前检查下一节点，避免把旧决定交给另一个角色。
+
+### 用真实检查点跑完四组输入
+
+[`test_release.py · test_matrix`](test_release.py)　检查每次恢复前的节点和恢复后的预发计数，验证拒绝不会被后一次通过抹去。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_release.py`](test_release.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+True True 仅末票 True 整体 await_canary 预发 1
+True False 仅末票 False 整体 rejected 预发 0
+False True 仅末票 True 整体 rejected 预发 0
+False False 仅末票 False 整体 rejected 预发 0
+```
+
+## 换一个条件
+
+技术负责人拒绝、安全负责人同意时，对照只看最后一条意见的实现和检查全部意见的实现。检查预发计数是否为零。
+
+## 验证边界
+
+运行真实的本地状态图和 SQLite 存储。构建检查、批准意见及发布动作是合成输入，不连接部署平台。实际使用还需可信的身份校验。

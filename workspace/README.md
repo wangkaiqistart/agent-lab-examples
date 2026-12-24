@@ -1,0 +1,49 @@
+# 测试通过了，报告就可以交付吗？
+
+临时目录内运行一个固定的 Python 测试。分别检查退出码、预期报告、读取范围和环境回收。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。只需标准库。
+
+```sh
+python workspace.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 把执行范围固定下来
+
+[`workspace.py · execute`](workspace.py)　只接受预设模式，运行经过审阅的脚本。子进程的成功只写入执行结果，不提前宣布交付。
+
+### 独立验收产物
+
+[`workspace.py · read_report`](workspace.py)　只检查固定文件，拒绝链接、过大的报告和不符合约定的内容。成功退出不能代替这次回读。
+
+### 制造一个不完整的成功
+
+[`worker.py · main`](worker.py)　正常计算始终通过，报告是否写出由样本控制，用于定位不同失败阶段。
+
+### 检查失败后仍能回收
+
+[`test_workspace.py · test_missing`](test_workspace.py)　测试不止查异常，还检查临时目录确实移除。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_workspace.py`](test_workspace.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+ok {'exit': 0, 'export': 'accepted', 'removed': True}
+skip {'exit': 0, 'export': 'missing', 'removed': True}
+malformed {'exit': 0, 'export': 'invalid', 'removed': True}
+fail {'exit': 1, 'export': 'not_run', 'removed': True}
+```
+
+## 换一个条件
+
+让测试正常结束但略过报告输出，再让它输出格式错误的报告。检查三种情况下执行、导出和清理的状态。
+
+## 验证边界
+
+真实创建临时目录和子进程，只运行同目录的固定脚本。临时工作目录和 Python 隔离模式都不是系统沙箱，未启动容器或外部执行服务。

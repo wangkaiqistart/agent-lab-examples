@@ -1,0 +1,8 @@
+{
+  "task": "owner",
+  "revision": "r7",
+  "issue": "用户隔离",
+  "claim": "未覆盖",
+  "source": "tests.py",
+  "quote": "assert orders"
+}

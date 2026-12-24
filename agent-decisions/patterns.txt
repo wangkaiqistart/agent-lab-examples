@@ -1,0 +1,5 @@
+Reflection   issues = review(draft, checklist) → revise_once(draft, issues)
+Tool Use     diff = runtime.read_diff(base, head)
+ReAct        最多三轮 { 提出下一步 → 检查是否结束 → 受控执行 → 回填观察 }
+Planning     生成有依赖的步骤 → 逐个执行已就绪的步骤 → 核对验收条件
+Multi-Agent  两份独立任务 → 收集各自的版本、结论、证据 → 主程序合并

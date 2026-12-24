@@ -1,0 +1,4 @@
+fastapi==0.168.4
+httpx2==2.18.2
+PyYAML==6.0.5
+pydantic==2.14.4

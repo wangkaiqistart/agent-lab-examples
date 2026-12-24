@@ -1,0 +1,35 @@
+import unittest
+from dataclasses import replace
+
+from compare import PLAN, compare, sample
+
+
+class Pairs(unittest.TestCase):
+    def test_reorder(self):
+        a, b = sample()
+        self.assertEqual(
+            compare(PLAN, a, b[::-1]), (["improved", "unchanged", "regressed"], "hold")
+        )
+
+    def test_missing_both(self):
+        a, b = sample()
+        changes, verdict = compare(PLAN, a[:-1], b[:-1])
+        self.assertEqual((changes[-1], verdict), ("unpaired", "hold"))
+
+    def test_duplicate(self):
+        a, b = sample()
+        with self.assertRaises(ValueError):
+            compare(PLAN, a, b + b)
+
+    def test_drift(self):
+        a, b = sample()
+        for field in [dict(revision="other"), dict(trial=2), dict(experiment="other")]:
+            b[-1] = (replace(PLAN[-1], **field), "pass")
+            self.assertEqual(compare(PLAN, a, b)[1], "hold")
+
+    def test_gate(self):
+        a, b = sample()
+        b[-1] = (PLAN[-1], "pass")
+        self.assertEqual(compare(PLAN, a, b)[1], "accept")
+        a[0] = (PLAN[0], "unknown")
+        self.assertEqual(compare(PLAN, a, b)[1], "hold")

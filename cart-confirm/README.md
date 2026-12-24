@@ -1,0 +1,50 @@
+# 重新加购算重试还是改量，旧确认还能用吗？
+
+用同一件商品演练重复请求、同键异参、旧确认失效和一次性交接。工具调用记录与购物车业务版本各自保留。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。只需标准库。
+
+```sh
+python cart.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 业务键与请求一起核查
+
+[`cart.py · change`](cart.py)　重复的同一意图返回原始快照。键相同、动作或数量改变则报告冲突。绝对改量和追加数量分开处理。
+
+### 让用户确认具体版本
+
+[`cart.py · prepare`](cart.py)　固定数量、金额和版本，由程序建立待确认状态。数量改回原值时旧版本仍然无效。
+
+### 在交接前再读一次
+
+[`cart.py · confirm`](cart.py)　检查是否收到明确确认、编号是否有效、购物车版本是否变化。只把核验通过的快照放进交接列表。
+
+### 核对回执和当前值
+
+[`test_cart.py · test_repeat_after_change`](test_cart.py)　回放第一笔业务的旧快照不能把当前数量改回去。另查当前状态，避免把历史响应当成最新事实。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_cart.py`](test_cart.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+('updated', Snapshot(version=1, quantity=1, cents=12000))
+('replayed', Snapshot(version=1, quantity=1, cents=12000))
+key_conflict
+confirmation_stale
+handoff_ready invalid_confirmation 1
+```
+
+## 换一个条件
+
+重复提交相同业务键，再改数量但沿用旧键。用更新前签发的确认尝试结算，观察交接记录有没有增加。
+
+## 验证边界
+
+单个用户的一件商品，所有状态仅保存在进程内。演示到交接为止，未扣库存、发订单、连接支付或验证真实用户身份。

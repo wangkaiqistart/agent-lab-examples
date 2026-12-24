@@ -1,0 +1,32 @@
+import sqlite3
+import unittest
+
+from recall import recall, remember, sample
+
+
+class Recall(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        sample(self.db)
+
+    def test_scope_and_time(self):
+        self.assertEqual(recall(self.db, "billing", "ttl", 30)[1][0][0], "5 分钟")
+        self.assertEqual(recall(self.db, "warehouse", "ttl", 29)[1][0][0], "30 分钟")
+        self.assertEqual(recall(self.db, "warehouse", "ttl", 30)[1][0][0], "60 分钟")
+        self.assertEqual(recall(self.db, "warehouse", "ttl", 100)[0], "missing")
+
+    def test_conflict(self):
+        remember(self.db, "warehouse", "ttl", "extra", "40 分钟", "other.md", 31, 90)
+        self.assertEqual(recall(self.db, "warehouse", "ttl", 31)[0], "conflict")
+
+    def test_atomic_replace(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            remember(self.db, "warehouse", "ttl", "old", "50 分钟", "more.md", 50, 90, "new")
+        self.assertEqual(recall(self.db, "warehouse", "ttl", 50)[1][0][0], "60 分钟")
+
+    def test_invalid_reference(self):
+        with self.assertRaises(ValueError):
+            remember(
+                self.db, "warehouse", "ttl", "extra", "50 分钟", "more.md", 50, 90, "unknown"
+            )

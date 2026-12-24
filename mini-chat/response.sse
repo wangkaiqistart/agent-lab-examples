@@ -1,0 +1,9 @@
+event: delta
+data: {"seq":1,"text":"回声："}
+
+event: delta
+data: {"seq":2,"text":"周五发版吗"}
+
+event: done
+data: {"sent":2}
+

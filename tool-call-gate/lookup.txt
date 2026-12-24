@@ -1,0 +1,4 @@
+模型提议     search_orders(status="pending")
+程序核实     会话身份、order:read、输入契约
+执行路径     search_orders 使用上下文中的用户标识筛选订单
+返回结果     通过校验的订单摘要，绑定本次调用编号

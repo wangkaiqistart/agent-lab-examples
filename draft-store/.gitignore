@@ -1,0 +1,5 @@
+.local-pass
+.venv/
+__pycache__/
+.pytest_cache/
+drafts.sqlite3*

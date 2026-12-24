@@ -1,0 +1,54 @@
+# 同一条模型路由怎么兼容两种请求？
+
+用一个临时 SQLite 账本追踪 Chat 和 Responses 两个入口。对比路由切换、模型纠错、入口限额与流式失败。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
+
+```sh
+python -m pip install -r requirements.txt
+python service.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 先检查协议再决定顺序
+
+[`router.py · candidates`](router.py)　从公开别名取出有序路由。过滤协议不兼容和仍在冷却的目标，不向客户端泄露候选地址。
+
+### 把请求归一化
+
+[`service.py · prepare_body`](service.py)　两个端点约定不同的任务字段。模板版本与变量均在访问上游前检查。
+
+### 记录每一次真正的调用
+
+[`service.py · call_json`](service.py)　传输超时与模型给错字段是两条路径。前者消耗每条路由的尝试预算，后者带反馈做一次纠正。
+
+### 区分已发送和已完成
+
+[`service.py · stream`](service.py)　首个增量发出后断线就返回失败帧。不把下一家返回的全文追加到当前回答。
+
+### 独立查询持久记录
+
+[`test_service.py · test_ledger`](test_service.py)　使用返回头中的请求编号核对三次上游尝试。读回实际供应商和模板版本，确认日志没有原始正文。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_service.py`](test_service.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+建议 {"risk":"high"}
+primary timeout v1
+primary timeout v1
+spare ok v1
+```
+
+## 换一个条件
+
+把首选路由的协议从 both 改成 chat，重新发送 Responses 请求。只有 Chat 请求还能使用这条路由。
+
+## 验证边界
+
+只实现文本协议子集。上游由固定事件替代，测试身份由依赖注入。限额和熔断器限单进程演示，未连接任何真实供应商。

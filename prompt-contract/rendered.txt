@@ -1,0 +1,5 @@
+任务 检查整数除零
+文件 math_utils.py
+<code>
+2      return a / b
+</code>

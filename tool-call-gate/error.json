@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "INVALID_ARGUMENT",
+    "message": "[{\"path\": \"\", \"message\": \"Value error, status 与 created_from 至少提供一个\"}]",
+    "retryable": false
+  }
+}

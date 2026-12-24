@@ -1,0 +1,4 @@
+id: 17
+event: text.delta
+data: {"text":"除数"}
+

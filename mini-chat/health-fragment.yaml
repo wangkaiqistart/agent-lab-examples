@@ -1,0 +1,6 @@
+# 只展示检查容器的启动条件。完整配置见 compose.yaml。
+services:
+  check:
+    depends_on:
+      api:
+        condition: service_healthy

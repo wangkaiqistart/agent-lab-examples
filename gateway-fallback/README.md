@@ -1,0 +1,50 @@
+# 上游超时后，哪一个字开始不能换模型？
+
+同一笔差旅咨询先生成检索词，再逐段发送回答。一次在收到首段前失败，另一次在首段发出后失败。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
+
+```sh
+python -m pip install -r requirements.txt
+python gateway.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 模板验证在请求前
+
+[`gateway.py · build_messages`](gateway.py)　只识别一个模板和一个产品名。调用方提供的变量经过限制才进入系统消息。
+
+### 区分重试和切换
+
+[`gateway.py · call_with_fallback`](gateway.py)　同一模型最多尝试两次，临时错误用完重试预算才走备用。内容不合法直接失败。
+
+### 划出首段输出边界
+
+[`gateway.py · stream_with_fallback`](gateway.py)　首段之前可换模型，非空增量发出后只能显式报告失败。空字符串不能抢占这条边界。
+
+### 对照两处状态
+
+[`test_gateway.py · test_partial`](test_gateway.py)　HTTP 200 表示响应已开始。测试还读取失败帧、核对实际尝试模型，并检查同一请求的记录。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_gateway.py`](test_gateway.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+{"query":"差旅交通费报销条件"}
+general-primary → general-primary → general-backup success
+general-primary → general-backup success
+general-primary failed
+```
+
+## 换一个条件
+
+让主模型传出一个空字符串后超时，再换成非空文字。对照备用模型调用次数、末帧和对应的 Trace。
+
+## 验证边界
+
+FastAPI 测试客户端访问三个内存接口。模型、时间和用量由样本给出。本例只支持检索词这一种结构，费用是示意估算，不接入业务系统。

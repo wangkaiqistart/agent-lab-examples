@@ -1,0 +1,7 @@
+models:
+  smart:
+    - {provider: primary, api: both}
+    - {provider: spare, api: chat}
+attempts: 2
+threshold: 2
+cooldown: 30

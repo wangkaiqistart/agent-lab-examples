@@ -1,0 +1,52 @@
+{
+  "type": "function",
+  "function": {
+    "name": "search_orders",
+    "description": "查询当前用户订单，请提供状态或起始日期。只读，不取消或退款。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "paid",
+                "shipped",
+                "cancelled"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "created_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created From"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "SearchOrdersInput",
+      "type": "object"
+    }
+  }
+}

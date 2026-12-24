@@ -1,0 +1,10 @@
+{
+  "unit": "箱",
+  "observations": [
+    {"source": "photo-1", "box_xyxy": [42, 60, 95, 90], "field": "planned", "value": 18},
+    {"source": "audio-2", "seconds": [6.2, 8.1], "field": "reported", "value": 80},
+    {"source": "video-3", "seconds": [12, 16], "field": "visible", "value": 12}
+  ],
+  "received": null,
+  "status": "needs_review"
+}

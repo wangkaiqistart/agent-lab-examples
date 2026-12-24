@@ -1,0 +1,6 @@
+-r mini-chat/requirements-dev.txt
+-r draft-store/requirements-dev.txt
+Jinja2>=3.1.6,<4
+PyYAML==6.0.5
+-r interrupt-resume/requirements.txt
+httpx==0.29.0

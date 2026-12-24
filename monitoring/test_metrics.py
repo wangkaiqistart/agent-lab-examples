@@ -1,0 +1,27 @@
+import unittest
+
+from metrics import aggregate, alerts, sample
+
+
+class Metrics(unittest.TestCase):
+    def test_gaps(self):
+        states = list(alerts((i, 9, 60) for i in (1, 2, 4, 5, 6, 7)))
+        self.assertEqual([t for t, state in states if state == "firing"], [7])
+
+    def test_boundary(self):
+        self.assertEqual(
+            list(alerts([(0, 5, 49), (1, 5, 50), (2, 6, 50)])),
+            [(0, "small"), (1, "clear"), (2, "pending")],
+        )
+
+    def test_denominators(self):
+        values = sample()
+        self.assertEqual(values["接管"], (1, 3))
+        self.assertEqual(values["模型耗时"], (4, 2))
+        self.assertEqual(values["选择正确"], (1, 1))
+        self.assertEqual(values["检索命中"], (1, 2))
+        self.assertEqual(aggregate([], [], [], [])["模型失败"], (0, 0))
+
+    def test_invalid_window(self):
+        with self.assertRaises(ValueError):
+            list(alerts([(2, 100, 20)]))

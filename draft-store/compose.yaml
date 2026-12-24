@@ -1,0 +1,47 @@
+services:
+  api:
+    build: .
+    environment:
+      DRAFT_STACK: compose
+      DRAFT_DB_PASSWORD: ${DRAFT_DB_PASSWORD:?请用 sh stack.sh 启动}
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8766:8000"
+    networks: [default, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: draft
+      POSTGRES_DB: draft
+      POSTGRES_PASSWORD: ${DRAFT_DB_PASSWORD:?请用 sh stack.sh 启动}
+    networks: [data]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "draft", "-d", "draft"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+  cache:
+    image: redis:7.4-alpine
+    networks: [data]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 8
+volumes:
+  db_data:
+networks:
+  data:
+    internal: true

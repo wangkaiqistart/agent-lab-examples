@@ -1,0 +1,6 @@
+{
+  "model": "smart",
+  "messages": [{"role": "user", "content": "请审查这段代码"}],
+  "version": "v1",
+  "language": "Python"
+}

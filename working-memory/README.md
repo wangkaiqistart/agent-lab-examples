@@ -1,0 +1,47 @@
+# 工具执行成功，就能在任务便签上打勾吗？
+
+把模型建议、工具调用和断言结果写入 JSONL，重新打开后按版本和调用编号恢复事实，处理无回执的写入。
+
+## 复现
+
+进入本目录，使用 Python 3.12 的独立环境。只需标准库。
+
+```sh
+python memory.py
+python -m unittest discover -v
+```
+
+## 从代码里找证据
+
+### 只追加发生过的事件
+
+[`memory.py · record`](memory.py)　意图、回执和测试结果分别写入。落盘的事件可供另一次读取恢复状态。
+
+### 区分承诺、执行与验收
+
+[`memory.py · restore`](memory.py)　建议只会改变便签。结果必须匹配当前版本的请求。写入后清空旧结论，先等待复测。
+
+### 重放临界点
+
+[`memory.py · fixture`](memory.py)　用恰好到期的时刻计算返回值，工具执行完毕，业务断言却失败。
+
+### 模拟回执丢失
+
+[`test_memory.py · test_unknown_write`](test_memory.py)　保留未确认状态，等待查询。追加回执后恢复新版本，旧版失败不能变成新版验证结果。
+
+## 如何核对结果
+
+下面是标准输出。另用 [`test_memory.py`](test_memory.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+
+```text
+{"source": "test-001", "version": "v1", "tool_ok": true, "expected": false, "actual": true, "assertion_passed": false}
+待核对 ('write', 'patch')
+```
+
+## 换一个条件
+
+追加一条写入意图后模拟进程停止。恢复时检查下一步是否先核对回执，旧测试是否仍被保存为历史。
+
+## 验证边界
+
+操作和便签来自合成事件，实际写入临时文件并计算布尔表达式。没有改动项目文件，也不实现多写者并发。

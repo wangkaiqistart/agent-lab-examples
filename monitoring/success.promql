@@ -1,0 +1,3 @@
+sum by (workflow) (increase(order_query_success_total[5m]))
+/
+sum by (workflow) (increase(order_query_completed_total[5m]))

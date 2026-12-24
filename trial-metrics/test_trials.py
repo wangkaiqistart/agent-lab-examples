@@ -1,0 +1,35 @@
+import unittest
+from fractions import Fraction
+from itertools import combinations, product
+
+from trials import release_gate, summarize
+
+
+class Trials(unittest.TestCase):
+    def test_enumerate(self):
+        for n in range(1, 7):
+            for labels in product(("pass", "fail"), repeat=n):
+                for k in range(1, n + 1):
+                    rows = list(combinations(labels, k))
+                    actual = summarize(labels, k)
+                    self.assertEqual(
+                        actual["any"], Fraction(sum("pass" in r for r in rows), len(rows))
+                    )
+                    self.assertEqual(
+                        actual["all"], Fraction(sum("fail" not in r for r in rows), len(rows))
+                    )
+
+    def test_unknown(self):
+        result = summarize(["pass", "unknown"], 1)
+        self.assertEqual(result, {"observed": Fraction(1, 2), "any": None, "all": None})
+
+    def test_invalid(self):
+        for k in [0, 2, True]:
+            with self.assertRaises(ValueError):
+                summarize(["pass"], k)
+
+    def test_gate(self):
+        self.assertEqual(release_gate("trial", "a", "b", True, "pass"), "pending")
+        self.assertEqual(release_gate("trial", "a", "a", False, "pass"), "reject")
+        self.assertEqual(release_gate("trial", "a", "a", True, "pass"), "accept")
+        self.assertEqual(release_gate("protocol_test", "a", "a", True, "pass"), "excluded")

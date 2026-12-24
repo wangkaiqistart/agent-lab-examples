@@ -1,0 +1,3 @@
+order-list-review/
+  SKILL.md              使用范围和逐项检查顺序
+  references/report.md  交付前核对报告覆盖范围

@@ -1,0 +1,148 @@
+"""全部使用临时 SQLite 文件。缓存由可控制失败时机的内存替身提供。"""
+
+import pytest
+from fastapi.testclient import TestClient
+from redis import RedisError
+from sqlalchemy import URL
+from storage import cache_key, create_app
+
+
+class Cache:
+    def __init__(self):
+        self.data = {}
+        self.down = False
+        self.closed = False
+
+    def check(self):
+        if self.down:
+            raise RedisError("缓存不可用")
+
+    def get(self, key):
+        self.check()
+        return self.data.get(key)
+
+    def set(self, key, body, ex):
+        self.check()
+        assert ex == 60
+        self.data[key] = body
+
+    def delete(self, key):
+        self.check()
+        self.data.pop(key, None)
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def url(tmp_path):
+    return URL.create("sqlite", database=str(tmp_path / "db.sqlite"))
+
+
+@pytest.fixture
+def api(url):
+    cache = Cache()
+    with TestClient(create_app(url, cache)) as client:
+        yield client, cache
+    assert cache.closed
+
+
+def create(client):
+    response = client.post("/drafts", json={"body": " 周五 "})
+    assert response.status_code == 201
+    assert response.json()["revision"] == 1
+    return "/drafts/" + response.json()["id"]
+
+
+def test_reopen_file_without_cache(url):
+    with TestClient(create_app(url)) as client:
+        path = create(client)
+    with TestClient(create_app(url)) as other:
+        assert other.get("/health/ready").json() == {"ready": True}
+        response = other.get(path)
+        assert response.headers["X-Source"] == "database"
+        assert response.json() == {"revision": 1, "body": "周五"}
+
+
+def test_old_refill_and_conflict(api):
+    client, cache = api
+    path = create(client)
+    old = cache_key(path.rsplit("/", 1)[1], 1)
+    assert client.get(path).headers["X-Source"] == "database"
+    assert client.get(path).headers["X-Source"] == "cache"
+    assert cache.data[old] == "周五"
+    response = client.put(path, json={"body": "周六", "revision": 1})
+    assert response.json()["revision"] == 2
+    assert old not in cache.data
+    cache.data[old] = "周五"
+    assert client.put(path, json={"body": "周日", "revision": 1}).status_code == 409
+    latest = client.get(path)
+    assert latest.headers["X-Source"] == "database"
+    assert latest.json() == {"revision": 2, "body": "周六"}
+    assert client.get(path).headers["X-Source"] == "cache"
+
+
+def test_cache_outage_and_recovery(api):
+    client, cache = api
+    path = create(client)
+    assert client.get(path).status_code == 200
+    cache.down = True
+    assert client.get("/health/ready").status_code == 200
+    assert client.put(path, json={"body": "周六", "revision": 1}).status_code == 200
+    assert client.get(path).headers["X-Source"] == "database"
+    cache.down = False
+    assert client.get(path).json() == {"revision": 2, "body": "周六"}
+    assert client.get(path).headers["X-Source"] == "cache"
+
+
+def test_separate_resources(api):
+    client, _ = api
+    a, b = create(client), create(client)
+    assert a != b
+    assert client.put(a, json={"body": "周一", "revision": 1}).status_code == 200
+    assert client.get(b).json() == {"revision": 1, "body": "周五"}
+    assert client.get(a).json() == {"revision": 2, "body": "周一"}
+
+
+def test_not_found(api):
+    client, _ = api
+    path = "/drafts/unknown"
+    assert client.get(path).status_code == 404
+    assert client.put(path, json={"body": "周一", "revision": 1}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "payload", [{}, {"body": " "}, {"body": "字" * 501}, {"body": "x", "id": "y"}]
+)
+def test_invalid_create(api, payload):
+    client, _ = api
+    assert client.post("/drafts", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("revision", [0, -1, None, True, "1", 1.1])
+def test_invalid_revision_does_not_change_content(api, revision):
+    client, _ = api
+    path = create(client)
+    assert client.put(path, json={"revision": revision, "body": "周四"}).status_code == 422
+    assert client.get(path).json() == {"revision": 1, "body": "周五"}
+
+
+def test_sql_example():
+    # 独立的 SQLite 事务验证文中的条件写入。已有的 v1 只能被修改一次。
+    import sqlite3
+    from contextlib import closing
+    from pathlib import Path
+
+    import one_row
+
+    assert one_row.Draft.__tablename__ == "draft"
+    sql = Path(__file__).with_name("revision.sql").read_text()
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE drafts (id INTEGER PRIMARY KEY, body TEXT, revision INTEGER)")
+        db.execute("INSERT INTO drafts VALUES (7,'周五',1)")
+        assert db.execute(sql, dict(body="周六", id=7, expected=1)).rowcount == 1
+        assert db.execute(sql, dict(body="周日", id=7, expected=1)).rowcount == 0
+        assert db.execute("SELECT body, revision FROM drafts WHERE id=7").fetchone() == (
+            "周六",
+            2,
+        )

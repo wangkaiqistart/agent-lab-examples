@@ -1,0 +1,99 @@
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock
+
+from fastapi.testclient import TestClient
+from router import Router
+from service import create_app, history
+
+CHAT = "/v1/chat/completions"
+RESP = "/v1/responses"
+HEAD = {"X-Demo-User": "reader"}
+BODY = {"messages": [{"role": "user", "content": "隐私正文"}]}
+OK = '{"risk":"low"}'
+
+
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.db = Path(folder.name) / "usage.sqlite"
+        self.send = Mock(return_value=OK)
+        self.c = TestClient(create_app(self.db, self.send, "reader", limit=2))
+        self.addCleanup(self.c.close)
+
+    def test_ledger(self):
+        self.send.side_effect = [TimeoutError(), TimeoutError(), OK]
+        r = self.c.post(CHAT, json=dict(BODY, version="v2"), headers=HEAD)
+        self.assertEqual(
+            history(self.db),
+            [
+                (r.headers["X-Request-ID"], name, status, "v2")
+                for name, status in [
+                    ("primary", "timeout"),
+                    ("primary", "timeout"),
+                    ("spare", "ok"),
+                ]
+            ],
+        )
+        self.assertNotIn("隐私正文", str(history(self.db)))
+
+    def test_auth_and_limit(self):
+        self.assertEqual(self.c.post(CHAT, json=BODY).status_code, 401)
+        self.assertEqual(
+            [
+                self.c.post(RESP, json={"input": "任务"}, headers=HEAD).status_code
+                for _ in range(3)
+            ],
+            [200, 200, 429],
+        )
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_repair(self):
+        self.send.side_effect = ["{}", OK]
+        self.assertEqual(self.c.post(CHAT, json=BODY, headers=HEAD).status_code, 200)
+        self.assertIn("feedback", self.send.call_args.args[1])
+        self.assertEqual([r[2] for r in history(self.db)], ["invalid", "ok"])
+
+    def test_no_third_repair(self):
+        self.send.side_effect = ["{}", "{}", OK]
+        self.assertEqual(self.c.post(CHAT, json=BODY, headers=HEAD).status_code, 422)
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_stream(self):
+        self.send.return_value = ["开头", TimeoutError()]
+        r = self.c.post(CHAT, json=dict(BODY, stream=True), headers=HEAD)
+        self.assertIn("event: failed", r.text)
+        self.assertNotIn("[DONE]", r.text)
+        self.send.assert_called_once()
+        self.assertEqual(history(self.db)[0][2], "interrupted")
+
+    def test_invalid_template(self):
+        self.assertEqual(
+            self.c.post(CHAT, json=dict(BODY, version="v3"), headers=HEAD).status_code, 422
+        )
+        self.send.assert_not_called()
+
+    def test_cooldown(self):
+        router = Router()
+        for _ in range(2):
+            router.observe("primary", False, 10)
+        self.assertEqual(router.candidates("smart", "responses", 39), [])
+        self.assertEqual(router.candidates("smart", "chat", 39), ["spare"])
+        self.assertEqual(router.candidates("smart", "responses", 40), ["primary"])
+
+    def test_wrong_protocol_never_selects_a_route(self):
+        self.assertEqual(self.c.post(RESP, json=BODY, headers=HEAD).status_code, 422)
+        self.assertEqual(
+            self.c.post(CHAT, json={"input": "任务"}, headers=HEAD).status_code, 422
+        )
+        self.send.assert_not_called()
+
+
+class SampleClient(unittest.TestCase):
+    def test_client(self):
+        from client import review
+
+        with TemporaryDirectory() as folder:
+            self.assertEqual(review(Path(folder) / "ledger.db"), OK)

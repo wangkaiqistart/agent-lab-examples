@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# SSE 事件以空行分隔，最后一个事件也必须保留分隔符。
+*.sse whitespace=-blank-at-eof

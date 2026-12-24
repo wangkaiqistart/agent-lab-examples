@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "orders": {
+      "command": "python3",
+      "args": ["-I", "server.py"]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+模型提议  c0 · orders_get_order · {"order_id":"ord_1001"}
+宿主核对  限定名已登记，参数有效
+服务调用  tools/call · get_order
+工具回填  role=tool · tool_call_id=c0 · content=pending

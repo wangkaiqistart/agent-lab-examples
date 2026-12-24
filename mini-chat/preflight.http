@@ -1,0 +1,5 @@
+OPTIONS /chat HTTP/1.1
+Host: 127.0.0.1:8765
+Origin: http://127.0.0.1:4321
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type

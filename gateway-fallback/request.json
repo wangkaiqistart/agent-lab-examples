@@ -1,0 +1,14 @@
+{
+  "model": "general-primary",
+  "messages": [{"role": "user", "content": "出差打车费能报销吗？"}],
+  "prompt": {
+    "name": "knowledge_decision",
+    "version": "v1",
+    "variables": {"product_name": "差旅助手"}
+  },
+  "response_schema": {
+    "type": "object",
+    "required": ["query"],
+    "properties": {"query": {"type": "string", "minLength": 1}}
+  }
+}

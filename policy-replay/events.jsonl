@@ -1,0 +1,2 @@
+{"run_id":"r7","tool_call_id":"c2","event":"start","tool":"policy_search"}
+{"run_id":"r7","tool_call_id":"c2","event":"end","status":200,"candidates":["P-old","P-current"]}
