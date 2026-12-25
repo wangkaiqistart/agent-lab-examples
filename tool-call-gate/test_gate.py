@@ -535,3 +535,91 @@ class OrderProtocolTests(unittest.IsolatedAsyncioTestCase):
         history[2]["content"] = '{"order_id":"ord_123","status":"paid"}'
         with self.assertRaisesRegex(ValueError, "订单号与请求不符"):
             summarize(history[:-1])
+
+
+class OrderSelectionTests(unittest.IsolatedAsyncioTestCase):
+    """对照真实构造的请求、程序执行轨迹和模拟答复，不用答复反推模型看到了什么。"""
+
+    async def test_result_only_appears_in_second_request(self):
+        """第一轮请求还没查单，第二轮能否找到原始提议和对应结果？
+
+        检查公开工具、日期与调用 ID。两条已过滤的订单只能进入第二轮，身份留在服务端。
+        """
+        from datetime import date
+
+        from model_select import run_order_agent
+
+        record = await run_order_agent(date(2026, 12, 3), CTX)
+        first, second = record["requests"]
+        self.assertEqual([m["role"] for m in first["messages"]], ["system", "user"])
+        self.assertIn("2026-12-03", first["messages"][0]["content"])
+        self.assertEqual(first["tool_choice"], "auto")
+        [tool] = first["tools"]
+        self.assertEqual(set(tool["function"]), {"name", "description", "parameters"})
+        self.assertEqual(tool["function"]["name"], "search_orders")
+        self.assertEqual(second["messages"][:2], first["messages"])
+        proposal, result = second["messages"][2:]
+        self.assertEqual([proposal["role"], result["role"]], ["assistant", "tool"])
+        [call] = proposal["tool_calls"]
+        self.assertEqual(call["function"]["name"], tool["function"]["name"])
+        self.assertEqual(
+            json.loads(call["function"]["arguments"]),
+            {"status": "unpaid", "created_from": "2026-12-02", "created_to": "2026-12-02"},
+        )
+        self.assertEqual(result["tool_call_id"], call["id"])
+        self.assertEqual(record["trace"], [{"id": call["id"], "attempt": 1, "code": "OK"}])
+        data = json.loads(result["content"])
+        self.assertEqual(data["total"], 2)
+        self.assertEqual([o["order_id"] for o in data["orders"]], ["ord_123", "ord_456"])
+        self.assertEqual(record["answer"], "昨天创建、尚未支付的订单有 2 笔。")
+        for private in ("user_id", CTX.user_id, "order:read", "handler", "approved"):
+            self.assertNotIn(private, json.dumps(record["requests"], ensure_ascii=False))
+
+    async def test_business_date_and_identity_change_the_answer(self):
+        from datetime import date
+
+        from model_select import run_order_agent
+
+        # 同一天换用户、同一用户换业务日期，结果和回答都应改变。跨年也按自然日回退。
+        for user, today, previous, expected in [
+            ("u8", date(2026, 12, 3), "2026-12-02", ["ord_459"]),
+            ("u7", date(2026, 12, 4), "2026-12-03", ["ord_457"]),
+            ("u7", date(2027, 1, 1), "2026-12-31", []),
+        ]:
+            with self.subTest(user=user, today=today):
+                record = await run_order_agent(today, ExecutionContext(user, CTX.permissions))
+                messages = record["requests"][1]["messages"]
+                args = json.loads(messages[2]["tool_calls"][0]["function"]["arguments"])
+                self.assertEqual(
+                    (args["created_from"], args["created_to"]), (previous, previous)
+                )
+                orders = json.loads(messages[3]["content"])["orders"]
+                self.assertEqual([o["order_id"] for o in orders], expected)
+                self.assertIn(f"有 {len(expected)} 笔", record["answer"])
+
+    async def test_hidden_tool_does_not_mean_zero_orders(self):
+        from datetime import date
+
+        from model_select import run_order_agent
+
+        record = await run_order_agent(date(2026, 12, 3), ExecutionContext("u7", frozenset()))
+        [only] = record["requests"]
+        self.assertEqual(set(only), {"messages"})
+        self.assertEqual(record["trace"], [])
+        self.assertEqual(record["answer"], "当前无法查询订单。")
+
+    async def test_rejected_output_does_not_mean_zero_orders(self):
+        from dataclasses import replace
+        from datetime import date
+        from unittest.mock import patch
+
+        from model_select import SEARCH_ORDERS, run_order_agent
+
+        # 注入没有 total 的响应。虽然处理器已执行，但不完整的列表不能支持任何数量结论。
+        handler = AsyncMock(return_value={"orders": []})
+        with patch("model_select.SEARCH_ORDERS", replace(SEARCH_ORDERS, handler=handler)):
+            record = await run_order_agent(date(2026, 12, 3), CTX)
+        handler.assert_awaited_once()
+        last = record["requests"][1]["messages"][-1]
+        self.assertEqual(json.loads(last["content"])["error"]["code"], "INVALID_OUTPUT")
+        self.assertIn("订单数量未核实", record["answer"])

@@ -451,6 +451,12 @@
         "场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。"
       ],
       [
+        "model_select.py",
+        "run_order_agent",
+        "对照查单前后的两轮模型输入",
+        "运行 python model_select.py。首轮只有业务日期、用户问题和公开工具选项。第二轮多了查单提议和对应的工具结果。改用无读取权限的身份，只有一轮请求，无法确认订单数量。"
+      ],
+      [
         "day_orders.py",
         "yesterday_call",
         "只查询昨天创建的未支付订单",
@@ -539,11 +545,17 @@
         "test_search_orders_protocol_exercise",
         "核对最小工具协议",
         "检查模型能看见的字段，再用两个编号分别查未支付与已支付。核对每条回填的编号和订单状态，避免只验证响应数量。"
+      ],
+      [
+        "test_gate.py",
+        "test_result_only_appears_in_second_request",
+        "核对下一轮请求里的提议和结果",
+        "对比两轮请求里的消息角色和订单明细，检查调用编号与轨迹一致。再切换身份或业务日期，确认回答随实际查询结果变化。"
       ]
     ],
     "run": "scenarios.py",
     "output": "正常查询 call_A=OK 处理器 1 次\n直接回答 无调用 处理器 0 次\n无可见工具 无调用 处理器 0 次\n越权提议 call_A=PERMISSION_DENIED 处理器 0 次\n修正参数 call_A=INVALID_ARGUMENT call_B=OK 处理器 1 次\n原参重试 call_A=OK 处理器 2 次\n部分超时 call_B=OK call_A=TIMEOUT 处理器 2 次\n输出异常 call_A=INVALID_OUTPUT 处理器 1 次",
-    "count": 35,
+    "count": 39,
     "group": "工具与权限",
     "dependencies": "requirements.txt",
     "test": "test_gate.py",

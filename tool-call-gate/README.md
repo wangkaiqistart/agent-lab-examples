@@ -18,6 +18,10 @@ python -m unittest discover -v
 
 [`scenarios.py · replay`](scenarios.py)　场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。
 
+### 对照查单前后的两轮模型输入
+
+[`model_select.py · run_order_agent`](model_select.py)　运行 python model_select.py。首轮只有业务日期、用户问题和公开工具选项。第二轮多了查单提议和对应的工具结果。改用无读取权限的身份，只有一轮请求，无法确认订单数量。
+
 ### 只查询昨天创建的未支付订单
 
 [`day_orders.py · yesterday_call`](day_orders.py)　运行 python day_orders.py。以 12 月 3 日为业务日，查询起止日期都填 12 月 2 日。日期区间版和只有起始日的基础版分别装配，不能把待处理当作未支付。
@@ -78,9 +82,13 @@ python -m unittest discover -v
 
 [`test_gate.py · test_search_orders_protocol_exercise`](test_gate.py)　检查模型能看见的字段，再用两个编号分别查未支付与已支付。核对每条回填的编号和订单状态，避免只验证响应数量。
 
+### 核对下一轮请求里的提议和结果
+
+[`test_gate.py · test_result_only_appears_in_second_request`](test_gate.py)　对比两轮请求里的消息角色和订单明细，检查调用编号与轨迹一致。再切换身份或业务日期，确认回答随实际查询结果变化。
+
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 35 项测试，诊断日志和测试耗时无需逐字匹配。
+下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 39 项测试，诊断日志和测试耗时无需逐字匹配。
 
 ```text
 正常查询 call_A=OK 处理器 1 次

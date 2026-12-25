@@ -28,7 +28,7 @@ python verify.py --focus
 python verify.py
 ```
 
-共 50 个实验、312 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
+共 50 个实验、316 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
 
 加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。
 
@@ -53,7 +53,7 @@ python verify.py
 
 | 问题 | 阅读入口 | 测试 |
 | --- | --- | ---: |
-| [Tool Call 到 handler 之间，程序检查了什么？](tool-call-gate/) | [`tool-call-gate/tool_runtime.py`](tool-call-gate/tool_runtime.py) | 35 |
+| [Tool Call 到 handler 之间，程序检查了什么？](tool-call-gate/) | [`tool-call-gate/tool_runtime.py`](tool-call-gate/tool_runtime.py) | 39 |
 | [换了工具版本，旧请求会执行哪一份定义？](tool-snapshot/) | [`tool-snapshot/registry.py`](tool-snapshot/registry.py) | 3 |
 | [调用没成功，订单服务收到请求了吗？](mcp-session/) | [`mcp-session/host.py`](mcp-session/host.py) | 3 |
 | [批了 30 元，为什么 300 元仍然会被拒绝？](refund-approval/) | [`refund-approval/approval.py`](refund-approval/approval.py) | 7 |
