@@ -404,3 +404,134 @@ class ScenarioTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rejected["observed"]["call_A"]["error"]["code"], "INVALID_OUTPUT")
         self.assertNotIn("user_id", json.dumps(rejected))
         self.assertNotIn("订单有 A", rejected["answer"])
+
+
+class OrderProtocolTests(unittest.IsolatedAsyncioTestCase):
+    """把自然语言里的范围、消息里的调用编号和真正返回的业务事实分开核对。"""
+
+    async def test_unpaid_yesterday_is_a_single_day(self):
+        """示例中的“昨天”会不会把今天的未支付订单算进去？
+
+        固定业务日为 12 月 3 日，只应看到 u7 在 12 月 2 日创建的两笔未支付订单。
+        同一天已付款、其他用户、前一天和后一天的订单都必须排除。
+        """
+        from datetime import date
+
+        from day_orders import SEARCH_ORDERS, yesterday_call
+
+        call = yesterday_call(date(2026, 12, 3))
+        result = await ToolRuntime(SEARCH_ORDERS).execute(call, CTX)
+        self.assertEqual(result["tool_call_id"], call.id)
+        body = json.loads(result["content"])
+        self.assertEqual(body["total"], 2)
+        self.assertEqual([o["order_id"] for o in body["orders"]], ["ord_123", "ord_456"])
+        for order in body["orders"]:
+            self.assertEqual(order["status"], "unpaid")
+            self.assertEqual(order["created_at"], "2026-12-02")
+            self.assertNotIn("owner", order)
+            self.assertNotIn("user_id", order)
+
+    async def test_scope_precedes_count_and_limit(self):
+        from day_orders import SEARCH_ORDERS
+
+        raw = '{"created_from":"2026-12-02","created_to":"2026-12-02","status":"unpaid","limit":1}'
+        call = CALL.model_copy(update={"arguments_json": raw})
+        runtime = ToolRuntime(SEARCH_ORDERS)
+        for user_id, key, total in [("u7", "ord_123", 2), ("u8", "ord_459", 1)]:
+            result = await runtime.execute(call, ExecutionContext(user_id, CTX.permissions))
+            body = json.loads(result["content"])
+            self.assertEqual(body["total"], total)
+            self.assertEqual([o["order_id"] for o in body["orders"]], [key])
+
+    async def test_reject_bad_window_before_query(self):
+        from dataclasses import replace
+
+        from day_orders import SEARCH_ORDERS
+
+        handler = AsyncMock()
+        runtime = ToolRuntime(replace(SEARCH_ORDERS, handler=handler))
+        args = dict(created_from="2026-12-02", created_to="2026-12-02", status="unpaid")
+        for change in [
+            {"created_to": "2026-12-01"},
+            {"status": "pending"},
+            {"user_id": "u8"},
+            {"limit": "1"},
+            {"limit": 101},
+        ]:
+            call = CALL.model_copy(update={"arguments_json": json.dumps(args | change)})
+            result = await runtime.execute(call, CTX)
+            self.assertEqual(json.loads(result["content"])["error"]["code"], "INVALID_ARGUMENT")
+            self.assertEqual(result["tool_call_id"], call.id)
+        handler.assert_not_called()
+
+    async def test_search_orders_protocol_exercise(self):
+        """能否只凭公开定义和两次独立调用完成练习？
+
+        同一位用户在同一天分别查未支付与已支付。公开定义不携带权限或处理器，
+        两套结果中的订单和调用编号必须各自归位。
+        """
+        from day_orders import SEARCH_ORDERS
+
+        rt = ToolRuntime(SEARCH_ORDERS)
+        [public] = rt.model_tools(CTX)
+        self.assertEqual(set(public), {"type", "function"})
+        spec = public["function"]
+        self.assertEqual(set(spec), {"name", "description", "parameters"})
+        fields = spec["parameters"]["properties"]
+        self.assertEqual(set(fields), {"status", "created_from", "created_to", "limit"})
+        self.assertEqual(rt.model_tools(ExecutionContext("u7", frozenset())), [])
+
+        day = "2026-12-02"
+        calls = [
+            ToolCall(
+                id=key,
+                name=spec["name"],
+                arguments_json=json.dumps(
+                    {"status": status, "created_from": day, "created_to": day}
+                ),
+            )
+            for key, status in [("call_A", "unpaid"), ("call_B", "paid")]
+        ]
+        results = await batch(rt, calls, CTX)
+        self.assertEqual(set(results), {"call_A", "call_B"})
+        for call in calls:
+            reply = results[call.id]
+            self.assertEqual(reply["tool_call_id"], call.id)
+            rows = json.loads(reply["content"])["orders"]
+            self.assertTrue(rows)
+            self.assertEqual(
+                {row["status"] for row in rows}, {json.loads(call.arguments_json)["status"]}
+            )
+
+    async def test_get_order_completion_keeps_both_ids(self):
+        """发起顺序 A、B 与完成顺序 B、A 相反，哪一笔订单已付款？
+
+        核对导出的完整消息，再按调用 ID 检查业务订单号与超时归属。
+        """
+        from pathlib import Path
+
+        from lookup_pair import lookup_pair, summarize
+
+        history = await lookup_pair()
+        path = Path(__file__).with_name("order_pair.json")
+        self.assertEqual(history[1:-1], json.loads(path.read_text(encoding="utf-8")))
+        calls = history[1]["tool_calls"]
+        self.assertEqual([c["id"] for c in calls], ["call_A", "call_B"])
+        self.assertEqual({c["function"]["name"] for c in calls}, {"get_order"})
+        self.assertEqual([m["tool_call_id"] for m in history[2:4]], ["call_B", "call_A"])
+        self.assertEqual(
+            json.loads(history[2]["content"]), {"order_id": "ord_456", "status": "paid"}
+        )
+        self.assertEqual(json.loads(history[3]["content"])["error"]["code"], "TIMEOUT")
+        answer = "ord_123 查询失败（TIMEOUT），状态未核实。ord_456 已付款。"
+        self.assertEqual(history[-1]["content"], answer)
+        # 把回填顺序倒过来，按 ID 读取的结论不应变化。
+        self.assertEqual(summarize(history[:2] + list(reversed(history[2:4]))), answer)
+
+    async def test_correct_call_id_does_not_prove_order_identity(self):
+        from lookup_pair import lookup_pair, summarize
+
+        history = await lookup_pair()
+        history[2]["content"] = '{"order_id":"ord_123","status":"paid"}'
+        with self.assertRaisesRegex(ValueError, "订单号与请求不符"):
+            summarize(history[:-1])

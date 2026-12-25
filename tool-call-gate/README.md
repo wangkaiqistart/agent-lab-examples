@@ -1,6 +1,6 @@
 # Tool Call 到 handler 之间，程序检查了什么？
 
-同一条查单请求，为什么有时换了调用 ID，有时却执行了两次？用八种离线情境核对模型提议、实际回填、处理器次数和部分失败。
+只查昨天的未支付订单，日期和身份由谁限定？两笔同名查询逆序返回，如何把超时和已付款分别对回原订单？再用八种情境核对执行次数与失败恢复。
 
 ## 复现
 
@@ -17,6 +17,18 @@ python -m unittest discover -v
 ### 先固定问题，再改变一个条件
 
 [`scenarios.py · replay`](scenarios.py)　场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。
+
+### 只查询昨天创建的未支付订单
+
+[`day_orders.py · yesterday_call`](day_orders.py)　运行 python day_orders.py。以 12 月 3 日为业务日，查询起止日期都填 12 月 2 日。日期区间版和只有起始日的基础版分别装配，不能把待处理当作未支付。
+
+### 按当前用户过滤后再计数
+
+[`day_orders.py · filter_orders`](day_orders.py)　只保留当前用户名下、支付状态和日期都相符的合成订单。total 是符合条件的总数，limit 只限制这次返回的条数。
+
+### 对照两条同名调用
+
+[`lookup_pair.py · lookup_pair`](lookup_pair.py)　运行 python lookup_pair.py，逐条比对 order_pair.json。call_B 先返回 ord_456 已付款，call_A 后返回超时。下一轮按原始 ID 取回结果。
 
 ### 暴露协议，保留策略
 
@@ -62,9 +74,13 @@ python -m unittest discover -v
 
 [`test_gate.py · test_bad_output`](test_gate.py)　处理器额外返回用户标识，输出模型拒绝这个结果。调用次数是一次，不能误记为未执行。
 
+### 核对最小工具协议
+
+[`test_gate.py · test_search_orders_protocol_exercise`](test_gate.py)　检查模型能看见的字段，再用两个编号分别查未支付与已支付。核对每条回填的编号和订单状态，避免只验证响应数量。
+
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 29 项测试，诊断日志和测试耗时无需逐字匹配。
+下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 35 项测试，诊断日志和测试耗时无需逐字匹配。
 
 ```text
 正常查询 call_A=OK 处理器 1 次
@@ -95,4 +111,4 @@ python -m unittest -v test_gate.GateTests.test_bad_output
 
 ## 验证边界
 
-模型提议和回答由脚本生成，订单是内存样本。实际运行 Python 循环、参数校验、授权、异步处理和回填。部分超时由事件和异常注入，另有测试验证协程超时。未调用在线模型或支付服务。
+模型提议和回答由脚本模拟。日期查询和按单号查询使用独立的合成数据。实际运行 Python 循环、校验、授权、处理器和回填。乱序用事件控制，部分超时由异常注入，另有独立协程超时测试。未调用在线模型、真实订单或支付服务。
