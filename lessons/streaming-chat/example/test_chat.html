@@ -125,16 +125,26 @@ async function consume(response) {
   }
 }
 
+// 空白提问没有发出请求。把错误放回输入框，保留上次的回答和请求编号。
+question.addEventListener("input", () => question.setCustomValidity(""));
+question.addEventListener("invalid", () => {
+  if (out.textContent || trace.textContent) find("h2").textContent = "上次回答";
+});
 stop.addEventListener("click", () => controller?.abort());
 form.addEventListener("submit", async e => {
   e.preventDefault();
   if (controller || !models.value) return;
-  if (!question.value.trim()) return report("请填写消息", true);
+  if (!question.value.trim()) {
+    question.setCustomValidity("请填写消息");
+    question.reportValidity();
+    return;
+  }
   const model = models.value, streaming = mode.checked;
   if (model !== "demo" && !confirm("将向在线模型发送消息，可能产生费用。继续吗？")) return;
   controller = new AbortController();
   send.disabled = models.disabled = mode.disabled = true;
   stop.disabled = false;
+  find("h2").textContent = "回答";
   out.textContent = trace.textContent = "";
   report("接收中");
   try {
