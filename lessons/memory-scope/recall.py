@@ -3,6 +3,9 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+test = TestCase()
 
 def recall(item, project, files, now):
     if item["project"] != project:
@@ -30,17 +33,17 @@ def exercise(root):
         return output.strip()
 
     found = read_again()
-    assert found == item["claim"]
+    test.assertEqual(found, item["claim"])
     source.rename(source.with_name("auth.py"))
     moved = read_again()
-    assert moved == "重新核对"
+    test.assertEqual(moved, "重新核对")
     print(f"新会话读到 {found}，文件改名后 {moved}")
 
     files = {item["source"]: item["snapshot"]}
-    assert recall(item, "payments", files, 9) == "不可见"
-    assert recall(item, "login_demo", files, 10) == "重新核对"
+    test.assertEqual(recall(item, "payments", files, 9), "不可见")
+    test.assertEqual(recall(item, "login_demo", files, 10), "重新核对")
     for changed in ({}, {"app/session.py": "now <= end"}):
-        assert recall(item, "login_demo", changed, 9) == "重新核对"
+        test.assertEqual(recall(item, "login_demo", changed, 9), "重新核对")
     print("只复用同项目且来源有效的记忆")
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 from datetime import date, timedelta
 import json
+from unittest import TestCase
+
+test = TestCase()
 
 rows = [("demo", 1), ("demo", 8), ("demo", 14), ("demo", 15), ("other", 8)]
 end = date(2026, 3, 15)
@@ -14,9 +17,9 @@ context.append({"role": "assistant", "call": "issues", "id": "c1"})
 report = {"previous": count("demo", start - timedelta(days=7), start),
           "latest": count("demo", start, end)}
 context.append({"role": "tool", "tool_call_id": "c1", "content": json.dumps(report)})
-assert context[-1]["tool_call_id"] == context[-2]["id"]
+test.assertEqual(context[-1]["tool_call_id"], context[-2]["id"])
 result = json.loads(context[-1]["content"])
-assert result == {"previous": 1, "latest": 2}
+test.assertEqual(result, {"previous": 1, "latest": 2})
 
 
 def trend(previous, latest):
@@ -25,6 +28,7 @@ def trend(previous, latest):
     return "上升" if latest > previous else "下降"
 
 
-assert trend(2, 2) == "持平" and trend(3, 2) == "下降"
+test.assertEqual(trend(2, 2), "持平")
+test.assertEqual(trend(3, 2), "下降")
 change = trend(result["previous"], result["latest"])
 print(f"前七天 {result['previous']}｜近七天 {result['latest']}｜新增数量{change}")

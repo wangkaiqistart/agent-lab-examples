@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 experts = {"审查": ["检查", "代码"], "测试": ["用例", "测试"],
            "文档": ["整理", "笔记"], "计算": ["求和", "均值"]}
 
@@ -18,6 +22,7 @@ selected = route("检查代码和用例")
 shared, size = 20, 20
 total = shared + len(experts) * size
 active = shared + len(selected) * size
-assert selected == ["审查", "测试"] and route("你好") == []
-assert len(route("检查 代码 测试 整理 求和")) == 2
+test.assertEqual(selected, ["审查", "测试"])
+test.assertEqual(route("你好"), [])
+test.assertEqual(len(route("检查 代码 测试 整理 求和")), 2)
 print(f"{'、'.join(selected)}｜总量 {total}｜激活 {active}")

@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def validate(data):
     if not isinstance(data, dict) or set(data) != {"name", "model", "limits"}:
         raise ValueError("request")
@@ -13,7 +17,7 @@ def validate(data):
     return data["name"].strip(), data["model"].strip(), amount
 
 good = {"name": " 调度 ", "model": "small", "limits": {"max_tokens": 64}}
-assert validate(good) == ("调度", "small", 64)
+test.assertEqual(validate(good), ("调度", "small", 64))
 errors = []
 for variant in [dict(good, admin=True), {"model": "small", "name": "调度"},
                 dict(good, limits={"max_tokens": 0}), dict(good, limits={"max_tokens": True})]:
@@ -21,9 +25,9 @@ for variant in [dict(good, admin=True), {"model": "small", "name": "调度"},
         validate(variant)
     except ValueError as exc:
         errors.append(str(exc))
-assert errors == ["request", "request", "limits.max_tokens", "limits.max_tokens"]
+test.assertEqual(errors, ["request", "request", "limits.max_tokens", "limits.max_tokens"])
 for n in (1, 4096):
-    assert validate(dict(good, limits={"max_tokens": n}))[-1] == n
+    test.assertEqual(validate(dict(good, limits={"max_tokens": n}))[-1], n)
 for data, path in [(dict(good, limits={"max_tokens": 4097}), "limits.max_tokens"),
                    (dict(good, limits={"max_tokens": 5, "extra": True}), "limits"),
                    (dict(good, limits={"max_tokens": "5"}), "limits.max_tokens"),
@@ -31,7 +35,7 @@ for data, path in [(dict(good, limits={"max_tokens": 4097}), "limits.max_tokens"
     try:
         validate(data)
     except ValueError as exc:
-        assert str(exc) == path
+        test.assertEqual(str(exc), path)
     else:
         raise AssertionError(path)
 print(f"合法请求 1｜拒绝 {len(errors)}｜错误路径 {errors[-1]}")

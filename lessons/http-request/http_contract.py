@@ -1,5 +1,8 @@
 import json
 from urllib.request import Request
+from unittest import TestCase
+
+test = TestCase()
 
 def call_llm_api(prompt, token, transport):
     body = {"model": "example", "messages": [{"role": "user", "content": prompt}]}
@@ -29,13 +32,14 @@ def call_llm_api(prompt, token, transport):
 
 responses = iter([(429, ""), (200, '{"choices":[{"message":{"content":"OK"},"finish_reason":"stop"}]}')])
 def fake(req):
-    assert req.get_method() == "POST" and req.selector == "/v1/chat/completions"
-    assert req.get_header("Authorization") == "Bearer sample"
-    assert req.get_header("Content-type") == "application/json"
-    assert json.loads(req.data)["messages"][0]["content"] == "ping"
+    test.assertEqual(req.get_method(), "POST")
+    test.assertEqual(req.selector, "/v1/chat/completions")
+    test.assertEqual(req.get_header("Authorization"), "Bearer sample")
+    test.assertEqual(req.get_header("Content-type"), "application/json")
+    test.assertEqual(json.loads(req.data)["messages"][0]["content"], "ping")
     return next(responses)
 
-assert call_llm_api("ping", "sample", fake) == "OK"
+test.assertEqual(call_llm_api("ping", "sample", fake), "OK")
 for response, error in [((401, ""), RuntimeError), ((200, "{"), ValueError),
                         ((200, '{"choices":[{"message":{"content":"拟查询","refusal":"拒答"},"finish_reason":"stop"}]}'), ValueError),
                         ((200, '{"choices":[{"message":{"content":"拟查询","tool_calls":[{}]},"finish_reason":"stop"}]}'), ValueError),

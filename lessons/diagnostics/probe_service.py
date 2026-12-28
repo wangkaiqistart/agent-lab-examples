@@ -1,4 +1,7 @@
 import json
+from unittest import TestCase
+
+test = TestCase()
 
 def probe(config, dependencies):
     if config.get("environment") not in ("development", "staging", "production"):
@@ -19,9 +22,9 @@ req = {"id": "req-6", "elapsed_ms": 17, "message": "私人正文"}
 healthy = {"db": True, "model": True}
 for field in healthy:
     for bad in (False, None, 1, "false", "error"):
-        assert probe(config, {**healthy, field: bad}) == {"live": 200, "ready": 503}
+        test.assertEqual(probe(config, {**healthy, field: bad}), {"live": 200, "ready": 503})
 for key in (None, 1, "", "  "):
-    assert probe({**config, "model_key": key}, healthy)["ready"] == 503
+    test.assertEqual(probe({**config, "model_key": key}, healthy)["ready"], 503)
 try:
     probe({**config, "environment": "prod"}, healthy)
 except ValueError:
@@ -29,11 +32,12 @@ except ValueError:
 else:
     raise AssertionError("未拒绝错误环境")
 degraded = probe(config, {"db": True})
-assert degraded == {"live": 200, "ready": 503}
+test.assertEqual(degraded, {"live": 200, "ready": 503})
 record = log(req, config, degraded)
-assert json.loads(record) == {"request_id": "req-6", "env": "staging", "outcome": 503, "elapsed_ms": 17}
-assert "私人正文" not in record and "fixture-only" not in record
+test.assertEqual(json.loads(record), {"request_id": "req-6", "env": "staging", "outcome": 503, "elapsed_ms": 17})
+test.assertNotIn("私人正文", record)
+test.assertNotIn("fixture-only", record)
 for env in ("development", "staging", "production"):
-    assert probe({**config, "environment": env}, healthy) == {"live": 200, "ready": 200}
+    test.assertEqual(probe({**config, "environment": env}, healthy), {"live": 200, "ready": 200})
 print(record)
 print("存活 200｜未就绪 503｜恢复 200｜日志无原文")

@@ -1,6 +1,9 @@
 import ast
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+test = TestCase()
 
 def verify(source):
     # 检查固定函数的一条比较表达式，不加载或执行仓库模块。
@@ -19,10 +22,12 @@ with TemporaryDirectory() as tmp:
     (root / "rules.md").write_text("到期当日仍有效")
     before = {f.name: f.read_text() for f in root.iterdir()}
     targets = [p for p, text in before.items() if p.endswith(".py") and "def valid(" in text]
-    assert targets == ["policy.py"] and before["rules.md"] == "到期当日仍有效"
+    test.assertEqual(targets, ["policy.py"])
+    test.assertEqual(before["rules.md"], "到期当日仍有效")
     path = root / targets[0]
     source = path.read_text()
-    assert verify(source) == [True, False, True] and source.count("today < end") == 1
+    test.assertEqual(verify(source), [True, False, True])
+    test.assertEqual(source.count("today < end"), 1)
     for unexpected in (source + "x = 1", source + source):
         try:
             verify(unexpected)
@@ -31,7 +36,7 @@ with TemporaryDirectory() as tmp:
         raise AssertionError("含额外语句的样本被误判为通过")
     path.write_text(source.replace("today < end", "today <= end", 1))
     after = {f.name: f.read_text() for f in root.iterdir()}
-    assert after.keys() == before.keys()
-    assert [f for f in after if before[f] != after[f]] == targets
-    assert all(verify(path.read_text()))
+    test.assertEqual(after.keys(), before.keys())
+    test.assertEqual([f for f in after if before[f] != after[f]], targets)
+    test.assertTrue(all(verify(path.read_text())))
 print("旧版边界失败｜只改 policy.py｜新版三项通过")

@@ -22,7 +22,8 @@ for i in range(len(body) + 1):
     rows = list(receive([body[:i], body[i:]]))
     assert [int(r["id"]) for r in rows] == [2, 3]
     assert rows[-1]["event"] == "done" and "订" + rows[0]["data"] == "订单"
-assert send(3) == b""
+after_last = send(3)
+assert after_last == b""
 try:
     list(receive([body[:-1]]))
 except ValueError:

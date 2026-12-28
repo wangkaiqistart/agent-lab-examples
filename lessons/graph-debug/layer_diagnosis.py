@@ -1,4 +1,7 @@
 import json
+from unittest import TestCase
+
+test = TestCase()
 
 def inspect(run):
     problems = []
@@ -22,12 +25,12 @@ base = dict(format_instruction="JSON", output='{"status":"draft"}', evidence=["�
             authorized={"查单"}, calls=["查单"], edges=[("待审批", "批准")])
 cases = [dict(format_instruction=""), dict(evidence=[]), dict(enabled={"退款"}),
          dict(calls=["search"] * 3), dict(edges=[])]
-assert not inspect(base)
-assert inspect(base | {"output": "没问题"}) == ["Harness"]
-assert all(len(inspect(base | patch)) == 1 for patch in cases)
-assert [inspect(base | patch)[0] for patch in cases] == [
-    "Prompt", "Context", "Harness", "Loop", "Graph"]
+test.assertFalse(inspect(base))
+test.assertEqual(inspect(base | {"output": "没问题"}), ["Harness"])
+test.assertTrue(all(len(inspect(base | patch)) == 1 for patch in cases))
+test.assertEqual([inspect(base | patch)[0] for patch in cases], [
+    "Prompt", "Context", "Harness", "Loop", "Graph"])
 both = inspect(base | cases[1] | cases[3])
-assert both == ["Context", "Loop"]
-assert len(inspect(base | {key: value for patch in cases for key, value in patch.items()})) == 5
+test.assertEqual(both, ["Context", "Loop"])
+test.assertEqual(len(inspect(base | {key: value for patch in cases for key, value in patch.items()})), 5)
 print("五层各命中一次｜组合故障 " + "、".join(both))

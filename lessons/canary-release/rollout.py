@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 stable = ("prompt1", "model1", "index1")
 candidate = ("prompt2", "model2", "index2")
 pilots = {"A"}
@@ -14,12 +18,16 @@ def citation(tenant, run):
 # 先启动两个租户的任务，再撤回灰度。断言只检查已经发生的事。
 pilot = route("A", "a")
 control = route("B", "a")
-assert pilot == candidate and citation("A", "a") == "v2"
-assert control == stable and citation("B", "a") == "v1"
+test.assertEqual(pilot, candidate)
+test.assertEqual(citation("A", "a"), "v2")
+test.assertEqual(control, stable)
+test.assertEqual(citation("B", "a"), "v1")
 pilots.clear()
 pending = citation("A", "a")
 fresh = citation("A", "b")
-assert route("A", "a") == candidate and pending == "v2"
-assert route("A", "b") == stable and fresh == "v1"
-assert len(bound) == 3
+test.assertEqual(route("A", "a"), candidate)
+test.assertEqual(pending, "v2")
+test.assertEqual(route("A", "b"), stable)
+test.assertEqual(fresh, "v1")
+test.assertEqual(len(bound), 3)
 print(f"在途任务保留 {pending}，新任务恢复 {fresh}")

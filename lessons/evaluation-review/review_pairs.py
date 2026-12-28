@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def compare(old, new, critical):
     required = {"金额", "地址", "时间"}
     if not isinstance(old, dict) or not isinstance(new, dict):
@@ -14,10 +18,10 @@ def compare(old, new, critical):
 
 a = {"金额": True, "地址": False, "时间": True}
 b = {"时间": True, "金额": False, "地址": True}
-assert sum(a.values()) == sum(b.values()) == 2
-assert compare(a, b, {"金额"}) == ({"地址"}, {"金额"}, False)
-assert not compare(b, b, {"金额"})[2]
-assert compare(b, a, {"金额"}) == ({"金额"}, {"地址"}, True)
+test.assertTrue(sum(a.values()) == sum(b.values()) == 2)
+test.assertEqual(compare(a, b, {"金额"}), ({"地址"}, {"金额"}, False))
+test.assertFalse(compare(b, b, {"金额"})[2])
+test.assertEqual(compare(b, a, {"金额"}), ({"金额"}, {"地址"}, True))
 partial = {"地址": True, "时间": True}
 for old, new in [(a, {"地址": True}), ({}, {}), (partial, partial),
                  (a, dict(b, 金额="unknown")), (dict(a, 金额=1), b)]:

@@ -1,4 +1,7 @@
 from math import isfinite
+from unittest import TestCase
+
+test = TestCase()
 
 records = [
     ("W17", "photo-1", "图片", (12, 30, 180, 72), "已签收", 0.95),
@@ -45,12 +48,12 @@ for kind, pos, score in [
     ("视频", (1,), 0.79), ("视频", (1,), 1.5), ("视频", (1,), float("nan")),
 ]:
     row = ("W18", "sample", kind, pos, "已签收", score)
-    assert combine("W18", [row])[1] == "待人工复核"
+    test.assertEqual(combine("W18", [row])[1], "待人工复核")
 
 evidence, decision = combine("W17", records)
-assert decision == "状态冲突｜待人工复核"
-assert [row[1] for row in evidence] == ["photo-1", "audio-2", "video-3"]
-assert combine("W18", records)[1] == "候选：已签收"
-assert combine("W19", records) == ([], "缺少证据")
-assert combine("W18", [("W18", " ", "视频", (0,), "已签收", 1)])[1] == "待人工复核"
+test.assertEqual(decision, "状态冲突｜待人工复核")
+test.assertEqual([row[1] for row in evidence], ["photo-1", "audio-2", "video-3"])
+test.assertEqual(combine("W18", records)[1], "候选：已签收")
+test.assertEqual(combine("W19", records), ([], "缺少证据"))
+test.assertEqual(combine("W18", [("W18", " ", "视频", (0,), "已签收", 1)])[1], "待人工复核")
 print(f"证据 {len(evidence)} 条｜W17 {decision}")

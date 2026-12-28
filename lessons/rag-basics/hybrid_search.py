@@ -1,5 +1,8 @@
 from math import hypot, log
 from sys import float_info
+from unittest import TestCase
+
+test = TestCase()
 
 corpus = {"A": "接口 请求 失败", "B": "E042 订单 不存在", "C": "E042 旧版 错误 说明"}
 version = {"A": 2, "B": 2, "C": 1}
@@ -33,9 +36,9 @@ def bm25(term, words):
     return idf * freq * (k + 1) / (freq + k * (1 - b + b * len(words) / avg))
 
 for x in (1.7e308, 5e-324):
-    assert abs(cosine((x, x), (x, x)) - 1) < 1e-12
+    test.assertLess(abs(cosine((x, x), (x, x)) - 1), 1e-12)
 for scale in (1e200, 1e-200):
-    assert cosine((scale, 0), (scale, 0)) == 1
+    test.assertEqual(cosine((scale, 0), (scale, 0)), 1)
 dense = sorted(docs, key=lambda d: -cosine(query, vectors[d]))
 scores = {d: bm25("E042", text.split()) for d, text in docs.items()}
 sparse = sorted((d for d in docs if scores[d] > 0), key=lambda d: -scores[d])
@@ -44,7 +47,9 @@ for ranking in (dense, sparse):
     for rank, key in enumerate(ranking, 1):
         fused[key] += 1 / (60 + rank)
 top = max(fused, key=fused.get)
-assert "C" not in fused and dense[0] == "A" and top == "B"
+test.assertNotIn("C", fused)
+test.assertEqual(dense[0], "A")
+test.assertEqual(top, "B")
 for bad in [(1,), (0, 0), (float("nan"), 1)]:
     try:
         cosine(query, bad)

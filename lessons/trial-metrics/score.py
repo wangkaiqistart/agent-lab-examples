@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def compare(rows, k):
     if not isinstance(rows, (list, tuple)) or not rows or type(k) is not int or k < 1:
         raise ValueError("需要非空题组和正整数 k")
@@ -22,8 +26,8 @@ def compare(rows, k):
 stable = [(True, 1)] * 3
 flaky = [(True, 1), (True, 2), (False, 0)]
 result = compare([stable, flaky], 3)
-assert result == ((4, 6), (2, 2), (1, 2))
-assert compare([[(True, 2)]], 1) == ((0, 1), (0, 1), (0, 1))
+test.assertEqual(result, ((4, 6), (2, 2), (1, 2)))
+test.assertEqual(compare([[(True, 2)]], 1), ((0, 1), (0, 1), (0, 1)))
 bad_pairs = [("false", 1), (True, True), (True, -1), (None, 1), None]
 for rows, k in [([], 1), (None, 1), ([stable, flaky[:-1]], 3), ([stable], True),
                 *[([[pair]], 1) for pair in bad_pairs]]:

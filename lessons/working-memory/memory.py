@@ -1,4 +1,7 @@
 import json
+from unittest import TestCase
+
+test = TestCase()
 
 def next_step(state):
     if state["pending"]:
@@ -56,20 +59,23 @@ def replay(rows):
 def at(n):
     return replay(events[:n])
 
-assert at(2)["passed"] is False and at(2)["version"] == 1
-assert at(3)["next"] == "核对写入"
-assert at(5)["passed"] is None and at(5)["version"] == 2 and not at(5)["note"]
-assert at(6) == replay(events)
+test.assertIs(at(2)["passed"], False)
+test.assertEqual(at(2)["version"], 1)
+test.assertEqual(at(3)["next"], "核对写入")
+test.assertIsNone(at(5)["passed"])
+test.assertEqual(at(5)["version"], 2)
+test.assertFalse(at(5)["note"])
+test.assertEqual(at(6), replay(events))
 for invalid in ("false", None, 1):
-    assert replay([dict(kind="test", version=1, passed=invalid)])["next"] == "重新测试"
-assert replay(events[:3] + [dict(events[3], ok=False)])["next"] == "检查补丁"
-assert replay(events[:5] + [dict(events[5], passed=False)])["next"] == "定位失败"
+    test.assertEqual(replay([dict(kind="test", version=1, passed=invalid)])["next"], "重新测试")
+test.assertEqual(replay(events[:3] + [dict(events[3], ok=False)])["next"], "检查补丁")
+test.assertEqual(replay(events[:5] + [dict(events[5], passed=False)])["next"], "定位失败")
 try:
     replay(events[:3] + [dict(events[3], id="wrong")])
 except ValueError as exc:
-    assert str(exc) == "回执未匹配"
+    test.assertEqual(str(exc), "回执未匹配")
 else:
     raise AssertionError("错号不能更新版本")
 steps = [at(n)["next"] for n in (2, 5, 6)]
-assert steps == ["准备修改", "重新测试", "可以交付"]
+test.assertEqual(steps, ["准备修改", "重新测试", "可以交付"])
 print(" → ".join(steps))

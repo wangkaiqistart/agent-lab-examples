@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def load(trace):
     trace.append("load")
     return [("read", "orders.py"), ("read", "test_orders.py"), ("write", "fix.py")]
@@ -15,11 +19,11 @@ def use(name, allowed):
             trace.append(op)
     return trace
 
-assert [v[0] for v in catalog.values()] == ["审查订单查询"]
-assert use("translate", {"read"}) == []
+test.assertEqual([v[0] for v in catalog.values()], ["审查订单查询"])
+test.assertEqual(use("translate", {"read"}), [])
 first = use("order-review", {"read"})
-assert first == ["load", "read", "read", "denied:write"]
-assert use("order-review", set()) == ["load", "denied:read", "denied:read", "denied:write"]
-assert first.count("read") == 2
+test.assertEqual(first, ["load", "read", "read", "denied:write"])
+test.assertEqual(use("order-review", set()), ["load", "denied:read", "denied:read", "denied:write"])
+test.assertEqual(first.count("read"), 2)
 print(f"发现 {len(catalog)} 项，加载 {first.count('load')} 次，"
       f"模拟读取 {first.count('read')} 次，写入请求被拒")

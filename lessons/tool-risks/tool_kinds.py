@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 rules = {"查单": ("感知", "read", False), "修改运单": ("执行", "write", True),
          "请求确认": ("协作", "ask", False)}
 calls = []
@@ -13,15 +17,15 @@ def invoke(name, permissions, approved=False):
     calls.append((kind, name))
     return "已放行"
 
-assert invoke("查单", set()) == "拒绝"
-assert invoke("查单", {"read"}) == "已放行"
-assert invoke("修改运单", {"write"}) == "待确认"
+test.assertEqual(invoke("查单", set()), "拒绝")
+test.assertEqual(invoke("查单", {"read"}), "已放行")
+test.assertEqual(invoke("修改运单", {"write"}), "待确认")
 for answer in ["false", "rejected", 1, None]:
-    assert invoke("修改运单", {"write"}, answer) == "待确认"
-assert invoke("修改运单", "write", True) == "拒绝"
-assert invoke("请求确认", {"ask"}) == "已放行"
-assert invoke("未知动作", {"write"}, True) == "未知"
-assert calls == [("感知", "查单"), ("协作", "请求确认")]
-assert invoke("修改运单", {"write"}, True) == "已放行"
-assert calls == [("感知", "查单"), ("协作", "请求确认"), ("执行", "修改运单")]
+    test.assertEqual(invoke("修改运单", {"write"}, answer), "待确认")
+test.assertEqual(invoke("修改运单", "write", True), "拒绝")
+test.assertEqual(invoke("请求确认", {"ask"}), "已放行")
+test.assertEqual(invoke("未知动作", {"write"}, True), "未知")
+test.assertEqual(calls, [("感知", "查单"), ("协作", "请求确认")])
+test.assertEqual(invoke("修改运单", {"write"}, True), "已放行")
+test.assertEqual(calls, [("感知", "查单"), ("协作", "请求确认"), ("执行", "修改运单")])
 print("查单放行｜改址先等待再放行｜协作已登记｜真实写入 0")

@@ -27,4 +27,5 @@ else:
     raise AssertionError("越权写入")
 print("读取 4 项证据｜缺少测试记录｜写入被拒绝")
 reports["order.py", "v2"] = "失败"
-assert invoke("test", "order.py", version) == "失败"
+latest = invoke("test", "order.py", version)
+assert latest == "失败"

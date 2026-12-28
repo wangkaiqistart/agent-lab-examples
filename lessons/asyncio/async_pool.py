@@ -1,4 +1,7 @@
 import asyncio
+from unittest import TestCase
+
+test = TestCase()
 
 class LLMPool:
     def __init__(self, limit):
@@ -26,15 +29,18 @@ async def main():
         except ValueError:
             continue
         raise AssertionError("非法上限会导致无限等待或错误计数")
-    assert await LLMPool(1).call("one") == "ONE"
+    test.assertEqual(await LLMPool(1).call("one"), "ONE")
     pool = LLMPool(2)
     messages = ["a", "slow", "b", "c"]
     results = await asyncio.gather(*(pool.call(x) for x in messages),
                                    return_exceptions=True)
-    assert isinstance(results[1], TimeoutError) and results[1].args == ("slow",)
-    assert [r for r in results if isinstance(r, str)] == ["A", "B", "C"]
-    assert pool.running == 0 and pool.peak == 2
-    assert await pool.call("d") == "D" and pool.running == 0
+    test.assertTrue(isinstance(results[1], TimeoutError))
+    test.assertEqual(results[1].args, ("slow",))
+    test.assertEqual([r for r in results if isinstance(r, str)], ["A", "B", "C"])
+    test.assertEqual(pool.running, 0)
+    test.assertEqual(pool.peak, 2)
+    test.assertEqual(await pool.call("d"), "D")
+    test.assertEqual(pool.running, 0)
     successes = sum(isinstance(value, str) for value in results)
     print(f"并发峰值 {pool.peak}｜成功 {successes} 次｜失败 {len(results) - successes} 次")
 

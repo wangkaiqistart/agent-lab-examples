@@ -28,13 +28,17 @@ def reply(errors):
     seen.append(errors)
     return next(answers)
 
-assert run(reply, lambda q: calls.append(q) or "已检索") == "已检索"
+result = run(reply, lambda q: calls.append(q) or "已检索")
+search_count = len(calls)
+assert result == "已检索"
 assert calls == ["退款规则"] and seen == [[], ["动作与字段不匹配"]]
 calls.clear()
-assert run(lambda _: '{"action":"final","answer":"请联系售后"}', calls.append) == "请联系售后"
+direct = run(lambda _: '{"action":"final","answer":"请联系售后"}', calls.append)
+assert direct == "请联系售后"
 for bad in ("?", "[]", '{"action":"search","query":3}', '{"action":"search","query":" "}',
             '{"action":"final","query":"退款","answer":"不应混填"}'):
     attempts = []
-    assert run(lambda errors: attempts.append(len(errors)) or bad, calls.append) == "人工复核"
+    result = run(lambda errors: attempts.append(len(errors)) or bad, calls.append)
+    assert result == "人工复核"
     assert attempts == [0, 1, 2] and not calls
-print("修复成功 1 次查询，持续失败 0 次查询")
+print(f"修复成功 {search_count} 次查询，持续失败 {len(calls)} 次查询")

@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 registry, undo, log = {}, [], []
 
 def unload():
@@ -33,14 +37,17 @@ def load(services):
     return True
 
 
-assert not load(set()) and load({"tools"})
-assert registry["get_order"]() == "A"
-assert unload() == ["RuntimeError"]
-assert not registry and undo == [close]
-assert not load({"tools"})
-assert unload() == [] and not undo
-assert unload() == []
-assert log == ["监听器", "工具", "监听器"]
+test.assertFalse(load(set()))
+test.assertTrue(load({"tools"}))
+test.assertEqual(registry["get_order"](), "A")
+test.assertEqual(unload(), ["RuntimeError"])
+test.assertFalse(registry)
+test.assertEqual(undo, [close])
+test.assertFalse(load({"tools"}))
+test.assertEqual(unload(), [])
+test.assertFalse(undo)
+test.assertEqual(unload(), [])
+test.assertEqual(log, ["监听器", "工具", "监听器"])
 
 # 独立测试两个清理都失败。B 已完成，第二轮不要再执行。
 calls = []
@@ -55,8 +62,11 @@ def action(name, error=None):
 
 
 undo.extend([action("A", OSError), action("B"), action("C", RuntimeError)])
-assert unload() == ["RuntimeError", "OSError"]
-assert calls == ["C", "B", "A"] and len(undo) == 2
-assert unload() == [] and not undo
-assert unload() == [] and calls == ["C", "B", "A", "C", "A"]
+test.assertEqual(unload(), ["RuntimeError", "OSError"])
+test.assertEqual(calls, ["C", "B", "A"])
+test.assertEqual(len(undo), 2)
+test.assertEqual(unload(), [])
+test.assertFalse(undo)
+test.assertEqual(unload(), [])
+test.assertEqual(calls, ["C", "B", "A", "C", "A"])
 print("监听器尝试 2 次，工具撤销 1 次")

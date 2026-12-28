@@ -17,8 +17,10 @@ async def main():
         review("coverage", ("tests/test_orders.py",)),
     )
     assert (a["name"], b["name"]) == ("source", "coverage")
-    assert a["scope"] != b["scope"] and overlap(a, b)
-    assert not overlap({"start": 0, "end": 3}, {"start": 3, "end": 7})
+    parallel = overlap(a, b)
+    assert a["scope"] != b["scope"] and parallel
+    touching = overlap({"start": 0, "end": 3}, {"start": 3, "end": 7})
+    assert not touching
 
 asyncio.run(main())
 print("两个审查区间重叠，串行对照不重叠")

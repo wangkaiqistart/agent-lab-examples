@@ -1,4 +1,7 @@
 import asyncio
+from unittest import TestCase
+
+test = TestCase()
 
 async def batch(keys):
     gate = asyncio.Semaphore(2)
@@ -26,9 +29,10 @@ b = ("B", "contract@1", "small@1")
 c = ("A", "contract@2", "small@1")
 keys = [a, b, a, c]
 result, calls, peak = asyncio.run(batch(keys))
-assert result == ["/".join(k) for k in keys]
-assert calls == 3 and peak == 2
+test.assertEqual(result, ["/".join(k) for k in keys])
+test.assertEqual(calls, 3)
+test.assertEqual(peak, 2)
 d = ("A", "contract@1", "small@2")
-assert asyncio.run(batch([a, d])) == (["A/contract@1/small@1", "A/contract@1/small@2"], 2, 2)
-assert asyncio.run(batch([])) == ([], 0, 0)
+test.assertEqual(asyncio.run(batch([a, d])), (["A/contract@1/small@1", "A/contract@1/small@2"], 2, 2))
+test.assertEqual(asyncio.run(batch([])), ([], 0, 0))
 print(f"输入 {len(keys)} 项，计算 {calls} 次，峰值 {peak}")

@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def channel(source, target):
     routes = {("ui", "agent"): "AG-UI", ("agent", "ui"): "AG-UI",
               ("agent", "agent"): "A2A", ("agent", "tool"): "MCP"}
@@ -27,17 +31,17 @@ steps = [("ui", "agent"), ("agent", "agent"), ("agent", "tool"), ("agent", "ui")
 report = dict(id="R8", run="U3", call="C2", remote="T9", devices={"A", "B"})
 records = [dict(report=report["id"], step=i, protocol=channel(a, b))
            for i, (a, b) in enumerate(steps, 1)]
-assert channel("ui", "tool") is None
-assert {r["report"] for r in records} == {"R8"}
-assert len(set(r["protocol"] for r in records)) == 3
+test.assertIsNone(channel("ui", "tool"))
+test.assertEqual({r["report"] for r in records}, {"R8"})
+test.assertEqual(len(set(r["protocol"] for r in records)), 3)
 remote = {"id": "T9", "state": "completed", "covered": ["A"]}
-assert resume(report, dict(remote, id="T8")) == "任务不匹配"
-assert resume(report, {"id": "T9", "state": "待补图"}) == "待补图"
-assert resume(report, remote) == "待复核"
-assert resume(report, dict(remote, covered=["A", "B"])) == "通过"
-assert resume(report, dict(remote, covered=["B", "A"])) == "通过"
+test.assertEqual(resume(report, dict(remote, id="T8")), "任务不匹配")
+test.assertEqual(resume(report, {"id": "T9", "state": "待补图"}), "待补图")
+test.assertEqual(resume(report, remote), "待复核")
+test.assertEqual(resume(report, dict(remote, covered=["A", "B"])), "通过")
+test.assertEqual(resume(report, dict(remote, covered=["B", "A"])), "通过")
 for state in ("通过", "received", None, []):
-    assert resume(report, dict(remote, state=state, covered=["A", "B"])) == "待复核"
+    test.assertEqual(resume(report, dict(remote, state=state, covered=["A", "B"])), "待复核")
 for bad in ("AB", {"A": False, "B": False}, None, [], ["A", ""], ["A", []], ["A", "B", "A"]):
-    assert resume(report, dict(remote, covered=bad)) == "待复核"
+    test.assertEqual(resume(report, dict(remote, covered=bad)), "待复核")
 print(" → ".join(r["protocol"] for r in records) + "｜T9 补齐两台设备后通过")

@@ -11,8 +11,10 @@ def execute(user, proposal):
     calls.append(proposal["id"])
     return {"A17": "待同步"}[proposal["id"]]
 
-assert execute("u2", action) == "拒绝" and not calls
-assert execute("u1", dict(action, name="改址")) == "拒绝" and not calls
+wrong_user = execute("u2", action)
+assert wrong_user == "拒绝" and not calls
+wrong_action = execute("u1", dict(action, name="改址"))
+assert wrong_action == "拒绝" and not calls
 answer = execute("u1", action)
 assert calls == ["A17"]
 print(f"规则 {rule}｜专家 {expert}｜模型 {prediction['intent']}｜动作 {action['name']}｜结果 {answer}")

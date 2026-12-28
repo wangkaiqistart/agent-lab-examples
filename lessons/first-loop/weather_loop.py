@@ -29,7 +29,8 @@ def model(history):
 
 answer = loop(model, {"weather": weather})
 assert answer == "北京 22℃" and cities == ["北京"]
-assert loop(model, {"weather": lambda city: city + " 16℃"}) == "北京 16℃"
+cooler = loop(model, {"weather": lambda city: city + " 16℃"})
+assert cooler == "北京 16℃"
 requests = []
 
 

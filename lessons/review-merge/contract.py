@@ -42,6 +42,8 @@ for patch in [dict(version="v1"), dict(writes=["app/orders.py"]), dict(reads=[])
     bad.append((good, log | patch))
 for patch in [dict(version=""), dict(task="other"), dict(run_id="R2")]:
     bad.append((good | patch, log | patch))
-assert check(good, log)
-assert all(not check(report, events) for report, events in bad)
+accepted = check(good, log)
+assert accepted
+verdicts = [check(report, events) for report, events in bad]
+assert not any(verdicts)
 print(f"{len(bad)} 份退回，1 份进入人工复核")

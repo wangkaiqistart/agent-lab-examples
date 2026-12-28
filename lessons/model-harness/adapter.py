@@ -30,10 +30,13 @@ answer = "建议转账号组"
 chat = {"choices": [{"finish_reason": "stop", "message": {"content": answer}}]}
 message = {"type": "message", "content": [{"type": "output_text", "text": answer}]}
 response = {"status": "completed", "output": [message]}
-assert read_text(chat) == read_text(response) == answer
+chat_text = read_text(chat)
+response_text = read_text(response)
+assert chat_text == response_text == answer
 pieces = [{"type": "output_text", "text": part} for part in ("建议转", "账号组")]
 split = [{"type": "reasoning"}, {"type": "message", "content": pieces}]
-assert read_text({"status": "completed", "output": split}) == answer
+joined = read_text({"status": "completed", "output": split})
+assert joined == answer
 chat["choices"][0]["finish_reason"] = "length"
 for bad in (
     chat,

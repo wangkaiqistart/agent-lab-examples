@@ -1,4 +1,7 @@
 from copy import deepcopy
+from unittest import TestCase
+
+test = TestCase()
 
 registry = {}
 
@@ -33,22 +36,24 @@ except ValueError:
     pass
 else:
     raise AssertionError("重名工具应被拒绝")
-assert registry["count"] is count
-assert registry["questions"](history) == ["到哪了？"]
-assert catalog == {"questions": "返回所有非空用户问题。", "count": "统计非空用户问题。"}
-assert registry["count"]([]) == 0 and registry["count"](history) == 1
+test.assertIs(registry["count"], count)
+test.assertEqual(registry["questions"](history), ["到哪了？"])
+test.assertEqual(catalog, {"questions": "返回所有非空用户问题。", "count": "统计非空用户问题。"})
+test.assertEqual(registry["count"]([]), 0)
+test.assertEqual(registry["count"](history), 1)
 def last(history):
     return next(reversed(questions(history)), None)
 
-assert last(history) == "到哪了？"
-assert last([]) is None
+test.assertEqual(last(history), "到哪了？")
+test.assertIsNone(last([]))
 extended = history + [{"role": "user", "content": " 几点到？ "}]
-assert registry["questions"](extended) == ["到哪了？", "几点到？"]
-assert registry["count"](extended) == 2
+test.assertEqual(registry["questions"](extended), ["到哪了？", "几点到？"])
+test.assertEqual(registry["count"](extended), 2)
 damaged = extended + [{"role": "user"}, {"role": "user", "content": None},
                       {"role": "user", "content": 42}]
-assert registry["questions"](damaged) == ["到哪了？", "几点到？"]
-assert last(damaged) == "几点到？" and count(damaged) == 2
-assert registry["questions"]([{"role": "system", "content": "规则"}]) == []
-assert history == original
+test.assertEqual(registry["questions"](damaged), ["到哪了？", "几点到？"])
+test.assertEqual(last(damaged), "几点到？")
+test.assertEqual(count(damaged), 2)
+test.assertEqual(registry["questions"]([{"role": "system", "content": "规则"}]), [])
+test.assertEqual(history, original)
 print(f"已注册 {len(catalog)} 项｜有效提问 {registry['count'](history)} 条")

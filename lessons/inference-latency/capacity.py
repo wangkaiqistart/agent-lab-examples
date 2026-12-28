@@ -1,4 +1,7 @@
 from math import ceil, isfinite
+from unittest import TestCase
+
+test = TestCase()
 
 def valid_delay(value):
     return (type(value) is int and value >= 0 or
@@ -28,14 +31,15 @@ rows = [(1, [220] * 100, 100, 0),
         (8, [810] * 100, 100, 0),
         (16, [790] * 99, 100, 1)]
 best = capacity(rows)
-assert best == 4 and capacity(rows[2:]) is None
-assert capacity([(2, [200] * 98, 100, 0)]) is None
-assert capacity([(2, [900] * 6 + [200] * 94, 100, 0)]) is None
-assert capacity([(2, [100], 1, 0), (1, [200], 1, 0)]) == 2
-assert capacity([]) is None
+test.assertEqual(best, 4)
+test.assertIsNone(capacity(rows[2:]))
+test.assertIsNone(capacity([(2, [200] * 98, 100, 0)]))
+test.assertIsNone(capacity([(2, [900] * 6 + [200] * 94, 100, 0)]))
+test.assertEqual(capacity([(2, [100], 1, 0), (1, [200], 1, 0)]), 2)
+test.assertIsNone(capacity([]))
 for bad in (-1, True, None, "1", float("nan"), float("inf")):
-    assert capacity([(8, [bad] + [10] * 99, 100, 0)]) is None
+    test.assertIsNone(capacity([(8, [bad] + [10] * 99, 100, 0)]))
 for row in [(), (1, None, 1, 0), (1, [], 1, 0), (1, [0, 1], 1, 0),
             (True, [1], 1, 0), (1, [1], True, 0), (1, [1], 1, False)]:
-    assert capacity([row]) is None
+    test.assertIsNone(capacity([row]))
 print(f"合格的最高并发为 {best}")

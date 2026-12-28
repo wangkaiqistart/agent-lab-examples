@@ -1,4 +1,7 @@
 from datetime import date, timedelta
+from unittest import TestCase
+
+test = TestCase()
 
 checks = {
     "三箱，每箱四件": str(3 * 4),
@@ -16,10 +19,10 @@ def grade(answers):
 first = list(zip(checks, ["12", "2024-03-01", "540", "True", "False"], strict=True))
 second = list(zip(checks, ["12", "2024-02-29", "5400", "False", "False"], strict=True))
 a, b = grade(first), grade(second[::-1])
-assert b == grade(second)
+test.assertEqual(b, grade(second))
 improved = sum(not x and y for x, y in zip(a, b, strict=True))
 worse = sum(x and not y for x, y in zip(a, b, strict=True))
-assert (improved, worse) == (2, 1)
+test.assertTrue((improved, worse) == (2, 1))
 for bad in (first[:-1], first + first[:1], first + [("新题", "0")]):
     try:
         grade(bad)

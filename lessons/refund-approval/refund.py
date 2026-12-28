@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 receipts = {}
 balances = {("u1", "A"): 1000}
 # 同一笔申请 R1 重新获批，票据号和到期时间可以变，申请键不变。
@@ -25,14 +29,16 @@ def refund(user, order, cents, ticket, now, allowed, *, request_key):
     receipts[key] = intent
     return "OK"
 
-assert refund("u1", "A", 300, "P1", 9, False, request_key="R1") == "DENIED"
-assert refund("u2", "A", 300, "P1", 9, True, request_key="R1") == "DENIED"
-assert refund("u1", "A", 300, "P1", 10, True, request_key="R1") == "REVIEW"
-assert refund("u1", "A", 300, "P1", 9, True, request_key="R1") == "OK"
-assert refund("u1", "A", 300, "P1", 9, True, request_key="R1") == "REPLAY"
-assert refund("u1", "A", 300, "P2", 11, True, request_key="R1") == "REPLAY"
-assert refund("u1", "A", 300, "P2", 11, True, request_key="R2") == "REVIEW"
-assert refund("u1", "A", 100, "P1", 9, True, request_key="R1") == "CONFLICT"
-assert refund("u1", "A", 300, "P2", 11, False, request_key="R1") == "DENIED"
-assert len(receipts) == 1 and balances["u1", "A"] == 700
-print("受理记录 1 笔，剩余可退 700 分")
+test.assertEqual(refund("u1", "A", 300, "P1", 9, False, request_key="R1"), "DENIED")
+test.assertEqual(refund("u2", "A", 300, "P1", 9, True, request_key="R1"), "DENIED")
+test.assertEqual(refund("u1", "A", 300, "P1", 10, True, request_key="R1"), "REVIEW")
+test.assertEqual(refund("u1", "A", 300, "P1", 9, True, request_key="R1"), "OK")
+test.assertEqual(refund("u1", "A", 300, "P1", 9, True, request_key="R1"), "REPLAY")
+test.assertEqual(refund("u1", "A", 300, "P2", 11, True, request_key="R1"), "REPLAY")
+test.assertEqual(refund("u1", "A", 300, "P2", 11, True, request_key="R2"), "REVIEW")
+test.assertEqual(refund("u1", "A", 100, "P1", 9, True, request_key="R1"), "CONFLICT")
+test.assertEqual(refund("u1", "A", 300, "P2", 11, False, request_key="R1"), "DENIED")
+test.assertEqual(len(receipts), 1)
+test.assertEqual(balances["u1", "A"], 700)
+remaining = balances["u1", "A"]
+print(f"受理记录 {len(receipts)} 笔，剩余可退 {remaining} 分")

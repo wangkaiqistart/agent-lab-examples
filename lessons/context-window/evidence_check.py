@@ -20,7 +20,11 @@ def evaluate(answers):
 
 a, b = evaluate(before), evaluate(after)
 assert a == (2, 3) and b == (0, 5)
-assert evaluate(["未知"] * 5) == (0, 2)
+abstain = evaluate(["未知"] * 5)
+assert abstain == (0, 2)
+# 第一笔明明还在运输途中，答“已签收”同样没有依据。
+contradiction = evaluate(["已签收", *after[1:]])
+assert contradiction == (1, 4)
 for bad in (truth, after[:-1], after + ["未知"], [""] * 5, ["发货中"] * 5):
     try:
         evaluate(bad)

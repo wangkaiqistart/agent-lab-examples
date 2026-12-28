@@ -23,8 +23,10 @@ def proxy(parts):
 
 wire = "data: 北\r\n\r\ndata: 京\n\ndata: [DONE]\n\n".encode()
 for cut in range(len(wire) + 1):
-    assert list(proxy([wire[:cut], wire[cut:]])) == ["北", "京"]
-assert list(proxy([b"data: A\ndata: B\n\ndata: [DONE]\n\n"])) == ["A\nB"]
+    parts = list(proxy([wire[:cut], wire[cut:]]))
+    assert parts == ["北", "京"]
+multiline = list(proxy([b"data: A\ndata: B\n\ndata: [DONE]\n\n"]))
+assert multiline == ["A\nB"]
 try:
     list(proxy([wire[:-1]]))
 except EOFError:

@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 cases = {"normal": ("R1",), "duplicate": ("R1", "R1")}
 policies = ("base", "candidate")
 
@@ -26,7 +30,8 @@ def report(records):
 
 rows = [*run("base"), *run("candidate")]
 lost = report(rows)
-assert lost == ["duplicate"] and report(reversed(rows)) == lost
+test.assertEqual(lost, ["duplicate"])
+test.assertEqual(report(reversed(rows)), lost)
 for invalid in [rows[:-1], rows[::2], rows + rows[:1],
                 rows + [("base", "other", ("R1",), True)],
                 rows[:-1] + [("candidate", "duplicate", ("R1", "R1"), True)],

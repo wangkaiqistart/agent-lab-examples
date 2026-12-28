@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 log, receipts = [], {}
 
 def submit(team, project, run, question, remaining, *, backup_ok=True):
@@ -30,35 +34,40 @@ def fee(key):
 
 first = ("dev", "alpha", "r1")
 response = submit(*first, "发布规范", 7)
-assert response["status"] == "ok" and response["ref"] == "release@v3"
+test.assertEqual(response["status"], "ok")
+test.assertEqual(response["ref"], "release@v3")
 response["ref"] = "other"
 saved = submit(*first, "发布规范", None)
-assert saved["ref"] == "release@v3"
+test.assertEqual(saved["ref"], "release@v3")
 saved.clear()
-assert submit(*first, "发布规范", 7) == {"status": "ok", "run": "r1", "ref": "release@v3"}
-assert submit(*first, "换个问题", 7)["status"] == "conflict"
-assert [step for _, step, _ in log] == ["retrieve", "primary", "backup"]
-assert [cost for _, _, cost in log] == [0, 2, 5] and fee(first) == 7
+test.assertEqual(submit(*first, "发布规范", 7), {"status": "ok", "run": "r1", "ref": "release@v3"})
+test.assertEqual(submit(*first, "换个问题", 7)["status"], "conflict")
+test.assertEqual([step for _, step, _ in log], ["retrieve", "primary", "backup"])
+test.assertEqual([cost for _, _, cost in log], [0, 2, 5])
+test.assertEqual(fee(first), 7)
 
 before = len(log)
 for team, project in [("ops", "alpha"), ("dev", "unknown")]:
-    assert submit(team, project, "r1", "发布规范", 7)["status"] == "denied"
+    test.assertEqual(submit(team, project, "r1", "发布规范", 7)["status"], "denied")
 denied_calls = len(log) - before
 for run in ("", " ", 1, True, None, []):
-    assert submit("dev", "alpha", run, "发布规范", 7)["status"] == "invalid"
+    test.assertEqual(submit("dev", "alpha", run, "发布规范", 7)["status"], "invalid")
 for flag in ("failed", 1, 0, None):
-    assert submit("dev", "alpha", "r2", "发布规范", 7, backup_ok=flag)["status"] == "invalid"
+    test.assertEqual(submit("dev", "alpha", "r2", "发布规范", 7, backup_ok=flag)["status"], "invalid")
 for task in ("  ", [], None):
-    assert submit("dev", "alpha", "r2", task, 7)["status"] == "invalid"
-assert set(receipts) == {first} and len(log) == before
-assert denied_calls == 0
+    test.assertEqual(submit("dev", "alpha", "r2", task, 7)["status"], "invalid")
+test.assertEqual(set(receipts), {first})
+test.assertEqual(len(log), before)
+test.assertEqual(denied_calls, 0)
 for amount in (None, 0, 6, True, 7.0):
-    assert submit("dev", "alpha", "r2", "发布规范", amount)["status"] == "blocked"
-assert len(log) == before
+    test.assertEqual(submit("dev", "alpha", "r2", "发布规范", amount)["status"], "blocked")
+test.assertEqual(len(log), before)
 
 second = ("dev", "beta", "r1")
 failed = submit(*second, "发布规范", 7, backup_ok=False)
-assert failed["status"] == "failed" and "ref" not in failed
-assert submit(*second, "发布规范", 7) == failed
-assert fee(second) == 7 and len(log) == 6
+test.assertEqual(failed["status"], "failed")
+test.assertNotIn("ref", failed)
+test.assertEqual(submit(*second, "发布规范", 7), failed)
+test.assertEqual(fee(second), 7)
+test.assertEqual(len(log), 6)
 print(f"一次成功共计 {fee(first)} 分，越权请求调用 {denied_calls} 次")

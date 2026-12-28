@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+checks = TestCase()
+
 def pack(required, groups, window, reserve):
     if any(type(n) is not int or n < 0 for n in (window, reserve)):
         raise ValueError("预算无效")
@@ -30,9 +34,9 @@ test = ["call:t1", "result:t1:预期假，实际真"]
 code = ["now <= expires"]
 more = [test, code, ["日志" * 500]]
 exact = sum(map(len, base + test)) + 20
-assert pack(base, more, exact, 20) == base + test
-assert pack(iter(base), map(iter, more), exact, 20) == base + test
-assert pack(base, more, exact - 1, 20) == base + code
+checks.assertEqual(pack(base, more, exact, 20), base + test)
+checks.assertEqual(pack(iter(base), map(iter, more), exact, 20), base + test)
+checks.assertEqual(pack(base, more, exact - 1, 20), base + code)
 for groups, window, reserve, reason in [
     (more, 20, 20, "必选信息超限"), (more, 100, -1, "预算无效"),
     ([test[:1]], 100, 0, "工具记录不完整"),
@@ -43,7 +47,7 @@ for groups, window, reserve, reason in [
     try:
         pack(base, groups, window, reserve)
     except ValueError as exc:
-        assert str(exc) == reason
+        checks.assertEqual(str(exc), reason)
     else:
         raise AssertionError(reason)
 print("保留成对证据，超长日志已省略")

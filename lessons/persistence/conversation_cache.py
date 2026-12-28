@@ -1,4 +1,7 @@
 import sqlite3
+from unittest import TestCase
+
+test = TestCase()
 
 db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE chats(tenant TEXT, id TEXT, body TEXT, PRIMARY KEY(tenant, id))")
@@ -24,16 +27,18 @@ def write(key, body, *, create=False):
 
 key = ("A", "c1")
 write(key, "第一版", create=True)
-assert get(key) == "第一版" and get(("B", "c1")) is None
+test.assertEqual(get(key), "第一版")
+test.assertIsNone(get(("B", "c1")))
 try:
     write(key, "重复", create=True)
 except sqlite3.IntegrityError:
-    assert get(key) == "第一版"
+    test.assertEqual(get(key), "第一版")
 else:
     raise AssertionError("主键约束没有生效")
 write(key, "第二版")
-assert get(key) == "第二版"
+test.assertEqual(get(key), "第二版")
 write(key, None)
-assert get(key) is None and key not in cache
+test.assertIsNone(get(key))
+test.assertNotIn(key, cache)
 db.close()
 print("重复写入已回滚｜更新后读到第二版｜删除后无缓存")

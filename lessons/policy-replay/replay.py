@@ -1,5 +1,8 @@
 from dataclasses import dataclass
 from datetime import date
+from unittest import TestCase
+
+test = TestCase()
 
 client = ("华东", "零售", "标准")
 
@@ -37,14 +40,16 @@ day = date(2025, 1, 1)
 old = run(day, legacy=True)
 new = run(day)
 stage = lost(old, 2)
-assert old[0] == new[0] and stage == "重排"
-assert lost(new, 2) is None and new[-1][1] == (frozen[1],)
-assert run(date(2024, 12, 31))[-1][1] == (frozen[0],)
-assert not run(date(2026, 1, 1))[-1][1]
-assert not run(day, ("华北", "零售", "标准"))[-1][1]
-assert not replay((), day, client)[-1][1]
-assert not notices
+test.assertEqual(old[0], new[0])
+test.assertEqual(stage, "重排")
+test.assertIsNone(lost(new, 2))
+test.assertEqual(new[-1][1], (frozen[1],))
+test.assertEqual(run(date(2024, 12, 31))[-1][1], (frozen[0],))
+test.assertFalse(run(date(2026, 1, 1))[-1][1])
+test.assertFalse(run(day, ("华北", "零售", "标准"))[-1][1])
+test.assertFalse(replay((), day, client)[-1][1])
+test.assertFalse(notices)
 count = len(notices)
 run(day, sink=notices.append)
-assert len(notices) == 1
+test.assertEqual(len(notices), 1)
 print(f"首次丢失在{stage}，回放引用 v{new[-1][1][0].version}，通知 {count} 次")

@@ -1,4 +1,7 @@
 from types import MappingProxyType
+from unittest import TestCase
+
+test = TestCase()
 
 writes = []
 def v1(title):
@@ -23,13 +26,13 @@ def invoke(cid, name, args, permissions):
 
 write = {"ticket:write"}
 args = {"title": "物流异常"}
-assert invoke("a", "create_ticket", args, write) == {"tool_call_id": "a", "id": "ticket-1"}
-assert invoke("b", "create_ticket", args, set()) == {"tool_call_id": "b", "error": "DENIED"}
+test.assertEqual(invoke("a", "create_ticket", args, write), {"tool_call_id": "a", "id": "ticket-1"})
+test.assertEqual(invoke("b", "create_ticket", args, set()), {"tool_call_id": "b", "error": "DENIED"})
 for cid, name, payload, code in [
     ("c", "create_ticket", args | {"approved": True}, "INVALID_INPUT"),
     ("d", "create_ticket", {"title": "   "}, "INVALID_TITLE"),
     ("e", "unknown", args, "UNKNOWN_TOOL"),
 ]:
-    assert invoke(cid, name, payload, write) == {"tool_call_id": cid, "error": code}
-assert writes == ["物流异常"]
-print("旧版执行 1 次，越权和非法参数执行 0 次")
+    test.assertEqual(invoke(cid, name, payload, write), {"tool_call_id": cid, "error": code})
+test.assertEqual(writes, ["物流异常"])
+print(f"旧版执行 {len(writes)} 次，越权和非法参数执行 0 次")

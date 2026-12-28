@@ -1,5 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Lock
+from unittest import TestCase
+
+test = TestCase()
 
 def valid_id(key):
     # True、1.0 和整数 1 能命中字典里的同一个键，因此先校验再查账。
@@ -47,24 +50,30 @@ class Budget:
 
 probe = Budget()
 for key in (0, 1):
-    assert probe.reserve(key, 300)
+    test.assertTrue(probe.reserve(key, 300))
 for invalid in (False, True, 1.0, 3.0, -1, " ", [], None):
-    assert not probe.reserve(invalid, 100)
+    test.assertFalse(probe.reserve(invalid, 100))
     try:
         probe.settle(invalid, 80)
     except ValueError:
         pass
     else:
         raise AssertionError("无效编号不能结算其他请求")
-    assert probe.remaining == 1800 and probe.pending == {0: 300, 1: 300}
-    assert not probe.settled and not probe.overruns
+    test.assertEqual(probe.remaining, 1800)
+    test.assertEqual(probe.pending, {0: 300, 1: 300})
+    test.assertFalse(probe.settled)
+    test.assertFalse(probe.overruns)
 
 b = Budget()
 for i, used in enumerate([700, 800]):
-    assert b.reserve(i, 1000) and b.settle(i, used)
-assert b.settle(1, 800) and b.remaining == 900
-assert sum(b.settled.values()) == 1500
-assert not b.reserve(2, 901)
+    test.assertTrue(b.reserve(i, 1000))
+    test.assertTrue(b.settle(i, used))
+test.assertTrue(b.settle(1, 800))
+test.assertEqual(b.remaining, 900)
+spent = sum(b.settled.values())
+available = b.remaining
+test.assertEqual(spent, 1500)
+test.assertFalse(b.reserve(2, 901))
 gate = Barrier(2)
 def checkout(i):
     gate.wait(timeout=5)
@@ -72,19 +81,27 @@ def checkout(i):
 
 with ThreadPoolExecutor(max_workers=2) as pool:
     accepted = list(pool.map(checkout, [2, 3]))
-assert sum(accepted) == 1 and b.remaining == 0
+test.assertEqual(sum(accepted), 1)
+test.assertEqual(b.remaining, 0)
 winner = 2 if accepted[0] else 3
-assert not b.settle(winner, None) and b.pending == {winner: 900}
-assert not b.settle(1, 801) and b.remaining == 0
+test.assertFalse(b.settle(winner, None))
+test.assertEqual(b.pending, {winner: 900})
+test.assertFalse(b.settle(1, 801))
+test.assertEqual(b.remaining, 0)
 over = Budget()
-assert over.reserve("A", 300) and over.reserve("B", 400)
-assert not over.settle("A", 3200) and not over.settle("A", 3200)
-assert over.overruns == {"A": 2900} and not over.reserve("C", 1)
-assert over.settle("B", 1) and over.remaining == -801
+test.assertTrue(over.reserve("A", 300))
+test.assertTrue(over.reserve("B", 400))
+test.assertFalse(over.settle("A", 3200))
+test.assertFalse(over.settle("A", 3200))
+test.assertEqual(over.overruns, {"A": 2900})
+test.assertFalse(over.reserve("C", 1))
+test.assertTrue(over.settle("B", 1))
+test.assertEqual(over.remaining, -801)
 for key, actual in [("B", True), ("missing", 1)]:
     try:
         over.settle(key, actual)
     except ValueError:
         continue
     raise AssertionError("无效回执不应结算")
-print("累计 1500｜可预留 900｜用量未知继续占用")
+status = "继续占用" if b.pending.get(winner) == available else "已释放"
+print(f"累计 {spent}｜可预留 {available}｜用量未知{status}")

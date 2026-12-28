@@ -1,4 +1,7 @@
 from collections import deque
+from unittest import TestCase
+
+test = TestCase()
 
 identity = ("thread-7", "run-1")
 timeline = ["A 提出问题", "B 旧规则已过期", "C 新规则有效", "D 报告草稿"]
@@ -27,21 +30,22 @@ class Archive(dict):
 
 reads = []
 status, recovered = resume(identity, 1, Archive(archive))
-assert status == "已接续" and reads == [(*identity, 2)]
-assert recovered[0] == "B 旧规则已过期"
+test.assertEqual(status, "已接续")
+test.assertEqual(reads, [(*identity, 2)])
+test.assertEqual(recovered[0], "B 旧规则已过期")
 rules = {"旧规则"}
 for event in recovered:
     if event == "B 旧规则已过期":
         rules.discard("旧规则")
     elif event == "C 新规则有效":
         rules.add("新规则")
-assert rules == {"新规则"}
-assert resume(identity, 1, {})[0] == "暂停"
+test.assertEqual(rules, {"新规则"})
+test.assertEqual(resume(identity, 1, {})[0], "暂停")
 for wrong in ("", " ", 2, "C 新规则有效", "B 旧规则仍有效"):
-    assert resume(identity, 1, {(*identity, 2): wrong}) == ("暂停", [])
-assert resume(identity, 1, {("thread-7", "run-2", 2): "错误来源"})[0] == "暂停"
-assert resume(identity, 2, {}) == ("已接续", ["C 新规则有效", "D 报告草稿"])
-assert resume(identity, 4, {}) == ("已接续", [])
+    test.assertEqual(resume(identity, 1, {(*identity, 2): wrong}), ("暂停", []))
+test.assertEqual(resume(identity, 1, {("thread-7", "run-2", 2): "错误来源"})[0], "暂停")
+test.assertEqual(resume(identity, 2, {}), ("已接续", ["C 新规则有效", "D 报告草稿"]))
+test.assertEqual(resume(identity, 4, {}), ("已接续", []))
 try:
     resume(("thread-7", "run-2"), 1, archive)
 except ValueError:

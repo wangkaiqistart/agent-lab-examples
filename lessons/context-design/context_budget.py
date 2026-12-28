@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 parts = [("规则", 120, True), ("状态", 80, True), ("工具", 260, True),
          ("检索", 320, False), ("记忆", 60, False), ("历史", 170, False)]
 
@@ -19,12 +23,13 @@ def pack(window, reserve, groups=parts):
     return keep, drop, remaining
 
 keep, drop, left = pack(1000, 200)
-assert left == 20 and keep == ["规则", "状态", "工具", "检索"]
-assert pack(1000, 200, parts[3:] + parts[:3]) == (keep, drop, left)
+test.assertEqual(left, 20)
+test.assertEqual(keep, ["规则", "状态", "工具", "检索"])
+test.assertEqual(pack(1000, 200, parts[3:] + parts[:3]), (keep, drop, left))
 try:
     pack(500, 200)
 except ValueError as exc:
-    assert str(exc) == "工具"
+    test.assertEqual(str(exc), "工具")
 else:
     raise AssertionError("遗漏必选证据")
 for invalid in (-1, True, 1.5):

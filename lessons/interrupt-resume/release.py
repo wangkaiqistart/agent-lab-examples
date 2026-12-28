@@ -1,4 +1,7 @@
 import json
+from unittest import TestCase
+
+test = TestCase()
 
 def start(checks):
     required = {"build", "unit", "integration", "scan"}
@@ -34,8 +37,8 @@ def resume(saved, ticket, decision, smoke):
         path.append("重试")
     return path + ["待验证"]
 
-assert start({"build": True}) is None
-assert start(dict(build=True, unit=True, integration=1, scan=True)) is None
+test.assertIsNone(start({"build": True}))
+test.assertIsNone(start(dict(build=True, unit=True, integration=1, scan=True)))
 saved = start(dict(build=True, unit=True, integration=True, scan=True))
 for ticket, values in [("other", [True]), ("R7", ["false"]), ("R7", [1]), ("R7", [True, "false"])]:
     try:
@@ -43,9 +46,9 @@ for ticket, values in [("other", [True]), ("R7", ["false"]), ("R7", [1]), ("R7",
     except ValueError:
         continue
     raise AssertionError("不应放行")
-assert resume(saved, "R7", "approve", [])[-1] == "待验证"
-assert resume(saved, "R7", "reject", []) == ["等待", "拒绝"]
-assert resume(saved, "R7", "approve", [False, False])[-1] == "回滚"
+test.assertEqual(resume(saved, "R7", "approve", [])[-1], "待验证")
+test.assertEqual(resume(saved, "R7", "reject", []), ["等待", "拒绝"])
+test.assertEqual(resume(saved, "R7", "approve", [False, False])[-1], "回滚")
 path = resume(saved, "R7", "approve", [False, True])
-assert path == ["等待", "批准", "灰度", "重试", "完成"]
+test.assertEqual(path, ["等待", "批准", "灰度", "重试", "完成"])
 print(" → ".join(path))

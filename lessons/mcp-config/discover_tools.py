@@ -1,4 +1,7 @@
 from itertools import count
+from unittest import TestCase
+
+test = TestCase()
 
 ids = count(17)
 
@@ -31,15 +34,17 @@ def accept(sent, reply):
 
 table = discover([("docs", ["search"]), ("orders", ["search"])])
 server, sent = request(table, "docs.search", {"query": "超时"})
-assert server == "docs" and sent["params"]["name"] == "search"
-assert table["orders.search"] != table["docs.search"]
+test.assertEqual(server, "docs")
+test.assertEqual(sent["params"]["name"], "search")
+test.assertNotEqual(table["orders.search"], table["docs.search"])
 _, other = request(table, "orders.search", {"query": "超时"})
 response = {"jsonrpc": "2.0", "id": other["id"], "result": {"content": []}}
-assert accept(other, response) and not accept(sent, response)
-assert accept(sent, dict(response, id=sent["id"]))
-assert not accept(other, dict(response, error={"code": -32602, "message": "参数错误"}))
-assert not accept(other, dict(response, result={"content": [], "isError": "false"}))
-assert not accept(other, dict(response, result={"content": [], "isError": True}))
+test.assertTrue(accept(other, response))
+test.assertFalse(accept(sent, response))
+test.assertTrue(accept(sent, dict(response, id=sent["id"])))
+test.assertFalse(accept(other, dict(response, error={"code": -32602, "message": "参数错误"})))
+test.assertFalse(accept(other, dict(response, result={"content": [], "isError": "false"})))
+test.assertFalse(accept(other, dict(response, result={"content": [], "isError": True})))
 for check in [lambda: discover([("docs", ["search", "search"])]),
               lambda: request(table, "missing.search", {})]:
     try:

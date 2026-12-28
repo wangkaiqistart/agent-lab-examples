@@ -1,4 +1,7 @@
 from collections import Counter
+from unittest import TestCase
+
+test = TestCase()
 
 corpus = {
     "auth": ("v2", "到期即无效"),
@@ -41,18 +44,18 @@ def answer(selected, cited):
 ranks = [["other", "intro", "auth", "auth", "old", "tests"],
          ["intro", "tests", "auth"]]
 order = fuse(ranks, visible, "v2")
-assert order == ["intro", "auth", "tests"]
-assert fuse([ranks[1], ranks[0]], visible, "v2") == order
-assert fuse([["intro", "tests", "tests"]], visible, "v2") == ["intro", "tests"]
+test.assertEqual(order, ["intro", "auth", "tests"])
+test.assertEqual(fuse([ranks[1], ranks[0]], visible, "v2"), order)
+test.assertEqual(fuse([["intro", "tests", "tests"]], visible, "v2"), ["intro", "tests"])
 top = rerank(order, ["到期", "原测试"])[:2]
-assert metrics(order[:2], required) == (1, 0.5, 0)
-assert metrics(top, required) == (1, 1.0, 1)
+test.assertEqual(metrics(order[:2], required), (1, 0.5, 0))
+test.assertEqual(metrics(top, required), (1, 1.0, 1))
 print("取两条，重排前", metrics(order[:2], required), "重排后", metrics(top, required))
-assert answer(top, top) == "到期即无效 [auth]，不得修改原测试 [tests]"
-assert answer(top, iter(top)) == answer(top, top)
-assert metrics(iter(top), iter(required)) == (1, 1.0, 1)
-assert answer(top, [*top, "intro"]) == "引用越界"
-assert answer(top[:1], top[:1]) == "证据不足"
+test.assertEqual(answer(top, top), "到期即无效 [auth]，不得修改原测试 [tests]")
+test.assertEqual(answer(top, iter(top)), answer(top, top))
+test.assertEqual(metrics(iter(top), iter(required)), (1, 1.0, 1))
+test.assertEqual(answer(top, [*top, "intro"]), "引用越界")
+test.assertEqual(answer(top[:1], top[:1]), "证据不足")
 missing = fuse(ranks, visible - {"tests"}, "v2")
-assert answer(missing, missing) == "证据不足"
+test.assertEqual(answer(missing, missing), "证据不足")
 print("规则 [auth]，测试限制 [tests]，证据不足时拒答")

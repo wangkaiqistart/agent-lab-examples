@@ -1,3 +1,7 @@
+from unittest import TestCase
+
+test = TestCase()
+
 def pair(calls, results):
     if any(not isinstance(cid, str) or not cid.strip() for cid, _ in calls):
         raise ValueError("缺少调用编号")
@@ -19,10 +23,10 @@ def pair(calls, results):
 
 calls = [("c1", "A"), ("c2", "B")]
 rows = pair(calls, calls[::-1])
-assert [r["content"] for r in rows] == ["A", "B"]
-assert [r["tool_call_id"] for r in rows] == ["c1", "c2"]
+test.assertEqual([r["content"] for r in rows], ["A", "B"])
+test.assertEqual([r["tool_call_id"] for r in rows], ["c1", "c2"])
 same_order = [("q1", "A"), ("q2", "A")]
-assert [r["tool_call_id"] for r in pair(same_order, same_order[::-1])] == ["q1", "q2"]
+test.assertEqual([r["tool_call_id"] for r in pair(same_order, same_order[::-1])], ["q1", "q2"])
 for requests, results in [
     (calls, [([], "A"), ("c2", "B")]),
     (calls, calls[:1]),
@@ -37,7 +41,7 @@ for requests, results in [
         pair(requests, results)
     except ValueError as error:
         if requests[0][0] in ("", "   "):
-            assert str(error) == "缺少调用编号"  # 必须在开始匹配之前发现
+            test.assertEqual(str(error), "缺少调用编号")  # 必须在开始匹配之前发现
         continue
     raise AssertionError("错误结果被回填")
 print("c1 → A，c2 → B")
