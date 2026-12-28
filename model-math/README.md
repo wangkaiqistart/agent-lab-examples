@@ -33,7 +33,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_numbers.py`](test_numbers.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 14 项，关键用例见 [`test_numbers.py`](test_numbers.py)。
 
 ```text
 注意力 26.0
@@ -63,5 +63,5 @@ python -m unittest -v test_numbers.Intuition.test_wrong_value
 
 ## 同一目录里的扩展练习
 
-- [`python attention.py`](attention.py)　两项等权，值 10 和 30 得到 20。第三项在未来，不能进入本次计算。
+- [`python attention.py`](attention.py)　两个位置等权，值 10 和 30 得到 20。再用 test_attention.py 检查累计概率恰好达到 80% 时保留几项。
 - [`python learning_signals.py`](learning_signals.py)　对比训练时要预测的位置和核对金额时使用的奖励。

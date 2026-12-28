@@ -1,4 +1,5 @@
 import unittest
+from math import log
 
 from attention import attend, nucleus, probabilities
 from learning_signals import judge, targets
@@ -25,6 +26,26 @@ class Signals(unittest.TestCase):
         self.assertEqual(nucleus([3, 2, 1], 1, 0.5), {0: 1})
         with self.assertRaises(ValueError):
             nucleus([1], 0, 1)
+
+    def test_top_p_at_a_decimal_boundary(self):
+        logits = [log(p) for p in (0.7, 0.1, 0.1, 0.1)]
+        for p, expected in ((0.8, 2), (0.8001, 3), (0.9, 3), (0.9001, 4)):
+            with self.subTest(top_p=p):
+                kept = nucleus(logits, 1, p)
+                self.assertEqual(list(kept), list(range(expected)))
+                self.assertAlmostEqual(sum(kept.values()), 1)
+        self.assertEqual(len(nucleus([0] * 10, 1, 0.8)), 8)
+
+    def test_long_equal_probability_prefix(self):
+        for threshold, size in ((0.8, 8000), (0.8001, 8001), (1, 10000)):
+            with self.subTest(top_p=threshold):
+                kept = nucleus([0] * 10000, 1, threshold)
+                self.assertEqual(list(kept), list(range(size)))
+                self.assertAlmostEqual(sum(kept.values()), 1)
+
+    def test_top_p_one_keeps_tiny_positive_candidates(self):
+        kept = nucleus([0, -40], 1, 1)
+        self.assertGreater(kept[1], 0)
 
     def test_teaching_signals(self):
         sample = ["题目", "回答", "18"]

@@ -21,7 +21,7 @@ python -m unittest discover -v
 
 ### 为每个指标选择分母
 
-[`metrics.py · aggregate`](metrics.py)　业务请求里成功与接管各 1/3，另有 1 条未知。模型耗时和失败率只统计 success 和 error，两种取消标记都单列。分母为零时显示“暂无样本”。
+[`metrics.py · aggregate`](metrics.py)　业务请求中 success、human 和 unknown 各一条，成功与接管均为 1/3。模型耗时和失败率只统计 success 和 error，取消单列。没有分母时返回 (0, 0)，看板应标为“暂无样本”。
 
 ### 只有持续异常才报警
 
@@ -33,7 +33,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_metrics.py`](test_metrics.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_metrics.py`](test_metrics.py)。
 
 ```text
 全样本统计 {'成功': (1, 3), '接管': (1, 3), '未知': 1, '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}

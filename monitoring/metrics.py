@@ -8,6 +8,9 @@ def aggregate(queries, models, tools, retrieval):
     """只统计有标注的选择和检索，取消单独保留，终态的未知不能推断为人工接手。"""
     # tools 中每行分别是工具是否正常结束、选择是否符合标注。None 表示没有标注。
     queries, models, tools = list(queries), list(models), list(tools)
+    # 页末的接管练习另用 ok 和 manual，直接混入会静默压低成功率或接管率。
+    if any(state not in ("success", "human", "failed", "unknown") for state in queries):
+        raise ValueError("业务状态须为 success、human、failed 或 unknown")
     business = Counter(queries)
     if any(
         type(ok) is not bool or (match is not None and type(match) is not bool)

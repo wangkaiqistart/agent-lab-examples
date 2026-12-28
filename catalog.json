@@ -2159,7 +2159,7 @@
         "metrics.py",
         "aggregate",
         "为每个指标选择分母",
-        "业务请求里成功与接管各 1/3，另有 1 条未知。模型耗时和失败率只统计 success 和 error，两种取消标记都单列。分母为零时显示“暂无样本”。"
+        "业务请求中 success、human 和 unknown 各一条，成功与接管均为 1/3。模型耗时和失败率只统计 success 和 error，取消单列。没有分母时返回 (0, 0)，看板应标为“暂无样本”。"
       ],
       [
         "metrics.py",
@@ -2176,7 +2176,7 @@
     ],
     "run": "metrics.py",
     "output": "全样本统计 {'成功': (1, 3), '接管': (1, 3), '未知': 1, '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}\n[(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]",
-    "count": 8,
+    "count": 9,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_metrics.py",
@@ -2583,7 +2583,7 @@
     ],
     "run": "numbers_demo.py",
     "output": "注意力 26.0\n单次与整批 40 60\n格式分和事实分 (1, 0)",
-    "count": 11,
+    "count": 14,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_numbers.py",
@@ -2594,7 +2594,7 @@
       [
         "attention.py",
         "[0.5, 0.5], [20.0]",
-        "两项等权，值 10 和 30 得到 20。第三项在未来，不能进入本次计算。"
+        "两个位置等权，值 10 和 30 得到 20。再用 test_attention.py 检查累计概率恰好达到 80% 时保留几项。"
       ],
       [
         "learning_signals.py",

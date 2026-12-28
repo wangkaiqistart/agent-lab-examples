@@ -27,6 +27,17 @@ class Metrics(unittest.TestCase):
         self.assertEqual(values["检索命中"], (1, 2))
         self.assertEqual(aggregate([], [], [], [])["模型失败"], (0, 0))
 
+    def test_task_labels_use_the_window_vocabulary(self):
+        rows = ["success", "human", "failed", "unknown"]
+        totals = aggregate(iter(rows), [], [], [])
+        self.assertEqual(totals["成功"], (1, 4))
+        self.assertEqual(totals["接管"], (1, 4))
+        self.assertEqual(totals["未知"], 1)
+        # 另一个练习用 manual 表示接管，不能把它悄悄计为未接管。
+        for state in ("ok", "manual", None, False, [], "typo"):
+            with self.subTest(state=state), self.assertRaises(ValueError):
+                aggregate(["success", state, "unknown"], [], [], [])
+
     def test_invalid_window(self):
         with self.assertRaises(ValueError):
             list(alerts([(2, 100, 20)]))

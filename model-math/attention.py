@@ -1,6 +1,6 @@
 """用一个注意力头演示缩放点积、因果遮罩和温度采样。"""
 
-from math import exp, isfinite, sqrt
+from math import exp, fsum, isclose, isfinite, sqrt
 
 
 def probabilities(scores, temperature=1.0):
@@ -10,7 +10,7 @@ def probabilities(scores, temperature=1.0):
         raise ValueError("分数需要是有限数值")
     peak = max(scores)
     weights = [exp((s - peak) / temperature) for s in scores]
-    total = sum(weights)
+    total = fsum(weights)
     return [w / total for w in weights]
 
 
@@ -41,12 +41,18 @@ def nucleus(logits, temperature, top_p):
         raise ValueError("累计概率范围无效")
     ps = probabilities(logits, temperature)
     kept = {}
-    total = 0
+    total = correction = 0.0
     for idx in sorted(range(len(ps)), key=lambda i: -ps[i]):
         kept[idx] = ps[idx]
-        total += ps[idx]
-        if total >= top_p:
+        # Kahan 补偿求和。把本次加法的舍入误差留给下一项，避免长序列累积偏差。
+        delta = ps[idx] - correction
+        updated = total + delta
+        correction = (updated - total) - delta
+        total = updated
+        # 只容许末位的舍入误差。p=1 时保留全部候选，包括极小的正概率。
+        if top_p < 1 and (total >= top_p or isclose(total, top_p, rel_tol=1e-15)):
             break
+    total = fsum(kept.values())
     return {idx: prob / total for idx, prob in kept.items()}
 
 
