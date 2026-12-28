@@ -2694,7 +2694,7 @@
     ],
     "run": "decisions.py",
     "output": "配送 ask_region\n候选 ['r1', 'r2'] 证据冲突 conflict\n验收 ('retry', ['C']) ('draft', ['C'])",
-    "count": 10,
+    "count": 11,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_decisions.py",

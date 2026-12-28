@@ -28,6 +28,11 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(choose("普通", [1, 2], 2, True), "conflict")
         self.assertEqual(choose("普通", [], 0, True), "insufficient")
 
+    def test_consume_evidence_once(self):
+        for evidence, expected in (([], "insufficient"), ([1, 1], "cite"), ([1, 2], "conflict")):
+            self.assertEqual(choose("普通", iter(evidence), 0, False), expected)
+        self.assertEqual(choose("普通", iter([]), 1, False), "rewrite_internal")
+
     def test_timeout(self):
         """只差一项检查时，超时能否算作已经完成？
 

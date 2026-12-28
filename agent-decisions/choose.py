@@ -6,9 +6,10 @@ def choose(ticket, values, retries, public_allowed):
     冲突不靠反复搜索自动消失。"""
     if not isinstance(ticket, str) or not ticket.strip():
         return "ask"
-    if len(set(values)) > 1:
+    distinct = set(values)
+    if len(distinct) > 1:
         return "conflict"
-    if values:
+    if distinct:
         return "cite"
     if type(retries) is not int or retries <= 0:
         return "insufficient"

@@ -37,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_decisions.py`](test_decisions.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_decisions.py`](test_decisions.py)。
 
 ```text
 配送 ask_region
@@ -51,7 +51,7 @@ python -m unittest discover -v
 
 A、B 已核实，缺 C 时只生成草稿。C 超时且仍有预算时只重试 C，补齐 C 的核实记录后才允许发布。
 
-[查看断言 · `DecisionTests.test_timeout`](test_decisions.py#L38)。在当前目录单独运行这项测试。
+[查看断言 · `DecisionTests.test_timeout`](test_decisions.py#L43)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_decisions.DecisionTests.test_timeout

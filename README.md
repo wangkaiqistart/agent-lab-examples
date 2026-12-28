@@ -45,7 +45,7 @@ python guide.py --check
 python verify_lessons.py
 ```
 
-`verify.py` 覆盖 50 个研究实验、478 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。扩展练习另跑入口、核对关键输出，不计作新增测试。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
+`verify.py` 覆盖 50 个研究实验、479 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。扩展练习另跑入口、核对关键输出，不计作新增测试。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
 
 加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。
 
@@ -137,7 +137,7 @@ python verify_lessons.py
 | [两个人都从旧草稿开始编辑，谁能保存？](draft-store/) | [用数据库保存事实，用缓存加速读取](https://agent.wwkq.top/kb/primer/persistence/) | [`storage.py`](draft-store/storage.py) | 20 |
 | [单个 Token 只用两个专家，为什么还要准备八个专家的权重？](model-math/) | [Token、上下文与模型选择](https://agent.wwkq.top/kb/primer/context-window/) | [`numbers_demo.py`](model-math/numbers_demo.py) | 11 |
 | [两次回答一模一样，怎样看出有一次漏发了上下文？](chat-history/) | [用 Python 完成一次对话请求](https://agent.wwkq.top/kb/primer/chat-request/) | [`chat.py`](chat-history/chat.py) | 5 |
-| [什么时候该继续查，什么时候应该把问题交回用户？](agent-decisions/) | [智能体发展简史](https://agent.wwkq.top/kb/primer/rule-agent/) | [`decisions.py`](agent-decisions/decisions.py) | 10 |
+| [什么时候该继续查，什么时候应该把问题交回用户？](agent-decisions/) | [智能体发展简史](https://agent.wwkq.top/kb/primer/rule-agent/) | [`decisions.py`](agent-decisions/decisions.py) | 11 |
 | [照片、口述和视频各有一个数量，能直接写入实收吗？](evidence-fields/) | [把图片、声音和视频变成可核对的记录](https://agent.wwkq.top/kb/primer/multimodal/) | [`observations.py`](evidence-fields/observations.py) | 19 |
 
 ## 维护示例
