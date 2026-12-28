@@ -12,6 +12,8 @@
 
 [分步提示词](steps.txt) 按正文顺序排列。先确认适用的工程、依赖和操作范围。
 
+[配套工程的启动方式与测试说明](example/README.md)
+
 ## 配套工程
 
 在 `example/` 里用 Python 3.12 虚拟环境执行 `python3 -m pip install -r requirements.txt -r requirements-test.txt`，再运行 `python3 test_stack.py`。本地测试用 SQLite 和内存 Redis 替身，不需要 Docker。
@@ -32,4 +34,5 @@
 - `example/test_stack.py`
 - `example/dev.yaml`
 - `example/deploy.yaml`
+- `example/README.md`
 - `example/check_http.py`
