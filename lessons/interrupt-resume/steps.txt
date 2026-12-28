@@ -35,9 +35,9 @@ intake 生成一条含四个不同调用编号的 AIMessage。ToolNode 执行，
 复制 04_hitl 为 05_loops。允许审批人追加 revise 决定，给 sam 分配 sre 角色。模拟 deploy 和 query_metrics，新增审批修订、灰度回滚两条回边。两者分别设置上限和计数，不能共用一个重试次数。
 1. 记录 version、revision_count、role、action。恢复请求显式带上版本和修订号。只汇总当前版本、本次修订的必需角色。中风险需要 tech_lead，高风险还需 security。缺票、重复、拒绝、非法动作和旧版本票不得放行，不允许只检查最后一票。
 2. revise 时先检查 max_revisions。还有预算就递增 revision_count，清空本轮检查后回到 intake。历史审计保留。预算用尽则 outcome 为 incomplete。
-3. 预发后先跑冒烟，失败时走有预算的修订路径。成功后按 canary_cursor 推进 10%、50%、100%。每次在 canary_step 用 INT-3-阶段 请求 sre 决定 approve 或 abort。批准后才执行部署，恢复重放不能多推进一次。monitor_window 记录指标样本。
+3. 预发后先跑冒烟，失败时走有预算的修订路径。成功后按 canary_cursor 推进 10%、50%、100%。每次在 canary_step 用 INT-3-阶段 请求 sre 决定 approve 或 abort。为每次申请保存唯一的 approval_id，恢复时必须带回并核对该编号。只有当前申请获批才能部署，同一批准只能生效一次。monitor_window 记录指标样本。
 4. 指标异常时 auto_rollback 实际回退并记入 rolled_back:阶段。追加回滚记录并将 canary_cursor 退回一档。若累计 rollback_count 严格小于 max_rollbacks，重新申请同一阶段，否则停止并返回 rolled_back。禁止将未观测判作健康。
-5. 测试修订后再次等待、上限 1 时第二次修订停止、先拒后批和先批后拒均零部署、修订后提交旧批准仍零部署、正常三次灰度、第一次指标异常后重试成功、零重试预算时回退一次即停止。输出最终路径、计数和阶段列表。
+5. 测试修订后再次等待、上限 1 时第二次修订停止、先拒后批和先批后拒均零部署、修订后提交旧批准仍零部署、正常三次灰度、第一次指标异常后重试成功、零重试预算时回退一次即停止。回滚后重试同一档，重放上一次的批准，部署次数必须不变。用新申请的编号批准后才可再部署。输出最终路径、计数和阶段列表。
 
 ## 6. 分步实现提示词
 
