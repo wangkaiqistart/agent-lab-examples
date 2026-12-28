@@ -18,22 +18,24 @@ def lookup(read):
             return result
 
 
-events = iter([None, "已就绪"])
+events = iter([TimeoutError("首次查询"), "已就绪"])
 
 
 def fake_read():
     value = next(events)
-    if value is None:
-        raise TimeoutError()
+    if isinstance(value, TimeoutError):
+        raise value
     return value
 
 
-assert lookup(fake_read) == "已就绪"
+answer = lookup(fake_read)
+assert answer == "已就绪"
 
-events = iter([None, None])
+last = TimeoutError("重试")
+events = iter([TimeoutError("首次查询"), last])
 try:
     lookup(fake_read)
 except LookupUnavailable as error:
-    assert isinstance(error.__cause__, TimeoutError)
+    assert error.__cause__ is last
 else:
     raise AssertionError("连续超时应交给上层处理")

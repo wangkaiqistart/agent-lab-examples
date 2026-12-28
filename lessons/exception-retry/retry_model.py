@@ -9,15 +9,20 @@ def call_llm_with_fallback(invoke, messages, events):
         finally:
             events.append(("close", model))
 
+backup_timeout = TimeoutError("backup")
+
 def fake(model, messages):
     if not messages:
         raise ValueError("消息不足")
-    if model == "primary" or messages == ["slow"]:
+    if model == "primary":
         raise TimeoutError(model)
+    if messages == ["slow"]:
+        raise backup_timeout
     return "ok"
 
 events = []
-assert call_llm_with_fallback(fake, ["hi"], events) == "ok"
+answer = call_llm_with_fallback(fake, ["hi"], events)
+assert answer == "ok"
 attempts = [model for action, model in events if action == "start"]
 assert attempts == ["primary", "primary", "backup"]
 assert events == [(action, model) for model in attempts for action in ("start", "close")]
@@ -27,7 +32,7 @@ for messages, error_type, count in [([], ValueError, 1), (["slow"], RuntimeError
         call_llm_with_fallback(fake, messages, trace)
     except error_type as exc:
         if error_type is RuntimeError:
-            assert isinstance(exc.__cause__, TimeoutError)
+            assert exc.__cause__ is backup_timeout
     else:
         raise AssertionError("异常被吞掉")
     assert trace == [(action, model) for model in attempts[:count]

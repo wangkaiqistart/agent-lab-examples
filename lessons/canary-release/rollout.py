@@ -11,8 +11,11 @@ def route(tenant, run):
 def citation(tenant, run):
     return index[route(tenant, run)[2]]
 
-assert route("A", "a") == candidate and citation("A", "a") == "v2"
-assert route("B", "a") == stable and citation("B", "a") == "v1"
+# 先启动两个租户的任务，再撤回灰度。断言只检查已经发生的事。
+pilot = route("A", "a")
+control = route("B", "a")
+assert pilot == candidate and citation("A", "a") == "v2"
+assert control == stable and citation("B", "a") == "v1"
 pilots.clear()
 pending = citation("A", "a")
 fresh = citation("A", "b")

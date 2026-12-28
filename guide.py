@@ -200,7 +200,7 @@ def index(labs, links):
         "",
         "加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。",
         "",
-        "`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。",
+        "`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。Python 先在普通模式执行断言，再用 `-O` 检查关闭断言后演示结果是否一致。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。",
         "",
         "另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。另在 [Compose 练习](lessons/compose/) 核对同一请求号的重试与删除。容器检查需要下载镜像，不计入上述离线测试。",
         "",

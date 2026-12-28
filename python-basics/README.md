@@ -48,11 +48,11 @@ python -m unittest discover -v
 
 ## 关键测试
 
-**连续两次超时，调用方还能定位最初的失败原因吗？**
+**连续超时后，异常链保留了哪一次超时？**
 
-让读取函数每次都抛出 TimeoutError。检查调用次数恰好为 2，最终异常为 LookupUnavailable，且原始超时仍可从异常链找到。
+让两次查询分别抛出不同的 TimeoutError。检查恰好调用 2 次，且 LookupUnavailable 的 __cause__ 就是第二次的异常对象。
 
-[查看断言 · `Basics.test_keep_cause`](test_basics.py#L32)。在当前目录单独运行这项测试。
+[查看断言 · `Basics.test_keep_cause`](test_basics.py#L33)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_basics.Basics.test_keep_cause

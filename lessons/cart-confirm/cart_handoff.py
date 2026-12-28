@@ -53,6 +53,10 @@ def confirm(user, number, *, approved):
     pending.clear()
     return "已交接"
 
+def expect(actual, expected):
+    if actual != expected:
+        raise AssertionError((actual, expected))
+
 for key in [" ", None]:
     try:
         change("小林", key, "add", 1)
@@ -61,7 +65,8 @@ for key in [" ", None]:
     else:
         raise AssertionError("未拦住无效请求键")
 old = change("小林", "r1", "add", 1)
-assert change("小林", "r1", "add", 1) == old and quantity == 1
+expect(change("小林", "r1", "add", 1), old)
+assert quantity == 1
 try:
     change("小林", "r1", "set", 2)
 except ValueError as exc:
@@ -70,25 +75,31 @@ else:
     raise AssertionError("请求键冲突应被拒绝")
 old_id = prepare("小林")
 new = change("小林", "r2", "set", 2)
-assert change("小林", "r1", "add", 1) == old and quantity == 2
-assert confirm("小林", old_id, approved=True) == "拒绝"
+expect(change("小林", "r1", "add", 1), old)
+assert quantity == 2
+expect(confirm("小林", old_id, approved=True), "拒绝")
 cancelled = prepare("小林")
-assert confirm("小林", cancelled, approved=False) == "拒绝" and not handoffs
-assert confirm("小林", cancelled, approved=True) == "拒绝" and not handoffs
+expect(confirm("小林", cancelled, approved=False), "拒绝")
+assert not handoffs
+expect(confirm("小林", cancelled, approved=True), "拒绝")
+assert not handoffs
 sold_out = prepare("小林")
 product["stock"] = 1
-assert confirm("小林", sold_out, approved=True) == "拒绝" and not handoffs
+expect(confirm("小林", sold_out, approved=True), "拒绝")
+assert not handoffs
 product["stock"] = 3
-assert confirm("小林", sold_out, approved=True) == "拒绝"
+expect(confirm("小林", sold_out, approved=True), "拒绝")
 repriced = prepare("小林")
 product["price"] += 100
-assert confirm("小林", repriced, approved=True) == "拒绝" and not handoffs
+expect(confirm("小林", repriced, approved=True), "拒绝")
+assert not handoffs
 product["price"] -= 100
 fresh = prepare("小林")
-assert confirm("小周", fresh, approved=True) == "拒绝" and not handoffs
-assert confirm("小林", fresh, approved=True) == "已交接"
-assert confirm("小林", fresh, approved=True) == "拒绝"
-assert change("小林", "r2", "set", 2) == new
+expect(confirm("小周", fresh, approved=True), "拒绝")
+assert not handoffs
+expect(confirm("小林", fresh, approved=True), "已交接")
+expect(confirm("小林", fresh, approved=True), "拒绝")
+expect(change("小林", "r2", "set", 2), new)
 for key in [" ", "r3"]:
     try:
         change("小林", key, "set", 3)

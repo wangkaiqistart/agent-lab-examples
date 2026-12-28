@@ -45,11 +45,11 @@ python guide.py --check
 python verify_lessons.py
 ```
 
-`verify.py` 覆盖 50 个研究实验、491 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。扩展练习另跑入口、核对关键输出，不计作新增测试。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
+`verify.py` 覆盖 50 个研究实验、495 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。扩展练习另跑入口、核对关键输出，不计作新增测试。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。
 
 加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。
 
-`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。
+`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。Python 先在普通模式执行断言，再用 `-O` 检查关闭断言后演示结果是否一致。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。
 
 另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。另在 [Compose 练习](lessons/compose/) 核对同一请求号的重试与删除。容器检查需要下载镜像，不计入上述离线测试。
 
@@ -122,7 +122,7 @@ python verify_lessons.py
 | [吞吐更高，为什么不一定能再加并发？](inference-latency/) | [模型服务与推理部署](https://agent.wwkq.top/kb/lesson/inference-latency/) | [`latency.py`](inference-latency/latency.py) | 8 |
 | [缓存命中了，为什么还会读三次正文？](cache-layers/) | [性能与成本优化](https://agent.wwkq.top/kb/lesson/cache-layers/) | [`cache.py`](cache-layers/cache.py) | 5 |
 | [检索返回了现行政策，回答为什么仍然用错折扣？](policy-replay/) | [Agent 可观测性与回放](https://agent.wwkq.top/kb/lesson/policy-replay/) | [`replay.py`](policy-replay/replay.py) | 6 |
-| [错误率超过阈值，为何到下一分钟仍未告警？](monitoring/) | [Agent 监控与告警](https://agent.wwkq.top/kb/lesson/monitoring/) | [`metrics.py`](monitoring/metrics.py) | 8 |
+| [错误率超过阈值，为何到下一分钟仍未告警？](monitoring/) | [Agent 监控与告警](https://agent.wwkq.top/kb/lesson/monitoring/) | [`metrics.py`](monitoring/metrics.py) | 9 |
 | [路由已经回滚，为什么还有请求返回新格式？](canary-release/) | [版本管理、灰度与回滚](https://agent.wwkq.top/kb/lesson/canary-release/) | [`release.py`](canary-release/release.py) | 6 |
 | [一次重试和一次重复上报怎么算费用？](usage-ledger/) | [生产级 Agent 平台](https://agent.wwkq.top/kb/lesson/platform-replay/) | [`usage_ledger.py`](usage-ledger/usage_ledger.py) | 10 |
 | [平台显示回放一致，为什么答案仍然错了？](platform-replay/) | [生产级 Agent 平台](https://agent.wwkq.top/kb/lesson/platform-replay/) | [`run.py`](platform-replay/run.py) | 6 |
@@ -135,7 +135,7 @@ python verify_lessons.py
 | [测试进程已经失败，为什么流水线还显示成功？](shell-status/) | [Shell 路径、管道与退出码](https://agent.wwkq.top/kb/primer/shell-exit/) | [`pipeline.py`](shell-status/pipeline.py) | 6 |
 | [同一份回答，流式和普通接口能对得上吗？](mini-chat/) | [用 FastAPI 搭建 CRUD 服务](https://agent.wwkq.top/kb/primer/fastapi/) | [`app.py`](mini-chat/app.py) | 22 |
 | [两个人都从旧草稿开始编辑，谁能保存？](draft-store/) | [用数据库保存事实，用缓存加速读取](https://agent.wwkq.top/kb/primer/persistence/) | [`storage.py`](draft-store/storage.py) | 23 |
-| [单个 Token 只用两个专家，为什么还要准备八个专家的权重？](model-math/) | [Token、上下文与模型选择](https://agent.wwkq.top/kb/primer/context-window/) | [`numbers_demo.py`](model-math/numbers_demo.py) | 11 |
+| [单个 Token 只用两个专家，为什么还要准备八个专家的权重？](model-math/) | [Token、上下文与模型选择](https://agent.wwkq.top/kb/primer/context-window/) | [`numbers_demo.py`](model-math/numbers_demo.py) | 14 |
 | [两次回答一模一样，怎样看出有一次漏发了上下文？](chat-history/) | [用 Python 完成一次对话请求](https://agent.wwkq.top/kb/primer/chat-request/) | [`chat.py`](chat-history/chat.py) | 5 |
 | [什么时候该继续查，什么时候应该把问题交回用户？](agent-decisions/) | [智能体发展简史](https://agent.wwkq.top/kb/primer/rule-agent/) | [`decisions.py`](agent-decisions/decisions.py) | 11 |
 | [照片、口述和视频各有一个数量，能直接写入实收吗？](evidence-fields/) | [把图片、声音和视频变成可核对的记录](https://agent.wwkq.top/kb/primer/multimodal/) | [`observations.py`](evidence-fields/observations.py) | 19 |

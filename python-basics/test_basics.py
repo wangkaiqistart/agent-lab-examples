@@ -23,15 +23,16 @@ class Basics(unittest.TestCase):
         read.assert_called_once()
 
     def test_keep_cause(self):
-        """连续两次超时，调用方还能定位最初的失败原因吗？
+        """连续超时后，异常链保留了哪一次超时？
 
-        让读取函数每次都抛出 TimeoutError。
-        检查调用次数恰好为 2，最终异常为 LookupUnavailable，且原始超时仍可从异常链找到。
+        让两次查询分别抛出不同的 TimeoutError。
+        检查恰好调用 2 次，且 LookupUnavailable 的 __cause__ 就是第二次的异常对象。
         """
-        read = Mock(side_effect=TimeoutError())
+        first, second = TimeoutError("首次查询"), TimeoutError("重试")
+        read = Mock(side_effect=[first, second])
         with self.assertRaises(LookupUnavailable) as error:
             lookup(read)
-        self.assertIsInstance(error.exception.__cause__, TimeoutError)
+        self.assertIs(error.exception.__cause__, second)
         self.assertEqual(read.call_count, 2)
 
     def test_join(self):

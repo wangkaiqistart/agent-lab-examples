@@ -26,11 +26,20 @@ def run(slug, lesson):
         raise ValueError(f"{slug} 缺少实现提示词")
     if any(s not in readme for s in (lesson["url"], entry, lesson["expected"])):
         raise ValueError(f"{slug} 说明和清单不符")
+    runtime = RUNTIMES[source.suffix]
+    last = check_output(source, runtime, lesson["expected"])
+    if source.suffix == ".py":
+        # -O 会移除 assert。单独检查演示的关键动作和输出不依赖断言。
+        check_output(source, [*runtime, "-O"], lesson["expected"])
+    return f"{slug}  {last}"
+
+
+def check_output(source, runtime, expected):
     with TemporaryDirectory(prefix="lesson-") as work:
         # 仅复制入口文件，不能借用仓库相邻文件、私有配置或当前工作目录。
-        Path(work, entry).write_bytes(source.read_bytes())
+        Path(work, source.name).write_bytes(source.read_bytes())
         result = subprocess.run(
-            [*RUNTIMES[source.suffix], entry],
+            [*runtime, source.name],
             cwd=work,
             env={
                 "HOME": work,
@@ -43,12 +52,12 @@ def run(slug, lesson):
             timeout=25,
         )
     lines = result.stdout.rstrip().splitlines()
-    if result.returncode or not lines or lines[-1] != lesson["expected"]:
+    if result.returncode or not lines or lines[-1] != expected:
         raise RuntimeError(
-            f"{slug}/{entry} 退出码 {result.returncode}，预期 {lesson['expected']!r}，"
+            f"{source.parent.name}/{source.name} ({runtime}) 退出码 {result.returncode}，预期 {expected!r}，"
             f"末行 {lines[-1:]!r}\n{result.stderr[-500:]}"
         )
-    return f"{slug}  {lines[-1]}"
+    return lines[-1]
 
 
 def main():
