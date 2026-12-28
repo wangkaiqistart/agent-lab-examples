@@ -2,6 +2,10 @@
 
 把实验、题目、源码和尝试编号绑定为配对键。比较六条结果，定位被平均分掩盖的退步、缺评和版本漂移。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/paired-eval/)
+
+相关笔记　[Eval Lab 评测工作台](https://agent.wwkq.top/kb/lesson/paired-eval/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 先对齐，再比较
 
-[`compare.py · compare`](compare.py)　按事先冻结的计划逐题检查。缺记录或未知分数会保留在报告，任何核心题没有通过都暂停采用。
+[`compare.py · compare`](compare.py)　逐题变化只列计划内的题。两边分别用结果键集合减计划键集合，额外试次即使通过也会让整体结论变为 hold。
 
 ### 验证两边同时漏跑
 
@@ -27,12 +31,13 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_pairs.py`](test_pairs.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_pairs.py`](test_pairs.py)。
 
 ```text
 同分 (['improved', 'unchanged', 'regressed'], 'hold')
 只有运行记录 (['unknown', 'unknown', 'unknown'], 'hold')
 补齐 (['improved', 'unchanged', 'unchanged'], 'accept')
+候选计划外 [('权限与审批', 2)] (['improved', 'unchanged', 'unchanged'], 'hold')
 ```
 
 ## 关键测试
@@ -49,7 +54,7 @@ python -m unittest -v test_pairs.Pairs.test_missing_both
 
 ## 换一个条件
 
-交换候选结果的顺序，再改动一个源码版本。观察哪一次会真正破坏一一配对。
+在已补齐的候选记录里再加一份“权限与审批”的第 2 次通过结果。三题的逐项变化保持不变，核对计划外的键和整体判定。
 
 ## 验证边界
 

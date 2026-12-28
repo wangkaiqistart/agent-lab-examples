@@ -2,6 +2,10 @@
 
 把调用与结果作为一块材料，先为必须项留位，再按优先级选背景。观察预算恰好够用与少一个单位的差异。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/context-pack/)
+
+相关笔记　[Context Engineering · 上下文工程](https://agent.wwkq.top/kb/lesson/context-pack/) · [上下文工程与提示词工程](https://agent.wwkq.top/kb/primer/context-design/) · [上下文、记忆与检索复习清单](https://agent.wwkq.top/kb/lesson/memory-review/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_packing.py`](test_packing.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_packing.py`](test_packing.py)。
 
 ```text
 可用 722，入选 194
@@ -54,7 +58,7 @@ python -m unittest -v test_packing.Packing.test_do_not_discard_broken_calls
 
 ## 换一个条件
 
-把预算从 722 改成 193，检查能否拒绝发送。再把结果编号改为另一笔调用，观察错误发生在选材前还是选材后。
+预算 194 时刚好保留请求和断言。减到 193 应报 REQUIRED_TOO_LARGE。保持 193，再把结果编号改成 test-002，应先报 MISSING_TOOL_RESULT。配对错误不能被裁剪掩盖。
 
 ## 验证边界
 

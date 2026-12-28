@@ -151,3 +151,25 @@ def test_sql_example():
             "周六",
             2,
         )
+
+
+def test_cache_hit_still_reads_revision(url, monkeypatch):
+    import storage
+    from sqlalchemy import create_engine, event
+
+    engine = create_engine(url)
+    monkeypatch.setattr(storage, "create_engine", lambda *args, **kwargs: engine)
+    queries = []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def record(_conn, _cursor, sql, *_args):
+        if sql.lstrip().upper().startswith("SELECT"):
+            queries.append(sql)
+
+    with TestClient(create_app(url, Cache())) as client:
+        path = create(client)
+        assert client.get(path).headers["X-Source"] == "database"
+        queries.clear()
+        assert client.get(path).headers["X-Source"] == "cache"
+        assert len(queries) == 1
+        assert "revision" in queries[0] and "body" not in queries[0]

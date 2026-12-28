@@ -2,6 +2,10 @@
 
 用确定性回声替身演示请求校验、草稿管理、SSE 结束帧和中途失败。对比 HTTP 状态与业务终态。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/mini-chat/)
+
+相关笔记　[用 FastAPI 搭建 CRUD 服务](https://agent.wwkq.top/kb/primer/fastapi/) · [Python 工程工具链](https://agent.wwkq.top/kb/primer/dependencies/) · [从 HTTP 报文读懂一次请求](https://agent.wwkq.top/kb/primer/http-request/) · [凭据、资源权限与浏览器跨域](https://agent.wwkq.top/kb/primer/cors/) · [SSE 分帧与流式响应](https://agent.wwkq.top/kb/primer/sse/) · [镜像、容器与 Dockerfile](https://agent.wwkq.top/kb/primer/dockerfile/) · [用 Compose 编排服务与依赖](https://agent.wwkq.top/kb/primer/compose/) · [用日志、配置和探针定位故障](https://agent.wwkq.top/kb/primer/diagnostics/) · [搭建可测试的流式聊天 API](https://agent.wwkq.top/kb/primer/streaming-chat/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -32,7 +36,7 @@ python -m pytest -q
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_app.py`](test_app.py) 核对 19 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 22 项，关键用例见 [`test_app.py`](test_app.py)。
 
 ```text
 回声：周五发版吗 分段 2 普通响应与流式拼接一致

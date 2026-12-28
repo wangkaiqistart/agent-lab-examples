@@ -2,6 +2,10 @@
 
 对照先取前几名与先筛选两种顺序。用代码、规则、旧记忆和另一项目的片段演练两条召回路径。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/hybrid-search/)
+
+相关笔记　[给 Codebase Agent 接入记忆与检索](https://agent.wwkq.top/kb/lesson/hybrid-search/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -27,11 +31,11 @@ python -m unittest discover -v
 
 ### 验证顺序差异
 
-[`test_search.py · test_cut_too_early`](test_search.py)　同一份榜单中先取一条再筛选会丢失有效代码。用正确顺序可以找回。
+[`test_search.py · test_cut_too_early`](test_search.py)　关键词榜是 A、B、C，只有 C 合格。先过滤再取一条能命中 C。对照 test_an_already_cut_list_cannot_recover_c，观察上游只交回 A 时还有什么结果。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_search.py`](test_search.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_search.py`](test_search.py)。
 
 ```text
 code ('retrieved', ['C'], None)
@@ -57,4 +61,4 @@ python -m unittest -v test_search.Scope.test_cut_too_early
 
 ## 验证边界
 
-两份排名均由人工提供，模拟召回器返回的全集。示例关注过滤与融合的位置，实际检索还需在数据源层执行授权。
+这里有两份完整的人工榜单，先限定范围再截取。若上游服务已截到只剩 A，即使再筛一遍也找不回 C。真实检索要把授权和范围条件送到数据源。

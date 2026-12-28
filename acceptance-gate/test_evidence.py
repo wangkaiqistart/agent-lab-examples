@@ -44,3 +44,13 @@ class EvidenceTests(TestCase):
         row = observe(self.path, "边界")
         self.assertEqual(row.exit_code, 1)
         self.assertEqual(verdict([row], digest(self.path), ["边界"]), ["边界"])
+
+    def test_only_the_latest_attempt_in_each_scope_counts(self):
+        regression = observe(self.path, "回归")
+        history = [self.old, regression]
+        required = ["边界", "回归"]
+        self.assertEqual(verdict(history, digest(self.path), iter(required)), [])
+        history.append(observe(self.path, "边界", cancel=True))
+        self.assertEqual(verdict(history, digest(self.path), required), ["边界"])
+        with self.assertRaises(ValueError):
+            verdict(history, digest(self.path), iter(()))

@@ -8,7 +8,9 @@ from tempfile import TemporaryDirectory
 def remember(db, project, topic, key, value, source, start, end, replaces=None):
     """同一项目内用唯一编号定位知识。
     新增时缩短旧规则的有效区间，两次写入在同一事务中完成。"""
-    if not all([project, topic, key, value, source]) or start >= end:
+    if not all(isinstance(x, str) and x.strip() for x in (project, topic, key, value, source)):
+        raise ValueError("缺少内容或出处")
+    if type(start) is not int or type(end) is not int or start >= end:
         raise ValueError("缺少出处或有效期错误")
     with db:
         db.execute("""CREATE TABLE IF NOT EXISTS notes (
@@ -32,6 +34,8 @@ def remember(db, project, topic, key, value, source, start, end, replaces=None):
 def recall(db, project, topic, day):
     """先限定项目、主题和有效区间，再看现行记录是否相互矛盾。
     到期日当天不能继续沿用旧值。"""
+    if type(day) is not int:
+        raise ValueError("查询日期必须是整数日")
     rows = db.execute(
         """SELECT value, source FROM notes
         WHERE project=? AND topic=? AND start<=? AND end>? ORDER BY key""",

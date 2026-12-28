@@ -72,6 +72,20 @@ class CitationTests(unittest.TestCase):
         for cites in ([0], [-1], [3], [True], [2, 3]):
             self.assertEqual(verify(rows, 10, cites), "out_of_range")
 
+    def test_numbering_changes_when_the_window_shrinks(self):
+        _, rows = self.pack(80)
+        self.assertEqual(verify(rows, 10, [1]), "supported")
+        self.assertEqual(verify(rows, 10, [2]), "out_of_range")
+
+    def test_citations_are_checked_even_when_passed_as_an_iterator(self):
+        _, rows = self.pack(80)
+        self.assertEqual(verify(rows, 10, iter(())), "missing")
+        self.assertEqual(verify(rows, 999, iter([1])), "unsupported")
+        self.assertEqual(verify(rows, 10, iter([1])), "supported")
+        self.rows[3] = replace(self.rows[3], minutes=True)
+        with self.assertRaises(ValueError):
+            self.pack(80)
+
     def test_bad_input(self):
         with self.assertRaises(ValueError):
             self.pack(-1)

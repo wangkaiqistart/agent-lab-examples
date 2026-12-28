@@ -52,12 +52,24 @@ class ResumeTests(unittest.TestCase):
         self.send.assert_called_once()
 
     def test_budget_survives_restart(self):
-        self.start(limit=1, cut="after_send")
+        self.assertEqual(self.start(limit=1, cut="after_send"), "interrupted")
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(
+                db.execute("SELECT * FROM posted").fetchall(), [("R7", "修订会话")]
+            )
+            self.assertEqual(
+                db.execute("SELECT phase,left_steps FROM tasks").fetchone(), ("uncertain", 0)
+            )
         self.assertEqual(self.start(limit=999), "budget_exhausted")
         self.send.assert_called_once()
 
     def test_zero_budget(self):
         self.assertEqual(self.start(limit=0), "budget_exhausted")
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT * FROM posted").fetchall(), [])
+            self.assertEqual(
+                db.execute("SELECT phase,left_steps FROM tasks").fetchone(), ("new", 0)
+            )
         self.send.assert_not_called()
 
     def test_reuse_with_changed_body(self):

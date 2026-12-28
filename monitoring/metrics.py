@@ -7,12 +7,15 @@ def aggregate(queries, models, tools, retrieval):
     """只统计有标注的选择和检索，取消单独保留，终态的未知不能推断为人工接手。"""
     # tools 中每行分别是工具是否正常结束、选择是否符合标注。None 表示没有标注。
     business = Counter(queries)
+    if any(type(ok) is not bool or (match is not None and type(match) is not bool) for ok, match in tools):
+        raise ValueError("工具结果用布尔值表示，缺少选择标注时填 None")
     finished = [(state, cost) for state, cost in models if state != "cancel"]
     labels = [matched for _, matched in tools if matched is not None]
     hits = [target in keys[:3] for keys, target in retrieval if target is not None]
     return {
         "成功": (business["success"], len(queries)),
         "接管": (business["human"], len(queries)),
+        "未知": business["unknown"],
         "模型失败": (sum(s == "error" for s, _ in finished), len(finished)),
         "模型耗时": (sum(t for _, t in finished), len(finished)),
         "取消": len(models) - len(finished),
@@ -26,6 +29,8 @@ def alerts(windows):
     """每分钟提供最近五分钟内的失败数、结束数。等待时长从首次超标时算起。"""
     since = previous = None
     for minute, failed, total in windows:
+        if any(type(n) is not int for n in (minute, failed, total)):
+            raise ValueError("分钟与窗口计数必须是整数")
         if not 0 <= failed <= total or (previous is not None and minute <= previous):
             raise ValueError("窗口无效")
         if previous is None or minute != previous + 1:
@@ -51,6 +56,6 @@ def sample():
 
 
 if __name__ == "__main__":
-    print(sample())
+    print("全样本统计", sample())
     windows = [(2, 4), (8, 60), (5, 60)] + [(9, 60)] * 4 + [(3, 60)]
     print(list(alerts((i, a, b) for i, (a, b) in enumerate(windows))))

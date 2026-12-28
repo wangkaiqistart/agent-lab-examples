@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="490" viewBox="0 0 432 490" role="img" aria-labelledby="title desc">
+<title id="title">从登录工单到分流建议</title>
+<desc id="desc">两种协议共用一套预算和校验。高优先级候选缺少宿主核实时转为 needs_review，程序不会实际派单。</desc>
+<style>
+svg{--bg:#f3f7fb;--paper:#fff;--edge:#b6c7d9;--ink:#142f42;--note:#405b70;--blue:#2559ae;--violet:#6940a3;--ok:#006b56;--stop:#a23920;--ice:#e6eeff;--lilac:#f0ebff;--mint:#dff5ed;--peach:#fff0e7}
+@media(prefers-color-scheme:dark){
+svg{--bg:#101921;--paper:#172633;--edge:#526579;--ink:#f0f6fd;--note:#b4c9d9;--blue:#95bdff;--violet:#ccb1ff;--ok:#80eacb;--stop:#ffb59e;--ice:#192d4c;--lilac:#302745;--mint:#143833;--peach:#402722}}
+text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+</style>
+<rect x="0" y="0" width="432" height="490" rx="14" fill="var(--bg)" stroke="none" stroke-width="1.4"/>
+<text x="18" y="27" fill="var(--ink)" font-size="21" font-weight="680" text-anchor="start" dominant-baseline="central">一张工单，两个判断层次</text>
+<text x="414" y="27" fill="var(--note)" font-size="18" font-weight="550" text-anchor="end" dominant-baseline="central">离线演练</text>
+<rect x="16" y="54" width="400" height="61" rx="10" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.55"/>
+<text x="216.0" y="71.5" fill="var(--blue)" font-size="20" font-weight="660" text-anchor="middle" dominant-baseline="central">ticket_route.py</text>
+<text x="216.0" y="98.5" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">重置密码后仍无法登录</text>
+<path d="M216 120L216 139" stroke="var(--blue)" stroke-width="2"/>
+<path d="M220.69 132L216 139L211.31 132" stroke="var(--blue)" stroke-width="2"/>
+<rect x="16" y="145" width="400" height="144" rx="10" fill="var(--ice)" stroke="var(--blue)" stroke-width="1.4"/>
+<text x="31" y="168" fill="var(--blue)" font-size="20" font-weight="670" text-anchor="start" dominant-baseline="central">model_call.py</text>
+<text x="400" y="168" fill="var(--blue)" font-size="18" font-weight="620" text-anchor="end" dominant-baseline="central">默认共用 3 次请求</text>
+<circle cx="44" cy="202" r="14" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="44" y="202" fill="var(--blue)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="71" y="202" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">请求超时</text>
+<text x="399" y="202" fill="var(--note)" font-size="18" font-weight="550" text-anchor="end" dominant-baseline="central">检查时限再试</text>
+<circle cx="44" cy="237" r="14" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="44" y="237" fill="var(--blue)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="71" y="237" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">理由只有空格</text>
+<text x="399" y="237" fill="var(--note)" font-size="18" font-weight="550" text-anchor="end" dominant-baseline="central">要求修正一次</text>
+<circle cx="44" cy="272" r="14" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="44" y="272" fill="var(--blue)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="71" y="272" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">高优先级，理由合规</text>
+<text x="399" y="272" fill="var(--note)" font-size="18" font-weight="550" text-anchor="end" dominant-baseline="central">交回业务层</text>
+<path d="M216 294L216 313" stroke="var(--blue)" stroke-width="2"/>
+<path d="M220.69 306L216 313L211.31 306" stroke="var(--blue)" stroke-width="2"/>
+<rect x="16" y="319" width="400" height="46" rx="10" fill="var(--lilac)" stroke="var(--violet)" stroke-width="1.55"/>
+<text x="216.0" y="342.0" fill="var(--violet)" font-size="19" font-weight="660" text-anchor="middle" dominant-baseline="central">宿主独立确认了故障吗？</text>
+<path d="M216 369L216 379" stroke="var(--blue)" stroke-width="2"/>
+<path d="M216 379L111 379L111 392" stroke="var(--blue)" stroke-width="2"/>
+<path d="M115.69 385L111 392L106.31 385" stroke="var(--blue)" stroke-width="2"/>
+<path d="M216 379L321 379L321 392" stroke="var(--blue)" stroke-width="2"/>
+<path d="M325.69 385L321 392L316.31 385" stroke="var(--blue)" stroke-width="2"/>
+<rect x="16" y="398" width="190" height="55" rx="10" fill="var(--peach)" stroke="var(--stop)" stroke-width="1.55"/>
+<text x="111.0" y="412.5" fill="var(--stop)" font-size="19" font-weight="660" text-anchor="middle" dominant-baseline="central">没有</text>
+<text x="111.0" y="439.5" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">needs_review</text>
+<rect x="226" y="398" width="190" height="55" rx="10" fill="var(--mint)" stroke="var(--ok)" stroke-width="1.55"/>
+<text x="321.0" y="412.5" fill="var(--ok)" font-size="19" font-weight="660" text-anchor="middle" dominant-baseline="central">已确认</text>
+<text x="321.0" y="439.5" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">保留高优先级建议</text>
+<text x="216" y="472" fill="var(--note)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">两种协议走同一条策略，全程不派单</text>
+</svg>

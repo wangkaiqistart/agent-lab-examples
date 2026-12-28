@@ -6,8 +6,12 @@ def decide(states, remaining):
     missing = [k for k in ("A", "B", "C") if states.get(k) != "verified"]
     if not missing:
         return "publishable"
-    can_retry = all(states.get(k) == "timeout" for k in missing)
-    return ("retry" if can_retry and remaining > 0 else "draft", missing)
+    can_retry = (
+        type(remaining) is int
+        and remaining > 0
+        and all(states.get(k) == "timeout" for k in missing)
+    )
+    return ("retry" if can_retry else "draft", missing)
 
 
 states = {"A": "verified", "B": "verified", "C": "timeout"}

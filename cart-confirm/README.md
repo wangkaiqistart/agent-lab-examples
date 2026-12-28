@@ -2,6 +2,10 @@
 
 用同一件商品演练重复请求、同键异参、旧确认失效和一次性交接。工具调用记录与购物车业务版本各自保留。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/cart-confirm/)
+
+相关笔记　[电商 Agent 的加购与结算确认](https://agent.wwkq.top/kb/topics/cart-confirm/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_cart.py`](test_cart.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_cart.py`](test_cart.py)。
 
 ```text
 ('updated', Snapshot(version=1, quantity=1, cents=12000))
@@ -47,7 +51,7 @@ handoff_ready invalid_confirmation 1
 
 先加一件，再把总量设成两件。重放返回一件的原始回执，当前总量仍为两件。用原键换动作或数量都应报告 key_conflict。
 
-[查看断言 · `Shopping.test_repeat_after_change`](test_cart.py#L17)。在当前目录单独运行这项测试。
+[查看断言 · `Shopping.test_repeat_after_change`](test_cart.py#L28)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_cart.Shopping.test_repeat_after_change
@@ -59,4 +63,4 @@ python -m unittest -v test_cart.Shopping.test_repeat_after_change
 
 ## 验证边界
 
-单个用户的一件商品，所有状态仅保存在进程内。演示到交接为止，未扣库存、发订单、连接支付或验证真实用户身份。
+这里固定一种商品，单价 12000 分。单文件练习另有帐篷筛选和库存上限。两份示例交接后都会关闭购物车，新写入被拒绝，原请求可以回读旧快照。未执行扣库存、下单和支付。

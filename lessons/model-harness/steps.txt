@@ -1,0 +1,20 @@
+## 1. 分步实现提示词
+
+从空目录开始，用 Python 3.12 和 Pydantic 2 实现离线工单分流。输入“客户重置密码后仍无法登录”。生成 requirements.txt，记录依赖。
+在 model_call.py 定义 ModelRequest（规则、任务、采样参数和长度）、ModelResult（正文、停止原因、用量、请求编号、错误码）、共用策略 call_with_policy。在 protocols.py 用两种离线适配器分别构造 Chat messages 和 Responses instructions/input，记录请求与剩余秒数。Chat 先检查 finish_reason，Responses 先检查 status，再遍历 output 和 content，拒绝混入工具请求的回复。
+用 ticket_route.py 读取工单，test_routes.py 用 unittest 对照两种适配器。所有回复来自本地样本，不调用外部服务。
+空工单、布尔采样值和无效预算在请求前拒绝。模拟错误回执只接受整数状态码 400 到 599。retry_after 缺省用本地退避，显式提供时只接受非负有限秒数，排除布尔值。元数据错误返回 malformed，不再重试。
+调用前检查采样参数和输入预算。窗口 1024，预留输出 128、协议 64、余量 32。教学版用字符数估算，留出计数函数参数。
+总共最多请求 3 次，总时限 2 秒。超时、429、503 使用退避和抖动，遵守服务给出的等待时间。认证失败、拒答、截断和空输出直接停止。
+队列限定为 account、payment、technical，优先级限定为 low、normal、high。理由去掉首尾空白后为 5 到 120 字，拒绝多余字段。
+字段错误只纠正一次，追加到规则的内容限字段名和错误类型，不能拼接候选原文。重试和纠错共用次数与时间预算，每次请求前后核对时限。高优先级要求宿主传入 incident_confirmed=True，否则转人工。不得实际派单。
+运行 python3 -m unittest -v。两种适配器分别断言超时后成功请求 2 次，认证失败 1 次，连续超时 3 次。首次超时、其次理由全是空白、最后缺业务证据时共请求 3 次，结果 needs_review。检查第三次实际请求的规则包含 reason 字段错误，原工单未变。
+
+## 2. 分步实现提示词
+
+在上一步的工程内新增 patch_plan.py，扩充 test_routes.py。复用 model_call.py 的 ModelRequest、ModelResult、call_with_policy 和 protocols.py 的两个离线适配器。也可从练习包的 example/ 取这两个基础模块。使用 Python 3.12 和 Pydantic 2。
+输入登录失败问题、仓库摘要和相关代码片段。只允许讨论 src/login.py 和 tests/test_login.py。
+用 Pydantic 2 校验修改计划。action 只能是 edit、ask_user、finish。edit 必须有清单内的 file_path，其他动作可省略路径。
+reason 去空白后长度为 1 到 500，risk 只能是 low、medium、high，拒绝额外字段。
+首次遗漏路径，第二次补为 tests/test_login.py。检查实际请求里的规则新增 file_path 字段错误，任务仍保留原问题、摘要和代码片段。测试绝对路径、上级目录、未知文件、空理由和非法动作。
+运行 python3 -m unittest -v。两种适配器都要验证缺路径纠正后成功用 2 次请求，拒答用 1 次，超时、限流再成功共 3 次。检查等待时长、错误历史和写入次数。计划处理函数只返回建议，禁止按计划修改文件或执行命令。

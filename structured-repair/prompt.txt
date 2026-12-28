@@ -1,0 +1,13 @@
+在独立空目录用 Python 3.12 完成以下离线实验。依赖使用 pydantic==2.14.4，写入 requirements.txt。
+
+输入任务、模型替身、检索函数、带时区的当前时间和可选缓存。模型每次给一份原始 JSON。要求 action、query、answer 三个键齐全，拒绝多余键。search_docs 只允许非空查询且答案为 null，finish 则相反。
+
+1. 先用 Pydantic 严格校验，再把字段路径和错误类别发回模型，更正最多两次。三次都失败就停止，不能调用检索。只有校验通过的搜索动作才追加一次观察，最多决策三轮。
+
+2. 第一次决策失败时才考虑降级。缓存须匹配同一任务、v1 版本、非空答案，且年龄在 0 到 5 分钟内，含两端。检索过即使没有结果也不得复用。输出 completed、failed、degraded 或 limit 以及答案。
+
+3. 测试缺键、显式空值、空白查询、修复成功、过期和未来缓存。故意连续返回三次坏 JSON，有无有效缓存分别得到 degraded 和 failed，两组都生成三次、搜索零次。
+
+交付 decision.py、test_decision.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python decision.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

@@ -155,3 +155,18 @@ def test_reproduce_examples():
     for filename in ("check_drafts.py", "check_invalid.py"):
         service.app.state.drafts = {}
         run_path(str(Path(__file__).with_name(filename)))
+
+
+def test_loopback_rejects_repeated_sequence():
+    from check_http import check_frames
+
+    # 即使最终文字相同，帧序号重复也说明传输协议已被破坏。
+    frames = [
+        ("delta", {"seq": 1, "text": "周"}),
+        ("delta", {"seq": 1, "text": "五"}),
+        ("done", {"sent": 2}),
+    ]
+    with pytest.raises(AssertionError):
+        check_frames(frames, "周五")
+    frames[1][1]["seq"] = 2
+    check_frames(frames, "周五")

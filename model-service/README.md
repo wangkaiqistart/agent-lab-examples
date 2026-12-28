@@ -2,6 +2,10 @@
 
 用一个临时 SQLite 账本追踪 Chat 和 Responses 两个入口。对比路由切换、模型纠错、入口限额与流式失败。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/model-service/)
+
+相关笔记　[LLM 统一模型调用服务](https://agent.wwkq.top/kb/lesson/model-service/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -36,7 +40,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_service.py`](test_service.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 13 项，关键用例见 [`test_service.py`](test_service.py)。
 
 ```text
 建议 {"risk":"high"}
@@ -63,4 +67,4 @@ python -m unittest -v test_service.ServiceTests.test_ledger
 
 ## 验证边界
 
-只实现文本协议子集。上游由固定事件替代，测试身份由依赖注入。限额和熔断器限单进程演示，未连接任何真实供应商。
+只实现文本协议子集。上游由固定事件替代，限额和冷却仅在进程内生效。进入普通上游后，即使返回 422 或 503 也能凭 X-Request-ID 查账。入口拒绝没有上游尝试，不分配该编号。

@@ -50,7 +50,7 @@ def ask(scope, question, cache, enabled, *, authorized):
 def schedule(batch_size, slots):
     """把批任务和实时查询放进虚拟队列。
     维护最早空闲的工位，返回整批完成时刻与在线请求完成列表。"""
-    if min(batch_size, slots) < 1 or any(type(n) is not int for n in (batch_size, slots)):
+    if any(type(n) is not int or n < 1 for n in (batch_size, slots)):
         raise ValueError("需要正整数")
     background = [min(batch_size, 40 - i) for i in range(0, 40, batch_size)]
     # 先提交后台批次，再提交四个不可合并的交互任务。每批固定开销 15，加每条 5。

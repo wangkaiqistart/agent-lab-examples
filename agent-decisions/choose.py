@@ -4,15 +4,15 @@
 def choose(ticket, values, retries, public_allowed):
     """先看票种和证据，再看是否还有重写预算和可用来源。
     冲突不靠反复搜索自动消失。"""
-    if not ticket:
+    if not isinstance(ticket, str) or not ticket.strip():
         return "ask"
     if len(set(values)) > 1:
         return "conflict"
     if values:
         return "cite"
-    if retries <= 0:
+    if type(retries) is not int or retries <= 0:
         return "insufficient"
-    return "public_manual" if public_allowed else "rewrite_internal"
+    return "public_manual" if public_allowed is True else "rewrite_internal"
 
 
 assert choose(None, [], 1, True) == "ask"

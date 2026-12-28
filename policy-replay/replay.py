@@ -25,17 +25,23 @@ def load(path):
     """核对运行和调用编号以及结束状态。
     记录不完整时不能把未完成当作空结果。"""
     start, end = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    if not isinstance(start, dict) or not isinstance(end, dict):
+        raise ValueError("起止记录都需要事件对象")
     for field in ("run_id", "tool_call_id"):
-        if not start[field] or start[field] != end[field]:
+        key = start.get(field)
+        if not isinstance(key, str) or not key.strip() or key != end.get(field):
             raise ValueError("事件不属于同一调用")
-    if (start["event"], start["tool"], end["event"], end["status"]) != (
+    if (start.get("event"), start.get("tool"), end.get("event"), end.get("status")) != (
         "start",
         "policy_search",
         "end",
         200,
     ):
         raise ValueError("调用未成功")
-    return end["candidates"]
+    keys = end.get("candidates")
+    if not isinstance(keys, list) or any(not isinstance(k, str) or k not in CATALOG for k in keys):
+        raise ValueError("候选列表缺失或无法识别")
+    return keys
 
 
 def select_evidence(keys, day, client, *, legacy=False):
@@ -44,8 +50,12 @@ def select_evidence(keys, day, client, *, legacy=False):
     if legacy:
         # 对照组故意只看相关性，保留原行为以便复现。
         return keys[0] if keys else None
-    if len(client) != 3 or not all(client):
+    if not isinstance(client, (list, tuple)) or len(client) != 3:
         raise ValueError("缺少客户条件")
+    if not all(isinstance(field, str) and field.strip() for field in client):
+        raise ValueError("缺少客户条件")
+    # JSON 中的数组会读成列表，统一成与政策快照相同的元组再比较。
+    client = tuple(client)
     for key in keys:
         rule = CATALOG[key]
         if rule.start <= day < rule.end and rule.scope == client:

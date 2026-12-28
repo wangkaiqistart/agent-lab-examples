@@ -2,6 +2,10 @@
 
 让上游打印一行后以状态七退出。比较管道默认结果与 pipefail，再在带空格的工作目录里检查失败日志。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/shell-status/)
+
+相关笔记　[Shell 路径、管道与退出码](https://agent.wwkq.top/kb/primer/shell-exit/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -28,11 +32,12 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_pipeline.py`](test_pipeline.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_pipeline.py`](test_pipeline.py)。
 
 ```text
 行数、状态、行数、状态 ['1', '0', '1', '7']
 失败样本退出码 1 成功提示 False
+修复后退出码 0 成功提示 True
 ```
 
 ## 关键测试
@@ -49,7 +54,7 @@ python -m unittest -v test_pipeline.Pipe.test_failed
 
 ## 换一个条件
 
-保留日志管道，先移除再恢复 pipefail。让测试失败一次，观察最终退出码和“检查通过”是否仍然同时出现。
+同一路径先失败再通过。核对两次退出码、成功提示和 test.log 的内容，再试试关闭 pipefail 会怎样。
 
 ## 验证边界
 

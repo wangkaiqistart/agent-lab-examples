@@ -19,6 +19,11 @@ class Rank(unittest.TestCase):
         self.assertAlmostEqual(ranking[0][1], 2 / 62)
         self.assertEqual(ranking, rrf_fuse(["A", "A", "B"], ["C", "B"]))
 
+    def test_tie_keeps_the_same_first_document(self):
+        a, b = ["B", "A"], ["A", "B"]
+        self.assertEqual(rrf_fuse(a, b), rrf_fuse(b, a))
+        self.assertEqual(rrf_fuse(a, b)[0][0], "A")
+
     def test_missing(self):
         self.assertEqual(metrics(["A", "C", "C"], {"B"}, 3), (0, 0))
         self.assertEqual(metrics(["B", "C", "B"], {"B", "A"}, 3), (1, 0.5))

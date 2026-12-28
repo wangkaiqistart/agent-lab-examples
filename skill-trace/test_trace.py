@@ -29,3 +29,23 @@ class TraceChecks(unittest.TestCase):
         records = sample()
         records[-1]["items"].pop()
         self.assertEqual(evaluate("review", records), "executed")
+
+    def test_coverage_not_multiplicity(self):
+        events = sample()
+        events[2]["observations"].append("owner")
+        self.assertEqual(evaluate("review", events), "reported")
+        events[2]["observations"].remove("queries")
+        self.assertEqual(evaluate("review", events), "loaded")
+
+    def test_missing_field_or_early_report(self):
+        events = sample()
+        self.assertEqual(evaluate("review", events[:2] + events[2:][::-1]), "executed")
+        for i, field, expected in [
+            (0, "name", "missing"),
+            (1, "action", "selected"),
+            (2, "observations", "loaded"),
+            (3, "items", "executed"),
+        ]:
+            records = sample()
+            del records[i][field]
+            self.assertEqual(evaluate("review", records), expected)

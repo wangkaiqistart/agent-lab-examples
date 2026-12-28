@@ -1,0 +1,7 @@
+## 1. 分步实现提示词
+
+从空目录用 Python 3.12、FastAPI、pytest 和 Node.js 24 写离线 Streaming Gateway。交付依赖清单、服务端 app.py、model_adapter.py、loop.py、events.py、run_store.py 和 TypeScript 客户端 browser.ts。
+创建 Run、订阅 SSE、主动取消分为三个入口。每个 Run 只有一个后台生成任务，订阅断开不取消任务，重新订阅不启动第二个任务。
+适配器把本地分块映射为文本、结束原因和用量。首次超时且三者均未出现时最多重试一次。先保存再发送，按 run_id 从 seq=0 编号，每次加 1。记录首个可见文本耗时、用量和唯一终态。
+客户端增量解码 UTF-8，按空行分帧。游标初值 −1，重复事件跳过，缺号时报错，保留最后成功处理的序号。由调用方携带 Last-Event-ID 重新订阅同一个 Run，不能直接跳过缺口。
+用 python3 -m pytest -q 测空片段、超时、取消与自然结束竞争。用 node test_client.ts 检查中文拆包、粘包、重复和缺号。提供 demo.ts 演示收到编号 1 后断开，再从 2 补发，核对一次创建、两次订阅和无重复正文。

@@ -1,0 +1,32 @@
+def reconcile(records, expected=(("主模型", "r1"), ("备用", "r1"))):
+    usage = {}
+    for provider, request, tokens in records:
+        if any(not isinstance(value, str) or not value.strip() for value in (provider, request)):
+            return "待核对"
+        key = (provider, request)
+        if tokens is not None:
+            if type(tokens) is not int or tokens < 0:
+                raise ValueError("无效用量")
+            if usage.get(key) not in (None, tokens):
+                raise ValueError("回执冲突")
+            usage[key] = tokens
+        else:
+            usage.setdefault(key, None)
+    if not usage or set(usage) != set(expected) or None in usage.values():
+        return "待核对"
+    return sum(usage.values())
+
+rows = [("主模型", "r1", 20), ("备用", "r1", 15)]
+assert reconcile(rows + rows) == 35
+assert reconcile(rows[:1]) == "待核对"
+assert reconcile([("主模型", None, 7)] * 2) == "待核对"
+assert reconcile([("主模型", " ", 7)]) == "待核对"
+assert reconcile([("主模型", "r1", None), *rows]) == 35
+assert reconcile(rows + [("备用", "r2", None)]) == "待核对"
+try:
+    reconcile(rows + [("主模型", "r1", 22)])
+except ValueError as error:
+    assert str(error) == "回执冲突"
+else:
+    raise AssertionError("冲突没有被发现")
+print("两次请求合计 35｜缺失用量待核对")

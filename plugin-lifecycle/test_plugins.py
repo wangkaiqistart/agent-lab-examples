@@ -35,3 +35,31 @@ class PluginTests(unittest.TestCase):
             manager.load("orders", lambda register, undo: None)
         self.assertEqual(manager.unload("orders"), [])
         self.assertEqual(manager.unload("orders"), [])
+
+    def test_load_and_rollback_errors_are_both_visible(self):
+        manager = PluginManager()
+        attempts = []
+
+        def close():
+            attempts.append("B")
+            if len(attempts) == 1:
+                raise OSError("清理 B 失败")
+
+        def fail(register, undo):
+            register("search", len)
+            undo(close)
+            raise RuntimeError("加载失败")
+
+        with self.assertRaises(ExceptionGroup) as caught:
+            manager.load("new", fail)
+        self.assertEqual(
+            [type(e) for e in caught.exception.exceptions], [RuntimeError, OSError]
+        )
+        self.assertEqual(manager.tools, {})
+        self.assertEqual(len(manager.actions["new"]), 1)
+        with self.assertRaisesRegex(ValueError, "清理未完成"):
+            manager.load("new", fail)
+        self.assertEqual(manager.unload("new"), [])
+        self.assertEqual(manager.unload("new"), [])
+        self.assertEqual(attempts, ["B", "B"])
+        self.assertEqual(manager.actions, {})

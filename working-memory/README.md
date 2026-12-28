@@ -2,6 +2,10 @@
 
 把模型建议、工具调用和断言结果写入 JSONL，重新打开后按版本和调用编号恢复事实，处理无回执的写入。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/working-memory/)
+
+相关笔记　[Working Memory 与任务上下文](https://agent.wwkq.top/kb/lesson/working-memory/) · [会话、用户和项目记忆](https://agent.wwkq.top/kb/primer/memory-scopes/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_memory.py`](test_memory.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_memory.py`](test_memory.py)。
 
 ```text
 {"source": "test-001", "version": "v1", "tool_ok": true, "expected": false, "actual": true, "assertion_passed": false}
@@ -52,7 +56,7 @@ python -m unittest -v test_memory.Memory.test_proposal_is_not_a_receipt
 
 ## 换一个条件
 
-追加一条写入意图后模拟进程停止。恢复时检查下一步是否先核对回执，旧测试是否仍被保存为历史。
+写入确认先传数字 1，再传布尔值 true。只有后者能切换到 v2。先读回清空的事实，再补入 v2 的 test-002 测试结果，检查哪条证据足以宣布通过。
 
 ## 验证边界
 

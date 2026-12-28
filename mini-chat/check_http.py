@@ -6,6 +6,15 @@ from http.client import HTTPConnection
 from time import perf_counter
 
 
+def check_frames(frames, expected):
+    """按本例两段输出的约定，分别校验顺序、序号、完成帧和正文。"""
+    assert [kind for kind, _ in frames] == ["delta", "delta", "done"]
+    assert [item["seq"] for kind, item in frames if kind == "delta"] == [1, 2]
+    assert frames[-1][1]["sent"] == 2
+    text = "".join(item["text"] for event, item in frames if event == "delta")
+    assert text == expected
+
+
 def main(port: int):
     client = HTTPConnection("127.0.0.1", port, timeout=5)
     payload = {"messages": [{"role": "user", "content": "周五发版吗"}]}
@@ -43,10 +52,8 @@ def main(port: int):
             assert data.startswith("data: ") and stream.readline() == b"\n"
             frames.append((kind, json.loads(data[6:])))
             print(f"{(perf_counter() - start) * 1000:7.1f} ms  {kind}")
-        assert [kind for kind, _ in frames] == ["delta", "delta", "done"]
-        assert frames[-1][1]["sent"] == 2
-        text = "".join(item["text"] for event, item in frames if event == "delta")
-        assert text == full["content"] == "回声：周五发版吗"
+        assert full["content"] == "回声：周五发版吗"
+        check_frames(frames, full["content"])
         print("本机 HTTP 检查通过，完整回答与分段拼接相同。")
     finally:
         client.close()

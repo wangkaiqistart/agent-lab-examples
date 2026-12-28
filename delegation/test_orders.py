@@ -25,6 +25,13 @@ class Checks(unittest.TestCase):
             self.assertEqual(measure(db, True)[0], {100: [], 101: ["a", "b"], 102: ["a", "b"]})
             self.assertEqual(list_orders(db, 20, batched=True), {200: ["其他用户的书"]})
 
+    def test_last_reserved_id(self):
+        with closing(fixture(100)) as db:
+            self.assertEqual(list(measure(db, True)[0]), list(range(100, 200)))
+        for count in (True, -1, 101):
+            with self.assertRaises(ValueError):
+                fixture(count)
+
     def test_timeline(self):
         self.assertEqual(overlap((2, 10), (3, 9)), 6)
         self.assertEqual(overlap((2, 10), (10, 16)), 0)

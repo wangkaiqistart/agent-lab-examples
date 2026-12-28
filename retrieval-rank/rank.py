@@ -37,14 +37,14 @@ def vector_rank(query, vectors):
 
 def rrf_fuse(*lists, constant=60):
     """每一路每个节点只计一次，每次贡献一除以常数加名次的和。
-    同分按首次出现排序。"""
+    同分按文档编号排序，不让两路返回的先后顺序改变截断结果。"""
     if constant < 0:
         raise ValueError("融合常数不能为负")
     scores = Counter()
     for ranking in lists:
         for position, key in enumerate(dict.fromkeys(ranking), 1):
             scores[key] += 1 / (constant + position)
-    return scores.most_common()
+    return sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))
 
 
 def metrics(ranking, expected, k):

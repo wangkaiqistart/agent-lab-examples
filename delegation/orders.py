@@ -7,6 +7,9 @@ from contextlib import closing
 def fixture(count):
     """总有另一位用户的订单，首单的明细刻意留空。
     只有非空断言无法核对这两项事实。"""
+    # 样本给用户 10 预留 100～199，编号 200 属于另一位用户。
+    if type(count) is not int or not 0 <= count <= 100:
+        raise ValueError("示例支持 0 到 100 张订单")
     db = sqlite3.connect(":memory:")
     db.executescript("""
         CREATE TABLE orders(id INTEGER PRIMARY KEY, owner INTEGER);

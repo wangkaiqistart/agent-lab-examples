@@ -2,6 +2,10 @@
 
 从五条候选中选出运维部的有效规则，改变预算，观察同一份证据从第二条变成第一条。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/citation-budget/)
+
+相关笔记　[RAG 检索与重排](https://agent.wwkq.top/kb/lesson/retrieval-rank/) · [Context Engineering · 上下文工程](https://agent.wwkq.top/kb/lesson/context-pack/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_citation_budget.py`](test_citation_budget.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_citation_budget.py`](test_citation_budget.py)。
 
 ```text
 ready 60 单位
@@ -57,7 +61,7 @@ python -m unittest -v test_citation_budget.CitationTests.test_number_not_enough
 
 ## 换一个条件
 
-把窗口从 100 缩到 80，再减到 79。记录原来的第二条引用从什么时候失效。
+把窗口从 100 调到 80，仅剩一条制度。此时 verify(rows, 10, [1]) 返回 supported，旧编号 [2] 返回 out_of_range。再降至 79，连制度也装不下。
 
 ## 验证边界
 

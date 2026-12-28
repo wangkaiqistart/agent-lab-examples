@@ -27,7 +27,7 @@ def locatable(row):
 
 
 def review(rows):
-    """只有带原始位置且标作实收的记录才作为候选。
+    """调用方已经按运单和单位分组。只有带原始位置且标作实收的记录才作为候选。
     即使只有一个候选也保留人工确认。"""
     if not isinstance(rows, list):
         return "invalid_evidence", None

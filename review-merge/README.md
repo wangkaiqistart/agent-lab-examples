@@ -2,6 +2,10 @@
 
 两人读到同一个断言却意见相反，另外两项分别缺证据和超时。程序如何保留可用发现，阻止提前交付？
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/review-merge/)
+
+相关笔记　[子任务委托与结果验收](https://agent.wwkq.top/kb/lesson/review-merge/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_review_merge.py`](test_review_merge.py) 核对 10 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 12 项，关键用例见 [`test_review_merge.py`](test_review_merge.py)。
 
 ```text
 整体 hold
@@ -54,7 +58,7 @@ python -m unittest -v test_review_merge.MergeTests.test_arrival_order_does_not_c
 
 ## 换一个条件
 
-让两位审查者交换返回次序。分别比较接收、冲突和缺失列表，再补一份没有证据的成功报告。
+把第一人的“未覆盖”改成“有测试”，第二人仍写“已覆盖”。两句话可能表达相同判断，程序按字面分组，仍会列出两条主张。再交换到达顺序，核对冲突是否保持。
 
 ## 验证边界
 

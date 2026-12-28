@@ -44,6 +44,16 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(result["uncontested"]["用户隔离"]["未覆盖"], ["owner", "second"])
         self.assertEqual(len(result["uncontested"]), 3)
 
+    def test_wording_is_literal(self):
+        self.rows[0] = replace(self.rows[0], claim="有测试")
+        claims = self.report()["conflicts"]["用户隔离"]
+        self.assertEqual(claims, {"有测试": ["owner"], "已覆盖": ["second"]})
+
+    def test_missing_text_cannot_approve(self):
+        for field in ("claim", "quote"):
+            self.rows[0] = replace(sample()[0][0], **{field: None})
+            self.assertEqual(self.report()["rejected"]["owner"], "missing_text")
+
     def test_no_end_event(self):
         del self.events["owner"]
         self.assertEqual(self.report()["blocked"]["owner"], "no_event")
@@ -80,10 +90,6 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(self.report()["rejected"]["second"], "no_evidence")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Example(unittest.TestCase):
     def test_report_matches_example(self):
         import json
@@ -96,3 +102,7 @@ class Example(unittest.TestCase):
             asdict(sample()[0][0]),
             json.loads(Path(__file__).with_name("report.json").read_text()),
         )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,6 +2,10 @@
 
 从页面的引用清单反查直接和间接影响。演练起草期间输入变化、循环引用和新规则与旧实现分歧。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/wiki-impact/)
+
+相关笔记　[LLM Wiki 与知识资产治理](https://agent.wwkq.top/kb/lesson/wiki-impact/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_impact.py`](test_impact.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 4 项，关键用例见 [`test_impact.py`](test_impact.py)。
 
 ```text
 待核对 [['会话', '类型对照', '问答'], ['导读', '技术页']]
@@ -45,7 +49,7 @@ python -m unittest discover -v
 
 让 a 改变内容，删除原本为空文件的 b，保留 c。差异应精确列出 a 和 b，不能把缺失文件当成空文件。
 
-[查看断言 · `Impact.test_drift`](test_impact.py#L24)。在当前目录单独运行这项测试。
+[查看断言 · `Impact.test_drift`](test_impact.py#L26)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_impact.Impact.test_drift
@@ -57,4 +61,4 @@ python -m unittest -v test_impact.Impact.test_drift
 
 ## 验证边界
 
-引用关系由样本显式登记，文件在本地读取。没有让模型改写页面，也未覆盖真实文档。
+引用关系由样本显式登记，本地文件提供规则正文。结果按离变更来源的最短距离分层，只列待复核页面。循环引用的内容要先一起核对，不能按层次直接重算并发布。

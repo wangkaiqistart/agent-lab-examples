@@ -1,0 +1,43 @@
+import json
+
+def start(checks):
+    required = {"build", "unit", "integration", "scan"}
+    if set(checks) != required or not all(v is True for v in checks.values()):
+        return None
+    return json.dumps({"ticket": "R7", "path": ["等待"], "left": 1})
+
+def resume(saved, ticket, decision, smoke):
+    state = json.loads(saved)
+    # 恢复校验是业务逻辑，不能依赖可被 python -O 关闭的断言。
+    if state.get("ticket") != ticket or not ticket or state.get("path") != ["等待"]:
+        raise ValueError("工单或暂停点不匹配")
+    if type(state.get("left")) is not int or state["left"] != 1:
+        raise ValueError("剩余预算不符")
+    path = state["path"]
+    if decision != "approve":
+        return path + ["拒绝"]
+    path.extend(["批准", "灰度"])
+    for ok in smoke:
+        if type(ok) is not bool:
+            raise ValueError("灰度结果必须是布尔值")
+        if ok:
+            return path + ["完成"]
+        if not state["left"]:
+            return path + ["回滚"]
+        state["left"] -= 1
+        path.append("重试")
+    return path + ["待验证"]
+
+assert start({"build": True}) is None
+saved = start(dict(build=True, unit=True, integration=True, scan=True))
+for ticket, values in [("other", [True]), ("R7", ["false"]), ("R7", [1])]:
+    try:
+        resume(saved, ticket, "approve", values)
+    except ValueError:
+        continue
+    raise AssertionError("不应放行")
+assert resume(saved, "R7", "reject", []) == ["等待", "拒绝"]
+assert resume(saved, "R7", "approve", [False, False])[-1] == "回滚"
+path = resume(saved, "R7", "approve", [False, True])
+assert path == ["等待", "批准", "灰度", "重试", "完成"]
+print(" → ".join(path))

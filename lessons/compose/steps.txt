@@ -1,0 +1,5 @@
+## 1. 分步实现提示词
+
+为 FastAPI、PostgreSQL、Redis 编写可运行的 Compose 项目。服务以 db、redis 互访，用命名卷持久化数据，配置健康检查与 service_healthy，敏感值从环境读取。
+实现 Agent 创建、详情、列表和删除。创建或删除后使列表缓存失效，依赖不可用时 /health 返回 503。用 docker compose config --quiet 验证配置，再观察服务启动顺序。
+给出一次创建、两次读取、删除、缓存失效和恢复的检查。开发与部署配置分开，数据库管理工具仅限本机练习。

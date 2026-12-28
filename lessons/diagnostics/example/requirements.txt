@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+structlog
+pydantic-settings
+sqlalchemy[asyncio]>=2
+aiosqlite
+redis>=5
+httpx

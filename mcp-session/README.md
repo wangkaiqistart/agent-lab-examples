@@ -2,6 +2,10 @@
 
 用本机两个进程交换逐行 JSON 消息。跟踪模型调用 ID、协议请求 ID 与业务状态，判断失败发生在谁手里。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/mcp-session/)
+
+相关笔记　[MCP 协议](https://agent.wwkq.top/kb/lesson/mcp-session/) · [读懂 MCP 配置与调用过程](https://agent.wwkq.top/kb/primer/mcp-config/) · [MCP、A2A 与 AG-UI 的分工](https://agent.wwkq.top/kb/primer/protocols/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -17,9 +21,13 @@ python -m unittest discover -v
 
 [`host.py · discover_tools`](host.py)　宿主先完成握手，核对服务声明，再用限定名指向允许的动作。同名映射冲突会被拒绝。
 
+### 识别协议故障
+
+[`host.py · request`](host.py)　JSON-RPC 错误、版本或编号不匹配会抛出 ValueError，断线会抛出 ConnectionError。上层调用者负责处理，不把这些异常写成查无订单。
+
 ### 在发送前检查参数
 
-[`host.py · invoke`](host.py)　本地拒绝不产生远程尝试，业务失败必须已经收到服务返回。消息 ID 由宿主写入。
+[`host.py · invoke`](host.py)　缺参和错误别名留在本地。收到服务端的业务错误后，才回填带原调用编号的 MCP_TOOL_ERROR。
 
 ### 只处理白名单方法
 
@@ -31,7 +39,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_exchange.py`](test_exchange.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_exchange.py`](test_exchange.py)。
 
 ```text
 c0 pending 服务调用 1
@@ -45,7 +53,7 @@ c2 MCP_TOOL_ERROR 服务调用 1
 
 比较每次调用前后的计数。有效查询返回 pending，缺参在本地拒绝且计数不变，未知订单返回 MCP_TOOL_ERROR 并多出一次请求。
 
-[查看断言 · `Exchange.test_paths`](test_exchange.py#L24)。在当前目录单独运行这项测试。
+[查看断言 · `Exchange.test_paths`](test_exchange.py#L28)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_exchange.Exchange.test_paths
@@ -57,4 +65,6 @@ python -m unittest -v test_exchange.Exchange.test_paths
 
 ## 验证边界
 
-只实现本地 stdio 的初始化、工具发现和调用子集。固定订单、单次在途请求，不宣称兼容完整 SDK 或验证远程服务。
+本机子进程固定使用 2025-11-25 和 orders_get_order，ord_1001 的状态是 pending。配套练习的 MCP 2.0.0 SDK 工程使用 orders__get_order，样本状态是 shipped，协议版本以客户端协商输出为准。这里每次只等待一个响应，未验证远程服务。
+
+本目录是标准库实现的 stdio 子集。需要 SDK 握手与模型消息回填时，请看仓库内的 `lessons/mcp-session/example/`。该工程的服务名和订单状态单独定义。

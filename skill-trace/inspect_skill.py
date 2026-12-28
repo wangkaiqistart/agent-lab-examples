@@ -20,6 +20,11 @@ def catalog():
     return fields, body.strip()
 
 
+def covers(items):
+    # 这里只核对覆盖范围。某项查了两次，仍然不能代替另一项。
+    return isinstance(items, list) and all(isinstance(v, str) for v in items) and set(items) == CHECKS
+
+
 def evaluate(task, events):
     """要求有序的选择、成功加载、实际行动和完整报告。
     读取了相同文件名也必须核对目录与内容。"""
@@ -28,16 +33,16 @@ def evaluate(task, events):
     for event in events:
         if event.get("task") != task or event.get("ok") is not True:
             continue
-        action = event["action"]
-        if phase == "missing" and action == "select" and event["name"] == meta["name"]:
+        action = event.get("action")
+        if phase == "missing" and action == "select" and event.get("name") == meta["name"]:
             phase = "selected"
         elif phase == "selected" and action in ("read", "expand"):
             # 显式展开和工具读取均须提供相同的正文。只看文件名会把别的技能也算上。
             if event.get("path") == TARGET and event.get("body") == body:
                 phase = "loaded"
-        elif phase == "loaded" and action == "check" and set(event["observations"]) == CHECKS:
+        elif phase == "loaded" and action == "check" and covers(event.get("observations")):
             phase = "executed"
-        elif phase == "executed" and action == "report" and set(event["items"]) == CHECKS:
+        elif phase == "executed" and action == "report" and covers(event.get("items")):
             phase = "reported"
     return phase
 

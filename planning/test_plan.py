@@ -37,3 +37,41 @@ class PlanningTests(TestCase):
     def test_early(self):
         with self.assertRaises(ValueError):
             self.p.complete("交付", 1, True)
+
+    def test_failed_revisions_preserve_the_current_plan(self):
+        self.p.complete("复现", 1, True)
+
+        def snapshot():
+            return (
+                self.p.graph.copy(),
+                self.p.revision,
+                self.p.left,
+                self.p.done.copy(),
+                self.p.history.copy(),
+            )
+
+        original = snapshot()
+        for revision, graph in [
+            (1, dict(GRAPH, 修补=["回归"])),
+            (1, dict(GRAPH, 修补=["复现", "复现"])),
+            (2, GRAPH),
+            (True, GRAPH),
+        ]:
+            with self.assertRaises(ValueError):
+                self.p.revise(revision, graph)
+            self.assertEqual(snapshot(), original)
+        self.p.revise(1, dict(GRAPH, 复核=["交付"]))
+        self.assertEqual(self.p.history, [(1, "复现", True)])
+        self.assertFalse(self.p.done)
+        committed = snapshot()
+        with self.assertRaises(ValueError):
+            self.p.revise(2, GRAPH)
+        self.assertEqual(snapshot(), committed)
+
+    def test_bad_revision_and_budget_types(self):
+        for value in (True, -1, 1.2, float("inf")):
+            with self.assertRaises(ValueError):
+                PlanStore(GRAPH, value)
+        with self.assertRaises(ValueError):
+            self.p.complete("复现", True, True)
+        self.assertEqual(self.p.history, [])

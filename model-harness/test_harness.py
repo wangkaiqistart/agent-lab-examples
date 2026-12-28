@@ -15,6 +15,15 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(len(model.requests), 2)
         self.assertEqual(model.requests[0][0], {"input": "审查", "temperature": 0})
 
+    def test_second_attempt_invalid_action_ends_the_run(self):
+        model = FakeModel(TimeoutError(), sample("edit"), sample())
+        with self.assertRaises(ValueError):
+            OneTurnLoop(model).run("审查 divide", self.budget, 75)
+        self.assertEqual(len(model.requests), 2)
+        self.assertEqual(
+            [request["input"] for request, _ in model.requests], ["审查 divide"] * 2
+        )
+
     def test_bad_action_no_retry(self):
         model = FakeModel(sample("edit"), sample())
         with self.assertRaises(ValueError):
@@ -49,6 +58,38 @@ class HarnessTests(unittest.TestCase):
             normalize({"choices": [{"message": {"content": "好"}, "finish_reason": "stop"}]}),
             "好",
         )
+
+    def test_mixed_or_malformed_response_never_becomes_an_action(self):
+        for reply in (
+            dict(sample(), output=[{"type": "function_call"}]),
+            dict(sample(), output=[{"type": "message", "content": [{"type": "refusal"}]}]),
+            dict(sample(), tool_calls=[{"id": "unexpected"}]),
+            {"choices": [{"finish_reason": "stop", "message": None}]},
+            {"choices": [None]},
+            None,
+        ):
+            with self.subTest(reply=reply):
+                model = FakeModel(reply, sample())
+                with self.assertRaises(ValueError):
+                    OneTurnLoop(model).run("审查", self.budget, 60)
+                self.assertEqual(len(model.requests), 1)
+
+    def test_invalid_budget_or_sampling_never_sends(self):
+        send = Mock()
+        for bad in (True, "1", None, float("nan"), float("inf"), 0):
+            with self.assertRaises(ValueError):
+                call_with_retry(send, seconds=bad)
+        for bad in (True, 1.2, 0):
+            with self.assertRaises(ValueError):
+                call_with_retry(send, attempts=bad)
+        send.assert_not_called()
+        model = FakeModel(sample())
+        for opts in ({"temperature": True}, {"temperature": 3}, {"top_p": 0}, {"top_p": "0.5"}):
+            with self.assertRaises(ValueError):
+                OneTurnLoop(model).run("审查", self.budget, 60, **opts)
+        with self.assertRaises(ValueError):
+            OneTurnLoop(model).run("   ", self.budget, 60)
+        self.assertFalse(model.requests)
 
     def test_window(self):
         self.assertEqual(

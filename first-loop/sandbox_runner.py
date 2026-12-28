@@ -1,82 +1,56 @@
+"""受控子进程演示。目录和超时都不提供系统级沙箱隔离。"""
+
 import asyncio
-import subprocess
 import sys
-import tempfile
-import time
-from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# 映射表右侧是程序所有者审过的固定算式，模型输入只用于选项匹配。
+SAMPLES = {"print(12 * 12)": "print(12*12)", "print(1 / 0)": "print(1/0)"}
 
 
-async def run_python_in_sandbox(code: str, timeout_sec: int = 3) -> dict:
-    """在临时目录中执行一段 Python 代码，并返回最小结构化结果。"""
+async def run_python_in_sandbox(code, timeout_sec=3):
+    result = {
+        "ok": False,
+        "stdout": "",
+        "stderr": "",
+        "exit_code": None,
+        "error_type": "not_allowed",
+        "error_message": "只运行两个预选样本",
+    }
+    if not isinstance(code, str) or code not in SAMPLES:
+        return result
+    with TemporaryDirectory() as folder:
+        child = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-I",
+            "-S",
+            "-c",
+            SAMPLES[code],
+            cwd=folder,
+            env={},
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            out, err = await asyncio.wait_for(child.communicate(), timeout=timeout_sec)
+        except (TimeoutError, asyncio.CancelledError) as exc:
+            # 取消等待不会自动终止子进程，先回收它再返回。
+            if child.returncode is None:
+                try:
+                    child.kill()
+                except ProcessLookupError:
+                    pass
+            await child.wait()
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+            return {**result, "error_type": "timeout", "error_message": "等待计算超时"}
 
-    # 临时目录无法阻止脚本访问宿主。这里仅选择预先审过的两段常量，
-    # 不把任意模型文本交给解释器，真实隔离和资源治理超出本例。
-    programs = {"print(12 * 12)": "print(12 * 12)", "print(1 / 0)": "print(1 / 0)"}
-    if not isinstance(code, str) or code not in programs:
-        return {
-            "ok": False,
-            "stdout": "",
-            "stderr": "",
-            "error_type": "not_allowed",
-            "error_message": "仅允许两个固定样本",
-            "exit_code": None,
-        }
-    program = programs[code]
-
-    def _run() -> dict:
-        start = time.perf_counter()
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            script_path = Path(tmpdir) / "main.py"
-            script_path.write_text(program, encoding="utf-8")
-
-            try:
-                proc = subprocess.run(
-                    [sys.executable, str(script_path)],
-                    cwd=tmpdir,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_sec,
-                    env={"PYTHONIOENCODING": "utf-8"},
-                )
-                duration_ms = int((time.perf_counter() - start) * 1000)
-                stderr = proc.stderr.strip()
-                if proc.returncode == 0:
-                    error_type = None
-                    error_message = ""
-                elif "SyntaxError" in stderr:
-                    error_type = "syntax_error"
-                    error_message = "Python 代码存在语法错误。"
-                else:
-                    error_type = "runtime_error"
-                    error_message = "Python 代码运行时抛出了异常。"
-                return {
-                    "ok": proc.returncode == 0,
-                    "exit_code": proc.returncode,
-                    "stdout": proc.stdout,
-                    "stderr": proc.stderr,
-                    "error_type": error_type,
-                    "error_message": error_message,
-                    "duration_ms": duration_ms,
-                    "sandbox": {
-                        "cwd": tmpdir,
-                        "timeout_sec": timeout_sec,
-                    },
-                }
-            except subprocess.TimeoutExpired:
-                duration_ms = int((time.perf_counter() - start) * 1000)
-                return {
-                    "ok": False,
-                    "exit_code": None,
-                    "stdout": "",
-                    "stderr": f"Execution timed out after {timeout_sec}s",
-                    "error_type": "timeout",
-                    "error_message": f"Python 代码执行超时，超过 {timeout_sec} 秒仍未结束。",
-                    "duration_ms": duration_ms,
-                    "sandbox": {
-                        "cwd": tmpdir,
-                        "timeout_sec": timeout_sec,
-                    },
-                }
-
-    return await asyncio.to_thread(_run)
+    passed = child.returncode == 0
+    return {
+        "ok": passed,
+        "stdout": out.decode(),
+        "stderr": err.decode(),
+        "exit_code": child.returncode,
+        "error_type": None if passed else "runtime_error",
+        "error_message": None if passed else "计算未完成",
+    }

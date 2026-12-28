@@ -66,6 +66,30 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.c.post(CHAT, json=BODY, headers=HEAD).status_code, 422)
         self.assertEqual(self.send.call_count, 2)
 
+    def test_error_request_id_matches_only_its_own_attempts(self):
+        self.send.side_effect = ["{}", "{}", *[TimeoutError()] * 4]
+        first = self.c.post(CHAT, json=BODY, headers=HEAD)
+        second = self.c.post(CHAT, json=BODY, headers=HEAD)
+        self.assertEqual([first.status_code, second.status_code], [422, 503])
+        for response, expected in ((first, ["invalid"] * 2), (second, ["timeout"] * 4)):
+            rid = response.headers["X-Request-ID"]
+            self.assertEqual([row[2] for row in history(self.db) if row[0] == rid], expected)
+        self.assertNotEqual(first.headers["X-Request-ID"], second.headers["X-Request-ID"])
+        self.assertNotIn("隐私正文", str(history(self.db)))
+
+    def test_responses_cannot_use_chat_only_spare(self):
+        self.send.side_effect = [TimeoutError(), TimeoutError(), OK]
+        first = self.c.post(RESP, json={"input": "审查"}, headers=HEAD)
+        second = self.c.post(RESP, json={"input": "审查"}, headers=HEAD)
+        self.assertEqual(first.status_code, 503)
+        self.assertEqual(second.json()["detail"], "no_route")
+        self.assertNotIn("X-Request-ID", second.headers)
+        self.assertEqual(self.send.call_count, 2)
+        self.assertEqual(
+            history(self.db),
+            [(first.headers["X-Request-ID"], "primary", "timeout", "v1")] * 2,
+        )
+
     def test_stream(self):
         self.send.return_value = ["开头", TimeoutError()]
         r = self.c.post(CHAT, json=dict(BODY, stream=True), headers=HEAD)

@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from math import isfinite
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,11 @@ def decision(total, failed, p95_ms, incompatible):
     样本量、成功率与尾延迟全部合格才考虑扩大试点。"""
     if incompatible is True:
         return "rollback"
-    if incompatible is not False or not 0 <= failed <= total or p95_ms < 0:
+    if incompatible is not False or type(total) is not int or type(failed) is not int:
+        return "hold"
+    if type(p95_ms) not in (int, float) or not isfinite(p95_ms):
+        return "hold"
+    if not 0 <= failed <= total or p95_ms < 0:
         return "hold"
     # 本地演练阈值，真实阈值应来自服务目标。
     if total >= 100 and failed * 100 <= total * 5 and p95_ms <= 2000:

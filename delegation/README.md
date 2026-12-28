@@ -2,6 +2,10 @@
 
 在内存 SQLite 里分别核对订单归属、明细完整性与查询次数，再用开始和结束事件计算两个任务真正重叠的时长。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/delegation/)
+
+相关笔记　[Multi-Agent 与 Subagent](https://agent.wwkq.top/kb/lesson/delegation/) · [多智能体与评测复习清单](https://agent.wwkq.top/kb/lesson/evaluation-review/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -15,7 +19,7 @@ python -m unittest discover -v
 
 ### 准备有辨别力的样本
 
-[`orders.py · fixture`](orders.py)　总有另一位用户的订单，首单的明细刻意留空。只有非空断言无法核对这两项事实。
+[`orders.py · fixture`](orders.py)　用户 10 的样本接受 0 到 100 张订单，编号 100～199，首单没有明细。编号 200 留给用户 20。扩大样本前要先重分编号。
 
 ### 保留零明细的订单
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_orders.py`](test_orders.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 4 项，关键用例见 [`test_orders.py`](test_orders.py)。
 
 ```text
 3 单，查询 4 → 1 内容相等 True 混入其他订单 False
@@ -53,7 +57,7 @@ python -m unittest -v test_orders.Checks.test_empty_order_and_owner
 
 ## 换一个条件
 
-把用户的订单从三单增加到六单。对比逐单查询与一次联表的语句数，再为一份没有明细的订单补充断言。
+把订单数依次设为 0、100、101。前两次联表均只查询一次，100 张时最后一张编号为 199。第 101 张会与另一用户撞号，建表前就拒绝。
 
 ## 验证边界
 

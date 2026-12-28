@@ -2,6 +2,10 @@
 
 在 SQLite 中保存带出处的知识条目。跨连接读取时，核对所属项目、有效区间、替代关系和冲突。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/memory-scope/)
+
+相关笔记　[长期记忆与跨会话复用](https://agent.wwkq.top/kb/lesson/memory-scope/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_recall.py`](test_recall.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_recall.py`](test_recall.py)。
 
 ```text
 29 ('found', [('30 分钟', 'policy-old.md')])
@@ -49,7 +53,7 @@ python -m unittest -v test_recall.Recall.test_scope_and_time
 
 ## 换一个条件
 
-把新约定的生效日提前一天，再让两条相反结论同时有效。观察结果会自动选新记录，还是停下来标记冲突。
+运行 python -m unittest -v test_recall.Recall.test_atomic_replace。让新规则误用已存在的 old 编号，后半步插入失败。第 50 天仍能查到原有的 60 分钟。再看 test_conflict，同日有效的两种结论分别保留出处。
 
 ## 验证边界
 

@@ -2,6 +2,10 @@
 
 给样本工作区再加一条待办，保留原报告。用词法单元和证据集合判断遗漏、虚报与重复。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/code-eval/)
+
+相关笔记　[Codebase Agent 如何交付一次仓库任务](https://agent.wwkq.top/kb/lesson/code-eval/) · [Coding Agent 的代码理解、修改与验证](https://agent.wwkq.top/kb/primer/coding-agent/) · [AI 与工程师的分工](https://agent.wwkq.top/kb/lesson/ai-responsibilities/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -27,11 +31,11 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_audit.py`](test_audit.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_audit.py`](test_audit.py)。
 
 ```text
-{'accepted': True, 'missing': [], 'extra': [], 'duplicates': 0}
-{'accepted': False, 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}
+{'accepted': True, 'unscanned': [], 'missing': [], 'extra': [], 'duplicates': 0}
+{'accepted': False, 'unscanned': [], 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}
 ```
 
 ## 关键测试
@@ -52,4 +56,4 @@ python -m unittest -v test_audit.AuditTests.test_same_count_wrong_quote
 
 ## 验证边界
 
-仅扫描示例提供的 Python 文件内容，使用内存样本。可以验证位置与原文，无法自动判断建议是否真正消除风险。
+只检查内存快照里的 .py 文件。无法分词的文件列入 unscanned，整份报告不能通过。分词成功也不能证明通过语法检查或运行测试。

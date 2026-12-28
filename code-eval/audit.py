@@ -17,6 +17,8 @@ def scan(files):
         if not path.endswith(".py"):
             continue
         for token in tokenize.generate_tokens(StringIO(text).readline):
+            if token.type == tokenize.ERRORTOKEN:
+                raise tokenize.TokenError("无效词法单元", token.start)
             # 过滤普通字符串、文档字符串和几乎同名的 TODOING。
             if token.type == tokenize.COMMENT and token.string.lstrip("# ").startswith("TODO:"):
                 yield Finding(path, token.start[0], token.string)
@@ -24,11 +26,21 @@ def scan(files):
 
 def accept(files, report):
     """把现场与报告分别转成集合核对缺失和额外项，另查重复，不能用成功写文件代替验收。"""
-    truth = set(scan(files))
+    truth = set()
+    unscanned = []
+    for path, text in sorted(files.items()):
+        try:
+            # 先收齐一个文件再纳入真值，失败前读到的几条注释不能代表完整覆盖。
+            findings = list(scan({path: text}))
+        except (tokenize.TokenError, IndentationError):
+            unscanned.append(path)
+        else:
+            truth.update(findings)
     rows = list(report)
     actual = set(rows)
     return {
-        "accepted": truth == actual and len(rows) == len(actual),
+        "accepted": not unscanned and truth == actual and len(rows) == len(actual),
+        "unscanned": unscanned,
         "missing": sorted(truth - actual),
         "extra": sorted(actual - truth),
         "duplicates": len(rows) - len(actual),

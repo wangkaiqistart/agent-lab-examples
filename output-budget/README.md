@@ -2,6 +2,10 @@
 
 把请求限制、步骤用量和整轮消耗放进不同字段。对账时处理缺失值、明细冲突和下一轮的预算。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/output-budget/)
+
+相关笔记　[单步输出上限与累计用量](https://agent.wwkq.top/kb/topics/output-budget/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 把观察变成下一步决策
 
-[`budget.py · allow`](budget.py)　总量未知时暂停。只有下一步也能实施明确的总额上限，才可在余额内继续。
+[`budget.py · allow`](budget.py)　逐条扣减回执，兼容一次性迭代器。空列表表示尚未使用，单份回执如果缺少总用量就要暂停。下一步还要有明确且可执行的申请上限。
 
 ### 区分总量已知和每步已知
 
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_budget.py`](test_budget.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_budget.py`](test_budget.py)。
 
 ```text
 {'total': 1500, 'above_request_value': True, 'step_exceeded': False}

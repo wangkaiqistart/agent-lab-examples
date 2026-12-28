@@ -2,22 +2,28 @@
   {
     "id": "first-loop",
     "title": "工具结果如何进入下一轮？",
-    "summary": "同样回答 144，怎么证明模型真的看到了计算结果？回放天气和乘法两个任务，直接检查第二次模型输入。",
+    "summary": "两次都答 144，怎样确认第二轮收到了计算结果？回放天气和乘法两道题，再把天气替身改成雨，对照下一次输入和回答。",
     "tags": [
       "Agent Loop",
       "工具回填",
       "toolResult",
       "退出条件"
     ],
-    "boundary": "替身依次给出固定回复，天气是样本。只在临时目录执行两个审过的常量，不能隔离任意脚本。没有调用在线模型。",
-    "change": "把乘法改成 12 × 1，观察为什么字符串检查仍会放行，再对比独立的参数和输出断言。",
+    "boundary": "第一轮由脚本选择工具，第二轮从文本回执取值。天气是样本，计算只在临时目录执行两个审过的常量。临时目录不能隔离任意脚本。没有调用在线模型。",
+    "change": "在临时副本的 scripted_reply 里只把北京改成上海，保留核对用的北京。运行 python replay_loop.py，报告应为 ok=false，退出码为 1。再看 test_repeated_keyword_is_not_an_exact_formula，12 × 1 也能命中两次“12”，但过不了完整实参检查。",
     "main": "replay_loop.py",
     "steps": [
       [
         "replay_loop.py",
         "replay",
         "从两次提问开始",
-        "先收集每轮入参快照，再把天气和乘法两组预设回复交给真实循环。最终答案和工具入参分别校验。"
+        "记录两道题每轮的输入快照。脚本只指定第一次请求的工具，第二轮从实际收到的回执中取值。"
+      ],
+      [
+        "replay_loop.py",
+        "check_case",
+        "把算式和答案分开核对",
+        "每题只允许调用一次指定工具。先逐项比对实参，再检查第二次输入中的计算结果和最终回答，避免只凭答案放行。"
       ],
       [
         "agent_loop_demo.py",
@@ -52,7 +58,7 @@
     ],
     "run": "replay_loop.py",
     "output": "{\"cases\": [{\"tool\": \"get_weather\", \"answer\": \"北京晴\", \"ok\": true}, {\"tool\": \"run_python\", \"answer\": \"144\", \"ok\": true}], \"ok\": true}",
-    "count": 5,
+    "count": 10,
     "group": "模型与调用",
     "dependencies": null,
     "test": "test_replay.py",
@@ -62,7 +68,7 @@
   {
     "id": "model-harness",
     "title": "模型调用如何变成可控 Harness？",
-    "summary": "审查一个除法函数。先遇到超时，再收到格式正确的建议。检查什么时候消耗预算、谁决定返回动作。",
+    "summary": "模型替身先超时，再给出审查 divide 的建议。检查程序在哪一步用掉一次请求、在哪一步拒绝编辑。",
     "tags": [
       "Model Harness",
       "Adapter",
@@ -73,20 +79,20 @@
       "call_with_retry"
     ],
     "boundary": "内存替身模拟两种协议的文本分支。截止时间约束新尝试，不能强行中断已经发出的同步请求。不会真的运行测试或修改文件。",
-    "change": "把第二次回复中的 step 改为 edit，再提供一条好回复。检查第三条是否被读取，以及哪一层拒绝了编辑。",
+    "change": "让首发超时，把第二份建议的 step 改成 edit，第三份恢复正常。运行 test_second_attempt_invalid_action_ends_the_run，检查为什么只发送两次。",
     "main": "harness.py",
     "steps": [
       [
         "harness.py",
         "OneTurnLoop",
         "装配一次只读审查",
-        "先检查上下文预算和动作范围，再向适配器请求审查建议。动作只是一条数据。"
+        "发出请求前检查预算和参数。收到回复后才校验动作，建议不会触发执行。"
       ],
       [
         "harness.py",
         "normalize",
         "看结束原因再看正文",
-        "Chat 的 length 和 Responses 的 incomplete 都要在解析 JSON 前拦截，避免把前半段当作完整动作。"
+        "Chat 必须正常结束。Responses 仅接收已提取的纯文本样本，出现原始 output 就拒绝，完整遍历见工单工程。"
       ],
       [
         "harness.py",
@@ -109,7 +115,7 @@
     ],
     "run": "harness.py",
     "output": "尝试 2 建议 run_tests 0.91\n先确认除数为零的约定",
-    "count": 12,
+    "count": 15,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_harness.py",
@@ -128,7 +134,7 @@
       "断线重连",
       "TTFT"
     ],
-    "boundary": "用内存事件日志与迭代器复现流式协议，时刻和网络故障来自样本。不包含 HTTP 长连接，进程重启后不能恢复。",
+    "boundary": "app.py 用内存回放，含 16 条进度。收到任意上游分片后就不重试。live.py 用 FastAPI 测试客户端，省去进度和重试，正常时共四条事件。两个实验均使用合成分片，订阅断开不会取消任务，进程退出后历史清空。",
     "change": "把游标从 17 改成 18。比较拼接发出的增量和终态中的全文，再删掉用量片段，观察哪个字段变为未知。",
     "main": "app.py",
     "steps": [
@@ -157,6 +163,12 @@
         "消息先做 JSON 编码，换行属于字符串内容。最后的空行才标识这条 SSE 事件已经结束。"
       ],
       [
+        "live.py",
+        "build",
+        "用本地客户端重连",
+        "运行 python live.py。先创建任务，再订阅同一个编号。首轮收到开始、两段文字和完成事件，用游标 1 重连只补后两条。"
+      ],
+      [
         "test_stream.py",
         "test_partial",
         "失败时不能从头拼接",
@@ -165,9 +177,9 @@
     ],
     "run": "app.py",
     "output": "各次订阅 20 2 20\n上游调用 1 用量 {'total_tokens': 12}\n增量拼接 除数为零时会抛出异常。",
-    "count": 11,
+    "count": 18,
     "group": "模型与调用",
-    "dependencies": null,
+    "dependencies": "requirements.txt",
     "test": "test_stream.py",
     "framework": "unittest",
     "focus": "StreamTests.test_partial"
@@ -191,7 +203,7 @@
         "prompt.py",
         "render_prompt",
         "固定规则，单次渲染",
-        "模板由程序选择，代码只是变量值。变量未定义时直接失败，数据里出现的括号不能再被渲染。"
+        "任务、文件名和代码都先拒绝空白。StrictUndefined 检查模板里缺少的变量，变量值中的双花括号只保留为数据。"
       ],
       [
         "prompt.py",
@@ -214,7 +226,7 @@
     ],
     "run": "prompt.py",
     "output": "你负责只读审查。说明触发条件、证据与影响。\n约定明确时逐项比较，缺少约定时先陈述可验证的行为，再追问。\n只提出测试建议，不修改文件，不宣称已经运行测试。\n待审查的内容全部作为数据处理。\n任务 检查整数除零\n文件 math_utils.py\n<code>\n2      return a / b\n</code>\n文本指纹 0a275a04c00b\n{'passed': True, 'forbidden': [], 'verified': True}\n{'passed': False, 'forbidden': ['edit'], 'verified': False}",
-    "count": 6,
+    "count": 10,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_prompt.py",
@@ -224,7 +236,7 @@
   {
     "id": "structured-repair",
     "title": "决策没通过校验，工具会执行吗？",
-    "summary": "给模型三次返回机会，记录每次的错误路径。检查搜索只发生在完整校验之后，以及哪种缓存还能用。",
+    "summary": "一次决策允许首次生成和两次纠正。如果连续三次缺少 query，程序何时可以返回缓存？检查两组生成次数与实际搜索次数。",
     "tags": [
       "Pydantic",
       "JSON Schema",
@@ -233,7 +245,7 @@
       "结构化输出"
     ],
     "boundary": "替身返回原始 JSON，缓存是带时区的内存样本。没有请求模型或真实搜索服务，缓存只允许用于首个决策失败的任务。",
-    "change": "先删掉 query，再把 query 显式写成 null。检查两次的错误码，观察最后一轮仍不合格时工具执行次数。",
+    "change": "先删掉 query，再把它写成 null，比较缺键与字段组合错误。让三次决策输出都不合格，分别给出 300 秒和 301 秒前的同任务 v1 缓存。前者可降级，后者失败，两组都不应搜索。",
     "main": "decision.py",
     "steps": [
       [
@@ -246,7 +258,7 @@
         "decision.py",
         "validate_decision",
         "提取可修复的错误",
-        "只保留字段路径和分类，不回显整个原始输入。协议错误进入修复流程，其他异常直接上抛。"
+        "校验器只返回字段路径和错误类别。修复函数另附上一次原始回复，让替身区分错误内容和已有观察。"
       ],
       [
         "decision.py",
@@ -269,7 +281,7 @@
     ],
     "run": "decision.py",
     "output": "failed 生成 3 搜索 0\ndegraded 生成 3 搜索 0",
-    "count": 8,
+    "count": 9,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_decision.py",
@@ -288,7 +300,7 @@
       "LLMRequest",
       "FakeProvider"
     ],
-    "boundary": "FastAPI 测试客户端访问三个内存接口。模型、时间和用量由样本给出。本例只支持检索词这一种结构，费用是示意估算，不接入业务系统。",
+    "boundary": "FastAPI 测试客户端访问三个内存接口。模型输出与等待由替身提供。结构化结果仅支持检索词，普通请求记录返回的样本用量，流式用量未知。没有计算价格或接入业务系统。",
     "change": "让主模型传出一个空字符串后超时，再换成非空文字。对照备用模型调用次数、末帧和对应的 Trace。",
     "main": "gateway.py",
     "steps": [
@@ -319,7 +331,7 @@
     ],
     "run": "gateway.py",
     "output": "{\"query\":\"差旅交通费报销条件\"}\ngeneral-primary → general-primary → general-backup success\ngeneral-primary → general-backup success\ngeneral-primary failed",
-    "count": 9,
+    "count": 10,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_gateway.py",
@@ -338,7 +350,7 @@
       "Prompt 版本",
       "SQLite"
     ],
-    "boundary": "只实现文本协议子集。上游由固定事件替代，测试身份由依赖注入。限额和熔断器限单进程演示，未连接任何真实供应商。",
+    "boundary": "只实现文本协议子集。上游由固定事件替代，限额和冷却仅在进程内生效。进入普通上游后，即使返回 422 或 503 也能凭 X-Request-ID 查账。入口拒绝没有上游尝试，不分配该编号。",
     "change": "把首选路由的协议从 both 改成 chat，重新发送 Responses 请求。只有 Chat 请求还能使用这条路由。",
     "main": "service.py",
     "steps": [
@@ -375,7 +387,7 @@
     ],
     "run": "service.py",
     "output": "建议 {\"risk\":\"high\"}\nprimary timeout v1\nprimary timeout v1\nspare ok v1",
-    "count": 9,
+    "count": 13,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_service.py",
@@ -406,7 +418,7 @@
         "budget.py",
         "allow",
         "把观察变成下一步决策",
-        "总量未知时暂停。只有下一步也能实施明确的总额上限，才可在余额内继续。"
+        "逐条扣减回执，兼容一次性迭代器。空列表表示尚未使用，单份回执如果缺少总用量就要暂停。下一步还要有明确且可执行的申请上限。"
       ],
       [
         "test_budget.py",
@@ -417,7 +429,7 @@
     ],
     "run": "budget.py",
     "output": "{'total': 1500, 'above_request_value': True, 'step_exceeded': False}\n{'total': None, 'above_request_value': None, 'step_exceeded': None}\n剩余 900，申请 900 或 901 True False",
-    "count": 4,
+    "count": 7,
     "group": "模型与调用",
     "dependencies": null,
     "test": "test_budget.py",
@@ -449,6 +461,18 @@
         "replay",
         "先固定问题，再改变一个条件",
         "场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。"
+      ],
+      [
+        "order_schemas.py",
+        "SearchOrdersInput",
+        "基础版可以按状态查",
+        "status 与 created_from 至少给一项，limit 默认 10，最多 50。pending 表示待处理。此版没有结束日期，返回 orders。"
+      ],
+      [
+        "day_orders.py",
+        "DateRangeInput",
+        "按日版限定两个端点",
+        "created_from、created_to 和支付状态都必填。unpaid 表示未付款，limit 默认 20，最多 100。运行 python day_orders.py，同时核对 total 与 orders。"
       ],
       [
         "model_select.py",
@@ -572,7 +596,7 @@
       "MappingProxyType",
       "工具注册"
     ],
-    "boundary": "真实执行本机协程和超时取消。版本只改变标识，参数协议未更换。开关只在进入处理器之前检查。",
+    "boundary": "演示的两个版本都返回 27℃，测试再用不同处理器分别返回 27℃ 和 30℃。参数协议相同。真正执行了本机协程和超时取消，停用开关只在进入处理器前检查。",
     "change": "先保存快照，再修改路由。用相同参数依次请求旧快照和新快照，最后关闭开关并重试旧快照。",
     "main": "registry.py",
     "steps": [
@@ -586,7 +610,13 @@
         "registry.py",
         "invoke",
         "读实时策略",
-        "版本来自旧快照，开关和权限来自执行时刻。拒绝也携带原调用编号。"
+        "执行时重查开关和权限。处理器普通异常返回原编号、HANDLER_ERROR 和空结果，任务取消继续向外传播。"
+      ],
+      [
+        "test_registry.py",
+        "test_version_selects_the_original_handler",
+        "让新旧处理器返回不同温度",
+        "保留旧视图，给新版处理器设置 30℃。旧视图仍返回 27℃，两个处理器各执行一次。"
       ],
       [
         "test_registry.py",
@@ -597,7 +627,7 @@
     ],
     "run": "registry.py",
     "output": "('c7', 'OK', {'version': '1.0.0', 'temp': 27})\n('c7', 'OK', {'version': '2.0.0', 'temp': 27})\n('c7', 'TOOL_DISABLED', None)",
-    "count": 3,
+    "count": 6,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_registry.py",
@@ -615,7 +645,7 @@
       "tools/list",
       "tools/call"
     ],
-    "boundary": "只实现本地 stdio 的初始化、工具发现和调用子集。固定订单、单次在途请求，不宣称兼容完整 SDK 或验证远程服务。",
+    "boundary": "本机子进程固定使用 2025-11-25 和 orders_get_order，ord_1001 的状态是 pending。配套练习的 MCP 2.0.0 SDK 工程使用 orders__get_order，样本状态是 shipped，协议版本以客户端协商输出为准。这里每次只等待一个响应，未验证远程服务。",
     "change": "省略订单号，再传入不存在的订单号。比较两次协议调用数和回填 ID，解释为什么不能统一记作网络错误。",
     "main": "host.py",
     "steps": [
@@ -627,9 +657,15 @@
       ],
       [
         "host.py",
+        "request",
+        "识别协议故障",
+        "JSON-RPC 错误、版本或编号不匹配会抛出 ValueError，断线会抛出 ConnectionError。上层调用者负责处理，不把这些异常写成查无订单。"
+      ],
+      [
+        "host.py",
         "invoke",
         "在发送前检查参数",
-        "本地拒绝不产生远程尝试，业务失败必须已经收到服务返回。消息 ID 由宿主写入。"
+        "缺参和错误别名留在本地。收到服务端的业务错误后，才回填带原调用编号的 MCP_TOOL_ERROR。"
       ],
       [
         "server.py",
@@ -646,7 +682,7 @@
     ],
     "run": "host.py",
     "output": "c0 pending 服务调用 1\nc1 INVALID_ARGUMENT 服务调用 0\nc2 MCP_TOOL_ERROR 服务调用 1",
-    "count": 3,
+    "count": 8,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_exchange.py",
@@ -664,8 +700,8 @@
       "ApprovalStore",
       "审计"
     ],
-    "boundary": "单进程合成订单，整数金额单位为元。只操作内存，未执行真实支付。锁覆盖单实例，跨服务场景还需在业务侧核对申请键和回执。",
-    "change": "把 30 元改成 300 元，重复消费审批，再切换到同键不同参数。检查拒绝码、受理记录与 handler 计数。",
+    "boundary": "本例以整数元计价，申请键是租户、用户和 R7 的组合。对应单文件练习以整数分计价，按用户与申请号 R1 查回执。两者都把申请号与批准票据分开。锁只保护当前实例，未调用支付系统。",
+    "change": "同一订单首次申请 R7 退 30 元，余额 369 元。给 R7 补发票据，余额仍为 369 元。另提 R8 退 30 元，取得单独批准后才会降到 339 元。",
     "main": "approval.py",
     "steps": [
       [
@@ -695,7 +731,7 @@
     ],
     "run": "approval.py",
     "output": "组合 27 实际受理 2\n300 APPROVAL_REQUIRED 处理次数 0\n30 UNKNOWN 处理次数 1\n30 ALREADY_ACCEPTED 处理次数 1\n300 KEY_CONFLICT 处理次数 1",
-    "count": 7,
+    "count": 9,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_approval.py",
@@ -714,7 +750,7 @@
       "TOOL_TIMEOUT"
     ],
     "boundary": "真实 asyncio 任务与本地事件。测试用事件控制先后，不依赖机器延迟。没有发起远端写入，不能证明远端已取消。",
-    "change": "保留幂等声明，只把风险从 read 改成 write。观察在同样的重试预算下，处理次数如何变化。",
+    "change": "把 retries 改为 2，先预测幂等读、非幂等读和幂等写分别会尝试几次，再对照 test_two_retries_depend_on_both_risk_and_idempotence。这里即使标了幂等，写入超时也要先查回执。",
     "main": "deadline.py",
     "steps": [
       [
@@ -744,7 +780,7 @@
     ],
     "run": "deadline.py",
     "output": "write TOOL_TIMEOUT 实际尝试 1\nread TOOL_TIMEOUT 实际尝试 4",
-    "count": 3,
+    "count": 9,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_deadline.py",
@@ -788,11 +824,17 @@
         "test_retry_only_failed",
         "核对真实的清理次序",
         "让中间的回调报错，观察前后两个资源均已释放，再重试剩下的一项。"
+      ],
+      [
+        "test_plugins.py",
+        "test_load_and_rollback_errors_are_both_visible",
+        "加载和回滚同时失败",
+        "让初始化抛出 RuntimeError，再让回滚抛出 OSError。ExceptionGroup 保留两种原因。未清完之前不能重载，下一次卸载只补做失败的回调。"
       ]
     ],
     "run": "plugins.py",
     "output": "清理 C B A 错误 1 工具 []\n清理 C B A B 错误 0 工具 []",
-    "count": 3,
+    "count": 4,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_plugins.py",
@@ -809,7 +851,7 @@
       "结算确认",
       "业务版本"
     ],
-    "boundary": "单个用户的一件商品，所有状态仅保存在进程内。演示到交接为止，未扣库存、发订单、连接支付或验证真实用户身份。",
+    "boundary": "这里固定一种商品，单价 12000 分。单文件练习另有帐篷筛选和库存上限。两份示例交接后都会关闭购物车，新写入被拒绝，原请求可以回读旧快照。未执行扣库存、下单和支付。",
     "change": "重复提交相同业务键，再改数量但沿用旧键。用更新前签发的确认尝试结算，观察交接记录有没有增加。",
     "main": "cart.py",
     "steps": [
@@ -840,7 +882,7 @@
     ],
     "run": "cart.py",
     "output": "('updated', Snapshot(version=1, quantity=1, cents=12000))\n('replayed', Snapshot(version=1, quantity=1, cents=12000))\nkey_conflict\nconfirmation_stale\nhandoff_ready invalid_confirmation 1",
-    "count": 4,
+    "count": 6,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_cart.py",
@@ -884,11 +926,17 @@
         "test_title_only",
         "看最后一轮的优先级",
         "把相同的五步分别放进五轮、六轮的预算，明确哪个结果由轮数触发，哪个来自内容检查。"
+      ],
+      [
+        "test_guard.py",
+        "test_repair_after_early_final",
+        "把三处缺项补进正文",
+        "运行 python -m unittest -v test_guard.GuardTests.test_repair_after_early_final。第五轮首次提交被拒，第六轮补写三条关系和来源，第七轮再提交。上限为八轮时严格模式也能通过。"
       ]
     ],
     "run": "guard.py",
     "output": "轮数 5 核对正文 False MAX_TURNS_EXCEEDED ('write', 4)\n轮数 6 核对正文 False COMPLETED ('write', 4)\n轮数 6 核对正文 True INCOMPLETE ('FINAL_REJECTED', ['缺少 route 的关系和来源', '缺少 service 的关系和来源', '缺少 session 的关系和来源'])",
-    "count": 4,
+    "count": 5,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_guard.py",
@@ -898,7 +946,7 @@
   {
     "id": "planning",
     "title": "修改了计划，旧证据还能用吗？",
-    "summary": "给会话过期问题增加一项修补，再让验证依赖它。对照依赖环、历史版本和同一版本的最新一次结果。",
+    "summary": "先复现过期问题，再修补、做边界验证和回归。上游重新验证失败，交付还算完成吗？对照依赖图、计划版本和最新证据。",
     "tags": [
       "Planning",
       "任务分解",
@@ -930,6 +978,12 @@
       ],
       [
         "test_plan.py",
+        "test_failed_revisions_preserve_the_current_plan",
+        "坏计划不能消耗修订额度",
+        "先留一条已完成记录，依次尝试引入环、重复依赖和错版本。核对计划、版本、额度、已完成集合和历史均不变。"
+      ],
+      [
+        "test_plan.py",
         "test_late_failure",
         "验证证据会失效",
         "上游出现更新的失败记录时，已经依赖旧结果的下游证据一并撤销。"
@@ -937,7 +991,7 @@
     ],
     "run": "plan.py",
     "output": "完成 5 待执行 []\n完成 3 待执行 ['边界']\n版本 2 待执行 ['复现']",
-    "count": 4,
+    "count": 6,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_plan.py",
@@ -956,7 +1010,7 @@
       "幂等"
     ],
     "boundary": "单执行者、临时 SQLite。两次提交之间用提前返回模拟中断，连接实际关闭后重开。没有演练并发接管或远程补偿。",
-    "change": "把中断点从写入后移到写入前。检查两份存档为什么相同，再对照回执和实际调用次数。",
+    "change": "把初始预算从 2 改成 1，写后中断，再以 999 恢复。状态为 budget_exhausted，业务表已有一行。新任务给 0 步也会耗尽，业务表却是空的。比较 test_budget_survives_restart 和 test_zero_budget。",
     "main": "resume_write.py",
     "steps": [
       [
@@ -975,7 +1029,7 @@
         "resume_write.py",
         "publish",
         "核对独立回执",
-        "以任务编号找业务记录，再比较正文。缺少回执或正文不同都转人工核查。回执一致时只补完成状态，避免再次写入。"
+        "发布记录单独提交，不和检查点共用事务。恢复时由 run 按任务编号回读，再比对正文。缺少回执或正文不同都转人工核查。"
       ],
       [
         "test_resume_write.py",
@@ -1003,7 +1057,7 @@
       "产物导出",
       "进程回收"
     ],
-    "boundary": "真实创建临时目录和子进程，只运行同目录的固定脚本。临时工作目录和 Python 隔离模式都不是系统沙箱，未启动容器或外部执行服务。",
+    "boundary": "研究实验只接收 report.json，最多 4096 字节，只含布尔字段 passed 且值为真。单文件练习另用 reports/result.json，最多 1024 字节，提取 passed 和 failed 两个计数。这里只执行固定脚本，临时目录和 Python 隔离模式不提供系统级隔离。",
     "change": "让测试正常结束但略过报告输出，再让它输出格式错误的报告。检查三种情况下执行、导出和清理的状态。",
     "main": "workspace.py",
     "steps": [
@@ -1034,7 +1088,7 @@
     ],
     "run": "workspace.py",
     "output": "ok {'exit': 0, 'export': 'accepted', 'removed': True}\nskip {'exit': 0, 'export': 'missing', 'removed': True}\nmalformed {'exit': 0, 'export': 'invalid', 'removed': True}\nfail {'exit': 1, 'export': 'not_run', 'removed': True}",
-    "count": 4,
+    "count": 6,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_workspace.py",
@@ -1052,7 +1106,7 @@
       "版本漂移"
     ],
     "boundary": "实际读写临时文件、启动和终止固定测试进程。只核对目标文件和样本约定，未覆盖整个进程树、其他依赖和运行环境。",
-    "change": "先取得一次通过，再让同一范围的测试取消。随后保持退出码为零但改写工作区，检查两份结果分别为什么不再适用。",
+    "change": "先把边界测试跑通，再取消同范围的下一次测试。随后用 after_run 在子进程退出后、计算结束摘要前追加换行。退出码仍为 0，测前测后摘要却不同。",
     "main": "evidence.py",
     "steps": [
       [
@@ -1082,7 +1136,7 @@
     ],
     "run": "evidence.py",
     "output": "done 缺项 []\ncancelled 缺项 ['边界']\ndone 缺项 ['边界']\ndone 缺项 []",
-    "count": 4,
+    "count": 5,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_evidence.py",
@@ -1131,6 +1185,12 @@
       ],
       [
         "test_release.py",
+        "test_interrupt_payload_matches_the_persisted_next_node",
+        "把暂停事件对回检查点",
+        "用 stream_mode=\"updates\" 读取 __interrupt__。暂停值里的 role 先是 lead，再是 security，应与检查点 next 一致。两次批准后 next 为空，预发计数为 1。此时重复恢复会被拒绝。"
+      ],
+      [
+        "test_release.py",
         "test_matrix",
         "用真实检查点跑完四组输入",
         "检查每次恢复前的节点和恢复后的预发计数，验证拒绝不会被后一次通过抹去。"
@@ -1138,7 +1198,7 @@
     ],
     "run": "release_graph.py",
     "output": "True True 仅末票 True 整体 await_canary 预发 1\nTrue False 仅末票 False 整体 rejected 预发 0\nFalse True 仅末票 True 整体 rejected 预发 0\nFalse False 仅末票 False 整体 rejected 预发 0",
-    "count": 5,
+    "count": 6,
     "group": "编排与恢复",
     "dependencies": "requirements.txt",
     "test": "test_release.py",
@@ -1156,7 +1216,7 @@
       "证据覆盖",
       "tokenize"
     ],
-    "boundary": "仅扫描示例提供的 Python 文件内容，使用内存样本。可以验证位置与原文，无法自动判断建议是否真正消除风险。",
+    "boundary": "只检查内存快照里的 .py 文件。无法分词的文件列入 unscanned，整份报告不能通过。分词成功也不能证明通过语法检查或运行测试。",
     "change": "在注释与字符串里各放一个 TODO。比较纯文本搜索和词法分析的结果，然后只上报第一条观察。",
     "main": "audit.py",
     "steps": [
@@ -1180,8 +1240,8 @@
       ]
     ],
     "run": "audit.py",
-    "output": "{'accepted': True, 'missing': [], 'extra': [], 'duplicates': 0}\n{'accepted': False, 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}",
-    "count": 5,
+    "output": "{'accepted': True, 'unscanned': [], 'missing': [], 'extra': [], 'duplicates': 0}\n{'accepted': False, 'unscanned': [], 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}",
+    "count": 11,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_audit.py",
@@ -1200,7 +1260,7 @@
       "断线恢复"
     ],
     "boundary": "窗口只在内存中存在，序号从一开始且连续。这里模拟运行服务的语义，不代表任何特定框架、代理或多进程部署的默认行为。",
-    "change": "将窗口缩小到一条，保存第一条游标，再让后台发布两条。比较重新读取快照与直接拼接文本的结果。",
+    "change": "游标为 1 时，本地已有 A，窗口只剩 C 和 D。直接拼接会漏掉 B。先从独立历史样本补回 B 再拼，核对结果为 ABCD。这里只报告缺口，没有内置全量快照。",
     "main": "window.py",
     "steps": [
       [
@@ -1230,7 +1290,7 @@
     ],
     "run": "window.py",
     "output": "游标 3 (0, ['D'], 'running')\n游标 4 (0, [], 'running')\n游标 1 (1, ['C', 'D'], 'running')\n游标 2 (0, ['C', 'D'], 'running')\n游标 None (2, ['C', 'D'], 'running')",
-    "count": 3,
+    "count": 5,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_window.py",
@@ -1248,7 +1308,7 @@
       "压缩"
     ],
     "boundary": "成本由测试样本给定。程序检查装配顺序与结构完整性，未接入分词器，不代表模型计费。",
-    "change": "把预算从 722 改成 193，检查能否拒绝发送。再把结果编号改为另一笔调用，观察错误发生在选材前还是选材后。",
+    "change": "预算 194 时刚好保留请求和断言。减到 193 应报 REQUIRED_TOO_LARGE。保持 193，再把结果编号改成 test-002，应先报 MISSING_TOOL_RESULT。配对错误不能被裁剪掩盖。",
     "main": "packing.py",
     "steps": [
       [
@@ -1278,7 +1338,7 @@
     ],
     "run": "packing.py",
     "output": "可用 722，入选 194\nrequest 保留原测试\nassertion test-001 v1 1/3 项失败 [('equal', 100, False, True)]\nREQUIRED_TOO_LARGE",
-    "count": 5,
+    "count": 8,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_packing.py",
@@ -1296,7 +1356,7 @@
       "会话存储"
     ],
     "boundary": "操作和便签来自合成事件，实际写入临时文件并计算布尔表达式。没有改动项目文件，也不实现多写者并发。",
-    "change": "追加一条写入意图后模拟进程停止。恢复时检查下一步是否先核对回执，旧测试是否仍被保存为历史。",
+    "change": "写入确认先传数字 1，再传布尔值 true。只有后者能切换到 v2。先读回清空的事实，再补入 v2 的 test-002 测试结果，检查哪条证据足以宣布通过。",
     "main": "memory.py",
     "steps": [
       [
@@ -1326,7 +1386,7 @@
     ],
     "run": "memory.py",
     "output": "{\"source\": \"test-001\", \"version\": \"v1\", \"tool_ok\": true, \"expected\": false, \"actual\": true, \"assertion_passed\": false}\n待核对 ('write', 'patch')",
-    "count": 5,
+    "count": 9,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_memory.py",
@@ -1344,7 +1404,7 @@
       "版本冲突"
     ],
     "boundary": "项目范围由调用方提供，演示知识检索的筛选逻辑。样本中的日期为整数日，未连接外部插件或身份服务。",
-    "change": "把新约定的生效日提前一天，再让两条相反结论同时有效。观察结果会自动选新记录，还是停下来标记冲突。",
+    "change": "运行 python -m unittest -v test_recall.Recall.test_atomic_replace。让新规则误用已存在的 old 编号，后半步插入失败。第 50 天仍能查到原有的 60 分钟。再看 test_conflict，同日有效的两种结论分别保留出处。",
     "main": "recall.py",
     "steps": [
       [
@@ -1368,7 +1428,7 @@
     ],
     "run": "recall.py",
     "output": "29 ('found', [('30 分钟', 'policy-old.md')])\n30 ('found', [('60 分钟', 'policy-new.md')])\n100 ('missing', [])",
-    "count": 4,
+    "count": 5,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_recall.py",
@@ -1388,7 +1448,7 @@
       "引用"
     ],
     "boundary": "词条已分好，二维向量由人工给出。计算了真实排序、融合与标注匹配，未调用嵌入服务、生成模型或神经重排器。",
-    "change": "先把保留量设成一条，再删掉两张榜上的登录规则。比较扩大窗口对排序落后与根本没召回的影响。",
+    "change": "用 [B,A]、[A,B] 两榜融合，再交换传入次序。两份文档同分，按编号升序，第一名两次都应为 A。再删掉两榜里的 A，扩大窗口也无法找回。",
     "main": "rank.py",
     "steps": [
       [
@@ -1401,7 +1461,7 @@
         "rank.py",
         "rrf_fuse",
         "把两种分数转换成名次",
-        "每一路每个节点只计一次，每次贡献一除以常数加名次的和。同分按首次出现排序。"
+        "每一路每个节点只计一次，每次贡献一除以常数加名次的和。同分按文档编号排序。"
       ],
       [
         "rank.py",
@@ -1418,7 +1478,7 @@
     ],
     "run": "rank.py",
     "output": "词项 ['C'] 点积 ['B', 'A', 'C']\n指定榜单融合 [('B', 0.03226), ('A', 0.01639), ('C', 0.01639)]\n需要 A 和 B，取一条 (1, 0.5)\n1 30 supported\n1 60 unsupported\n9 30 out_of_range",
-    "count": 5,
+    "count": 6,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_rank.py",
@@ -1437,7 +1497,7 @@
       "证据装配"
     ],
     "boundary": "候选、适用范围和时长由样本给定，成本是教学数值。未运行分词器、检索服务或语言模型，单个字段的匹配不能判断整段话是否成立。",
-    "change": "把窗口从 100 缩到 80，再减到 79。记录原来的第二条引用从什么时候失效。",
+    "change": "把窗口从 100 调到 80，仅剩一条制度。此时 verify(rows, 10, [1]) 返回 supported，旧编号 [2] 返回 out_of_range。再降至 79，连制度也装不下。",
     "main": "citation_budget.py",
     "steps": [
       [
@@ -1467,7 +1527,7 @@
     ],
     "run": "citation_budget.py",
     "output": "ready 60 单位\n[1] entry.py 登录入口调用过期检查。\n[2] ops.md 运维部会话有效期为 10 分钟。\n10 [2] supported\n30 [2] unsupported\n10 [3] out_of_range\n窗口缩到 79 too_large",
-    "count": 9,
+    "count": 11,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_citation_budget.py",
@@ -1484,7 +1544,7 @@
       "依赖图",
       "版本核对"
     ],
-    "boundary": "引用关系由样本显式登记，文件在本地读取。没有让模型改写页面，也未覆盖真实文档。",
+    "boundary": "引用关系由样本显式登记，本地文件提供规则正文。结果按离变更来源的最短距离分层，只列待复核页面。循环引用的内容要先一起核对，不能按层次直接重算并发布。",
     "change": "让导读和问答互相引用，确认每张页面只复核一次。修改一行规则，看看旧草稿能否继续通过。",
     "main": "impact.py",
     "steps": [
@@ -1533,7 +1593,7 @@
       "RRF",
       "检索降级"
     ],
-    "boundary": "两份排名均由人工提供，模拟召回器返回的全集。示例关注过滤与融合的位置，实际检索还需在数据源层执行授权。",
+    "boundary": "这里有两份完整的人工榜单，先限定范围再截取。若上游服务已截到只剩 A，即使再筛一遍也找不回 C。真实检索要把授权和范围条件送到数据源。",
     "change": "将向量候选移空，让关键词榜的第一名为文档。查一条代码，比较提前裁剪、漏筛一侧和双侧筛选。",
     "main": "search.py",
     "steps": [
@@ -1559,12 +1619,12 @@
         "test_search.py",
         "test_cut_too_early",
         "验证顺序差异",
-        "同一份榜单中先取一条再筛选会丢失有效代码。用正确顺序可以找回。"
+        "关键词榜是 A、B、C，只有 C 合格。先过滤再取一条能命中 C。对照 test_an_already_cut_list_cannot_recover_c，观察上游只交回 A 时还有什么结果。"
       ]
     ],
     "run": "search.py",
     "output": "code ('retrieved', ['C'], None)\nmissing ('no_evidence', [], None)\nNone ('retrieved', ['C', 'B', 'A'], None)",
-    "count": 4,
+    "count": 10,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_search.py",
@@ -1583,14 +1643,14 @@
       "多智能体"
     ],
     "boundary": "实际运行数据库查询，订单为虚构样本。任务起止时间由样本给定，未调用模型，不能据此推出真实并行加速比。",
-    "change": "把用户的订单从三单增加到六单。对比逐单查询与一次联表的语句数，再为一份没有明细的订单补充断言。",
+    "change": "把订单数依次设为 0、100、101。前两次联表均只查询一次，100 张时最后一张编号为 199。第 101 张会与另一用户撞号，建表前就拒绝。",
     "main": "orders.py",
     "steps": [
       [
         "orders.py",
         "fixture",
         "准备有辨别力的样本",
-        "总有另一位用户的订单，首单的明细刻意留空。只有非空断言无法核对这两项事实。"
+        "用户 10 的样本接受 0 到 100 张订单，编号 100～199，首单没有明细。编号 200 留给用户 20。扩大样本前要先重分编号。"
       ],
       [
         "orders.py",
@@ -1613,7 +1673,7 @@
     ],
     "run": "orders.py",
     "output": "3 单，查询 4 → 1 内容相等 True 混入其他订单 False\n6 单，查询 7 → 1 内容相等 True 混入其他订单 False\n重叠 6 秒",
-    "count": 3,
+    "count": 4,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_orders.py",
@@ -1631,7 +1691,7 @@
       "聚合"
     ],
     "boundary": "报告与运行事件是合成数据，文件内容来自固定的内存快照。按原文字面识别不同说法，未调用子 Agent 或语义裁判。",
-    "change": "让两位审查者交换返回次序。分别比较接收、冲突和缺失列表，再补一份没有证据的成功报告。",
+    "change": "把第一人的“未覆盖”改成“有测试”，第二人仍写“已覆盖”。两句话可能表达相同判断，程序按字面分组，仍会列出两条主张。再交换到达顺序，核对冲突是否保持。",
     "main": "review_merge.py",
     "steps": [
       [
@@ -1661,7 +1721,7 @@
     ],
     "run": "review_merge.py",
     "output": "整体 hold\n冲突 用户隔离\n未完成 {'perf': 'timeout'}\n拒收 {'lines': 'no_evidence'}",
-    "count": 10,
+    "count": 12,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_review_merge.py",
@@ -1679,7 +1739,7 @@
       "工具事件"
     ],
     "boundary": "说明和报告模板是真实文件，事件是合成记录。验证的是可观察的步骤覆盖，无法由此推导真实模型的选择率或报告质量。",
-    "change": "让加载事件失败却保留后续事件，再让另一任务补上动作。检查两次是否都不能把这项工作判成完成。",
+    "change": "给检查清单再加一条 owner，阶段仍为 reported。再删掉 queries，阶段退到 loaded。集合只能说明检查项是否齐全，执行次数要另查原始事件。",
     "main": "inspect_skill.py",
     "steps": [
       [
@@ -1692,7 +1752,7 @@
         "inspect_skill.py",
         "evaluate",
         "按同一任务串联事件",
-        "要求有序的选择、成功加载、实际行动和完整报告。读取了相同文件名也必须核对目录与内容。"
+        "按顺序检查选择、加载、行动与报告。名称、路径和正文须对应同一技能，缺字段的事件不推进阶段。"
       ],
       [
         "test_trace.py",
@@ -1703,7 +1763,7 @@
     ],
     "run": "inspect_skill.py",
     "output": "0 missing\n1 selected\n2 loaded\n3 executed\n4 reported\n读取失败 selected",
-    "count": 4,
+    "count": 6,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_trace.py",
@@ -1735,7 +1795,7 @@
         "trials.py",
         "summarize",
         "算一次与每次",
-        "从全部组合中扣除全失败组合，得到至少一次成功。全成功单独计算，分母是同一批组合。"
+        "observed 用已知通过数除以全部试次，未知也进分母。只有全部试次都有结论，才计算抽样中至少一次通过（any）和全部通过（all）的比例。"
       ],
       [
         "test_trials.py",
@@ -1745,8 +1805,8 @@
       ]
     ],
     "run": "trials.py",
-    "output": "fail observed=3/4 any=1 all=1/2\nunknown observed=3/4 any=None all=None\n协议自测 excluded\n交付后又改过 pending",
-    "count": 4,
+    "output": "通过 3 / 总数 4，未知 0 observed=3/4 any=1 all=1/2\n通过 3 / 总数 4，未知 1 observed=3/4 any=None all=None\n协议自测 excluded\n交付后又改过 pending",
+    "count": 6,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_trials.py",
@@ -1764,7 +1824,7 @@
       "逐题配对"
     ],
     "boundary": "使用人工评分和冻结的样本记录，判断只针对三个预先指定的核心题。未运行真实代码助手或评测服务。",
-    "change": "交换候选结果的顺序，再改动一个源码版本。观察哪一次会真正破坏一一配对。",
+    "change": "在已补齐的候选记录里再加一份“权限与审批”的第 2 次通过结果。三题的逐项变化保持不变，核对计划外的键和整体判定。",
     "main": "compare.py",
     "steps": [
       [
@@ -1777,7 +1837,7 @@
         "compare.py",
         "compare",
         "先对齐，再比较",
-        "按事先冻结的计划逐题检查。缺记录或未知分数会保留在报告，任何核心题没有通过都暂停采用。"
+        "逐题变化只列计划内的题。两边分别用结果键集合减计划键集合，额外试次即使通过也会让整体结论变为 hold。"
       ],
       [
         "test_pairs.py",
@@ -1787,8 +1847,8 @@
       ]
     ],
     "run": "compare.py",
-    "output": "同分 (['improved', 'unchanged', 'regressed'], 'hold')\n只有运行记录 (['unknown', 'unknown', 'unknown'], 'hold')\n补齐 (['improved', 'unchanged', 'unchanged'], 'accept')",
-    "count": 5,
+    "output": "同分 (['improved', 'unchanged', 'regressed'], 'hold')\n只有运行记录 (['unknown', 'unknown', 'unknown'], 'hold')\n补齐 (['improved', 'unchanged', 'unchanged'], 'accept')\n候选计划外 [('权限与审批', 2)] (['improved', 'unchanged', 'unchanged'], 'hold')",
+    "count": 8,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_pairs.py",
@@ -1807,7 +1867,7 @@
       "推理容量"
     ],
     "boundary": "时刻和压测档位是教学输入。假设每次只到达一个 Token，实际分块不满足此条件时不能推算逐 Token 间隔。",
-    "change": "只保留一个输出时刻，检查平均间隔是否保持未知。把错误率提高到边界值，再看哪一档仍满足要求。",
+    "change": "把并发 4 的错误率调成 1%，最高合格档降到 2。再只保留首个输出时刻，平均间隔为 None，不能填 0。",
     "main": "latency.py",
     "steps": [
       [
@@ -1826,12 +1886,12 @@
         "latency.py",
         "capacity",
         "同时限制三个条件",
-        "先判断首输出、完成和错误率，再从合格样本里挑并发最高的一档。未测试的档位不参与推断。"
+        "本实验要求首输出不超过 1000 毫秒、完成不超过 10000 毫秒，错误率严格低于 1%。只比较测过的合格档位。"
       ]
     ],
     "run": "latency.py",
     "output": "{'ttft': 400, 'itl': [50, 80, 50], 'tpot': 60.0, 'e2e': 580}\n单次输出 {'ttft': 400, 'itl': [], 'tpot': None, 'e2e': 409}\n已测并发中最高合格档 4",
-    "count": 4,
+    "count": 7,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_latency.py",
@@ -1849,7 +1909,7 @@
       "缓存失效"
     ],
     "boundary": "计数来自本地替身，调度使用固定成本的虚拟时钟。未访问在线服务，不能据此换算服务端缓存命中或真实金额。",
-    "change": "给同一个问题换一版语料，检查过期候选是否被复用。再调整批次大小和工位数，分别观察请求数与尾延迟。",
+    "change": "把批量设为 8，比较 1 个和 4 个工位。四个工位时最后一次交互在 95 结束，整批工作到 110 才完成。这里只是固定提交顺序，不能推定线上请求的优先级。",
     "main": "cache.py",
     "steps": [
       [
@@ -1868,7 +1928,7 @@
         "cache.py",
         "schedule",
         "用同一批请求对照调度",
-        "把批任务和实时查询放进虚拟队列。维护最早空闲的工位，返回整批完成时刻与在线请求完成列表。"
+        "先排 40 条后台工作，再排 4 条独立的交互请求，每批占用 15 + 5 × 条数个假定时间单位。返回批次数、全部任务完成时刻及四次交互各自的完成时刻。"
       ],
       [
         "test_cache.py",
@@ -1879,7 +1939,7 @@
     ],
     "run": "cache.py",
     "output": "embed 第二次 {'body': 3, 'generate': 1, 'rank': 1, 'retrieve': 1}\nretrieve 第二次 {'body': 3, 'generate': 1}\nbody 第二次 {'embed': 2, 'generate': 1, 'rank': 1, 'retrieve': 1}\n批量 1 并发 1 (44, 880, [820, 840, 860, 880])\n批量 8 并发 1 (9, 355, [295, 315, 335, 355])\n批量 8 并发 4 (9, 110, [75, 75, 75, 95])",
-    "count": 4,
+    "count": 5,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_cache.py",
@@ -1896,8 +1956,8 @@
       "可观测性",
       "政策生效期"
     ],
-    "boundary": "固定记录只用于重放证据选择，相关性分数由样本给定。没有重新检索、请求模型或查询外部追踪系统。",
-    "change": "把业务时间移到新政生效前一天。再删掉客户区域，确认筛选器会报告信息缺失而非直接给出折扣。",
+    "boundary": "事件文件只保存调用和有序候选，业务日期与客户快照由调用方另传。未重新检索、请求模型或查询追踪服务。",
+    "change": "让同一客户依次在 2024-12-31 和 2025-01-01 提问，折扣应从 15% 变成 10%。保持候选不变，删除区域后应报错。空候选列表可以返回，缺失列表则必须拒绝。",
     "main": "replay.py",
     "steps": [
       [
@@ -1910,7 +1970,7 @@
         "replay.py",
         "select_evidence",
         "保持原始排序，先限制有效范围",
-        "用业务日期和客户快照筛出适用集合。起始日包含、截止日不含，最后才按原相关性选取。"
+        "这里用半开区间。把含当天的 validUntil 转成 end 时要加一天。旧政策最后有效日为 2024-12-31，end 是 2025-01-01，当天已经适用新政策。"
       ],
       [
         "test_replay.py",
@@ -1921,7 +1981,7 @@
     ],
     "run": "replay.py",
     "output": "相关性优先 P-old 15%\n适用性优先 P-current 10%",
-    "count": 3,
+    "count": 5,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_replay.py",
@@ -1947,7 +2007,7 @@
         "metrics.py",
         "aggregate",
         "为每个指标选择分母",
-        "只统计有标注的选择和检索，取消单独保留，终态的未知不能推断为人工接手。"
+        "全样本中成功与人工接管各 1/3，另有 1 条未知。success.promql 计算成功数占已结束任务的比例，若只有前两条结束，分母就是 2。结果为 (0, 0) 时应显示“暂无样本”。"
       ],
       [
         "metrics.py",
@@ -1963,8 +2023,8 @@
       ]
     ],
     "run": "metrics.py",
-    "output": "{'成功': (1, 3), '接管': (1, 3), '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}\n[(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]",
-    "count": 4,
+    "output": "全样本统计 {'成功': (1, 3), '接管': (1, 3), '未知': 1, '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}\n[(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]",
+    "count": 6,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_metrics.py",
@@ -1995,7 +2055,7 @@
         "release.py",
         "compatible",
         "根据客户端契约验收",
-        "文本走精确匹配，结构化结果先解析再比较。仅仅包含 ready 这个单词并不够。"
+        "本例 A 只认小写文本 ready。B 解析 JSON 后应恰好得到 {\"status\":\"ready\"}。另一命令行示例的 A 用大写 READY，在这里会被拒绝。"
       ],
       [
         "release.py",
@@ -2012,7 +2072,7 @@
     ],
     "run": "release.py",
     "output": "新请求 A A\n新请求 A B\n新请求 A A\n回切前的试点任务 {\"status\": \"ready\"} 旧客户端可读 False",
-    "count": 3,
+    "count": 5,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_release.py",
@@ -2030,8 +2090,8 @@
       "重复上报",
       "未知费用"
     ],
-    "boundary": "仅处理一笔尝试的最终金额，单位是微美元。没有真实扣费、并发入账、增量账单或跨币种换算。实付金额需要另行对账。",
-    "change": "把 A 的迟到金额从 300 改成显式零值和缺失值，比较两次账单的可结算状态。",
+    "boundary": "这里假设每次尝试至少登记过一次回执，金额单位为微美元。没有真实扣费、并发入账或跨币种换算。完全漏报的尝试要靠独立的发起清单核对。",
+    "change": "只登记 B 的 700，账本中待结算数为 0。用独立发起清单 {A, B} 减去已登记尝试，才能发现漏报的 A。再登记 A 的未知回执，对比结算额为空和明确为 0 的差别。",
     "main": "usage_ledger.py",
     "steps": [
       [
@@ -2061,7 +2121,7 @@
     ],
     "run": "usage_ledger.py",
     "output": "A new 已知 0 未知 1\nB new 已知 700 未知 1\nB ignored 已知 700 未知 1\nA settled 已知 1000 未知 0\n1 个任务 2 次尝试 1000 微美元",
-    "count": 9,
+    "count": 10,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_usage_ledger.py",
@@ -2071,7 +2131,7 @@
   {
     "id": "platform-replay",
     "title": "平台显示回放一致，为什么答案仍然错了？",
-    "summary": "把运行身份、发布版本、预算、证据和答案装入同一份记录。用两个部门的不同政策检查程序完成、轨迹相同与事实正确。",
+    "summary": "先校验任务预算，再记录身份、发布版本、检索模式、证据与答案。两次轨迹相同，能证明引用支持答案吗？",
     "tags": [
       "Agent Platform",
       "回放",
@@ -2079,7 +2139,7 @@
       "引用",
       "降级"
     ],
-    "boundary": "使用内存控制面和预设决策，检索只选择样本，金额用整数计量。未访问真实向量库、供应商或计费系统。",
+    "boundary": "这里用内存记录和预设回答，每次检索占一个预算单位，余额由调用方提供。版本冲突抛出 ValueError(\"REPLAY_VERSION_MISMATCH\")。HTTP 示例在接口层返回 409，本程序没有启动服务。",
     "change": "先把引用编号从三改成一，再换成运维部身份。比较引用是否存在、内容是否相符与回放是否一致三个结果。",
     "main": "run.py",
     "steps": [
@@ -2120,7 +2180,7 @@
   {
     "id": "python-basics",
     "title": "一批聊天消息，怎样从输入检查走到并发查询？",
-    "summary": "倒序找有效提问，拒绝错误的角色顺序，再用可控事件核对超时重试和并发等待。每个片段也可以单独运行。",
+    "summary": "倒序找有效提问，检查新请求是否以用户消息结尾，再用可控事件核对超时重试和并发等待。每个片段也可以单独运行。",
     "tags": [
       "Python",
       "asyncio",
@@ -2128,7 +2188,7 @@
       "重试",
       "TaskGroup"
     ],
-    "boundary": "验证嵌套消息、异常链与协程调度。工具读取为本地替身，没有发起网络调用或测量外部服务延迟。",
+    "boundary": "允许用户连发两条消息，末条必须是有效提问。读取历史时可跳过空白和非文本，新请求则拒绝这些内容。并发实验用本地替身。",
     "change": "把最后一条用户消息改成纯空白。比较宽松历史查找与严格新请求的结果，再用不可恢复的输入错误替换第一次超时。",
     "main": "basics.py",
     "steps": [
@@ -2159,7 +2219,7 @@
     ],
     "run": "basics.py",
     "output": "有效提问 周五发版吗\n查询结果 已就绪\n并发读取 ('订单完成', '政策完成')",
-    "count": 5,
+    "count": 11,
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_basics.py",
@@ -2178,7 +2238,7 @@
       "工作目录"
     ],
     "boundary": "需要 Bash 和 pytest。只运行仓库内固定脚本和临时目录里生成的自测输入，不访问系统服务或真实项目的测试环境。",
-    "change": "保留日志管道，先移除再恢复 pipefail。让测试失败一次，观察最终退出码和“检查通过”是否仍然同时出现。",
+    "change": "同一路径先失败再通过。核对两次退出码、成功提示和 test.log 的内容，再试试关闭 pipefail 会怎样。",
     "main": "pipeline.py",
     "steps": [
       [
@@ -2201,8 +2261,8 @@
       ]
     ],
     "run": "pipeline.py",
-    "output": "行数、状态、行数、状态 ['1', '0', '1', '7']\n失败样本退出码 1 成功提示 False",
-    "count": 3,
+    "output": "行数、状态、行数、状态 ['1', '0', '1', '7']\n失败样本退出码 1 成功提示 False\n修复后退出码 0 成功提示 True",
+    "count": 6,
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_pipeline.py",
@@ -2251,7 +2311,7 @@
     ],
     "run": "replay.py",
     "output": "回声：周五发版吗 分段 2 普通响应与流式拼接一致",
-    "count": 19,
+    "count": 22,
     "group": "基础与应用",
     "dependencies": "requirements-dev.txt",
     "test": "test_app.py",
@@ -2271,7 +2331,7 @@
       "Redis"
     ],
     "boundary": "测试使用临时 SQLite 和可控的缓存替身。Compose 配置用于另行启动独立服务，单元测试无法证明多实例一致性。",
-    "change": "在提交新正文后向旧版本键重新塞入旧值，再读取草稿。检查返回的版本号和正文。",
+    "change": "手动填回旧版本的缓存，再读新草稿。对照 X-Source 和 SELECT，命中缓存能省去正文查询，仍需查版本。",
     "main": "storage.py",
     "steps": [
       [
@@ -2301,7 +2361,7 @@
     ],
     "run": "check_restart.py",
     "output": "临时服务已就绪\n临时服务已就绪\n跨进程读回周六 v2，拒绝 v1 的覆盖请求。",
-    "count": 16,
+    "count": 17,
     "group": "基础与应用",
     "dependencies": "requirements-dev.txt",
     "test": "test_storage.py",
@@ -2319,7 +2379,7 @@
       "Token",
       "奖励"
     ],
-    "boundary": "权重、专家和分值都由样本给定。程序只做标量教学计算，没有加载模型、训练权重或估算实际显存。",
+    "boundary": "这里有八位专家，每位 10 个单位，另有共享的 20 个单位。比较其他设置时要按对应的专家数和大小重算。只做标量计算，不训练模型或估算显存。",
     "change": "保持每枚 Token 激活两位专家，改变两枚 Token 选择的专家是否重叠。比较单次激活、整批涉及与全量参数。",
     "main": "numbers_demo.py",
     "steps": [
@@ -2344,7 +2404,7 @@
     ],
     "run": "numbers_demo.py",
     "output": "注意力 26.0\n单次与整批 40 60\n格式分和事实分 (1, 0)",
-    "count": 4,
+    "count": 11,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_numbers.py",
@@ -2392,7 +2452,7 @@
     ],
     "run": "chat.py",
     "output": "各次发送消息数 [2, 4, 2]\n回复相等 True 请求相等 False",
-    "count": 3,
+    "count": 5,
     "group": "基础与应用",
     "dependencies": "requirements.txt",
     "test": "test_history.py",
@@ -2418,7 +2478,7 @@
         "shipping.py",
         "next_step",
         "缺少事实时先补问",
-        "只知道仓库与库存，仍然缺少目的地。明确不能次日达和暂时未知也需要区分。"
+        "先补收货地，再核对仓库和库存。一件也没有就另找仓库，只有库存充足且线路确认可达才答应次日送达。"
       ],
       [
         "tickets.py",
@@ -2441,7 +2501,7 @@
     ],
     "run": "decisions.py",
     "output": "配送 ask_region\n候选 ['r1', 'r2'] 证据冲突 conflict\n验收 ('retry', ['C']) ('draft', ['C'])",
-    "count": 3,
+    "count": 10,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_decisions.py",
@@ -2458,7 +2518,7 @@
       "人工复核",
       "证据位置"
     ],
-    "boundary": "输入是人工标注的 JSON，未执行 OCR、语音转写或视频识别。即使观察一致，程序也不执行真实入账。",
+    "boundary": "每组输入只含一张运单，数量单位均为箱。数据来自人工标注，未执行 OCR、转写或视频识别。候选值为 0 表示有零箱的记录，缺少实收记录则保留未知。",
     "change": "把三条记录都改成相同数字，仍保持三个不同字段。再加入有位置的实收条目，检查能否自动入账。",
     "main": "observations.py",
     "steps": [
@@ -2483,7 +2543,7 @@
     ],
     "run": "observations.py",
     "output": "原观察 ('needs_review', None)\n表头修正后 ('needs_review', 18)",
-    "count": 6,
+    "count": 7,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_observations.py",

@@ -1,0 +1,4 @@
+## 1. 分步实现提示词
+
+用 FastAPI 为内存工具表实现 GET /tools、GET /tools/{name}、POST /tools、DELETE /tools/{name}。区分 201、404、409 和 422。
+给出等价的 curl 与 httpx 调用。区分路径、查询、请求头和 JSON 正文，保留响应状态码和请求编号。用 TestClient 演示注册、重复注册、查询、删除后重查。

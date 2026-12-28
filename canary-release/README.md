@@ -2,6 +2,10 @@
 
 给稳定组和试点组分配两种响应契约。启动时冻结版本，回切后分别检查在途任务和新任务。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/canary-release/)
+
+相关笔记　[版本管理、灰度与回滚](https://agent.wwkq.top/kb/lesson/canary-release/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 根据客户端契约验收
 
-[`release.py · compatible`](release.py)　文本走精确匹配，结构化结果先解析再比较。仅仅包含 ready 这个单词并不够。
+[`release.py · compatible`](release.py)　本例 A 只认小写文本 ready。B 解析 JSON 后应恰好得到 {"status":"ready"}。另一命令行示例的 A 用大写 READY，在这里会被拒绝。
 
 ### 先判断兼容性
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_release.py`](test_release.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_release.py`](test_release.py)。
 
 ```text
 新请求 A A

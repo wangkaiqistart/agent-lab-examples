@@ -1,0 +1,11 @@
+在独立空目录用 Python 3.12 完成以下离线实验。只用标准库。
+
+在 order-list-review/SKILL.md 写一份受控技能样本，元数据只需名称和用途。建立只暴露元数据的目录，正文保留给后续比对。分析预设事件，禁止执行文档内的命令。
+
+1. 以任务号为边界，按事件顺序验证选择、加载、运行检查和报告四个阶段。只认可成功事件。加载时同时核对路径和正文。检查与报告均要覆盖 owner、empty_lines、queries 三项。
+
+2. 依次输入 0、1、2、3、4 个有效事件，打印 missing、selected、loaded、executed、reported。用错误路径、读取失败、旧正文、其他任务事件、缺一项检查和提前发报告检验状态不会被跳过。检查项用字符串数组表示，缺字段时不推进。按集合核对覆盖范围，重复 owner 不影响已齐全的清单，也不能补足缺少的 queries。执行次数另看原始事件。
+
+交付 inspect_skill.py、test_trace.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python inspect_skill.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

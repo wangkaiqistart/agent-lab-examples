@@ -1,0 +1,5 @@
+{"session":"甲","role":"user","content":" 周五发版吗 "}
+{"session":"乙","role":"user","content":"等到周六吗"}
+{"session":"甲","role":"assistant","content":"请补充版本号"}
+{"session":"甲","role":"user","content":"v2 可以吗"}
+{"session":"甲","role":"user","content":"  "}

@@ -2,6 +2,10 @@
 
 同一笔差旅咨询先生成检索词，再逐段发送回答。一次在收到首段前失败，另一次在首段发出后失败。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/gateway-fallback/)
+
+相关笔记　[大模型网关（LLM Gateway）](https://agent.wwkq.top/kb/lesson/gateway-fallback/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -32,7 +36,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_gateway.py`](test_gateway.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_gateway.py`](test_gateway.py)。
 
 ```text
 {"query":"差旅交通费报销条件"}
@@ -47,7 +51,7 @@ general-primary failed
 
 主路由输出半句后超时。响应中出现 response.failed，备用文本没有出现。用响应头里的请求编号核对轨迹，其中只有主路由的一次尝试。
 
-[查看断言 · `TestGateway.test_partial`](test_gateway.py#L65)。在当前目录单独运行这项测试。
+[查看断言 · `TestGateway.test_partial`](test_gateway.py#L67)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_gateway.TestGateway.test_partial
@@ -59,4 +63,4 @@ python -m unittest -v test_gateway.TestGateway.test_partial
 
 ## 验证边界
 
-FastAPI 测试客户端访问三个内存接口。模型、时间和用量由样本给出。本例只支持检索词这一种结构，费用是示意估算，不接入业务系统。
+FastAPI 测试客户端访问三个内存接口。模型输出与等待由替身提供。结构化结果仅支持检索词，普通请求记录返回的样本用量，流式用量未知。没有计算价格或接入业务系统。

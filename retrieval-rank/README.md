@@ -2,6 +2,10 @@
 
 用手工向量、词频和倒数排名融合追踪正确节点。对比 Hit 和 Recall，检查引用编号正确但时长错误的回答。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/retrieval-rank/)
+
+相关笔记　[RAG 检索与重排](https://agent.wwkq.top/kb/lesson/retrieval-rank/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 把两种分数转换成名次
 
-[`rank.py · rrf_fuse`](rank.py)　每一路每个节点只计一次，每次贡献一除以常数加名次的和。同分按首次出现排序。
+[`rank.py · rrf_fuse`](rank.py)　每一路每个节点只计一次，每次贡献一除以常数加名次的和。同分按文档编号排序。
 
 ### 把命中和找全分开
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_rank.py`](test_rank.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_rank.py`](test_rank.py)。
 
 ```text
 词项 ['C'] 点积 ['B', 'A', 'C']
@@ -48,7 +52,7 @@ python -m unittest discover -v
 
 把登录时长 30 分钟用来回答支付时长，判定应为 unsupported。再分别测试越界编号和正确对象，确保三种结果能区分。
 
-[查看断言 · `Rank.test_right_index_wrong_claim`](test_rank.py#L32)。在当前目录单独运行这项测试。
+[查看断言 · `Rank.test_right_index_wrong_claim`](test_rank.py#L37)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_rank.Rank.test_right_index_wrong_claim
@@ -56,7 +60,7 @@ python -m unittest -v test_rank.Rank.test_right_index_wrong_claim
 
 ## 换一个条件
 
-先把保留量设成一条，再删掉两张榜上的登录规则。比较扩大窗口对排序落后与根本没召回的影响。
+用 [B,A]、[A,B] 两榜融合，再交换传入次序。两份文档同分，按编号升序，第一名两次都应为 A。再删掉两榜里的 A，扩大窗口也无法找回。
 
 ## 验证边界
 

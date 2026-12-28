@@ -103,9 +103,10 @@ def advance(db, ticket, *, vote=None, checks=None):
         else:
             # 校验在恢复之前完成，错误的回执不会被写入 checkpoint。
             if (
-                before.next != (vote["role"],)
-                or before.values["version"] != vote["version"]
-                or type(vote["allow"]) is not bool
+                not isinstance(vote, dict)
+                or before.next != (vote.get("role"),)
+                or before.values["version"] != vote.get("version")
+                or type(vote.get("allow")) is not bool
             ):
                 raise ValueError("过期或错位的审批")
             request = Command(resume=vote)

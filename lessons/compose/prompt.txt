@@ -1,0 +1,4 @@
+用 Python 标准库表达一套 Compose 依赖。API 等待 PostgreSQL 与 Redis 健康，管理界面只依赖数据库。
+模拟启动、可用、缓存失效和循环依赖，输出可接收请求的服务。
+
+使用 Python 3.12 标准库，交付单文件 compose_ready.py。用本地样本和断言验证，不访问外部服务。

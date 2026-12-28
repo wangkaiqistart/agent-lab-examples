@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def export(base, name):
+    if name != "reports/result.json":
+        return None
+    f = base / name
+    if f.parent.is_symlink() or f.is_symlink() or not f.is_file():
+        return None
+    with f.open("rb") as stream:
+        data = stream.read(1025)
+    if len(data) > 1024:
+        return None
+    try:
+        value = json.loads(data)
+    except (ValueError, UnicodeError):
+        return None
+    fields = ("passed", "failed")
+    if not isinstance(value, dict) or not all(
+        type(value.get(k)) is int and value[k] >= 0 for k in fields
+    ):
+        return None
+    return {k: value[k] for k in fields}
+
+with TemporaryDirectory() as path:
+    base = Path(path)
+    name = "reports/result.json"
+    report = base / name
+    report.parent.mkdir()
+    (base / "input").write_text("input")
+    report.symlink_to(base / "input")
+    assert export(base, name) is None and export(base, "input") is None
+    report.unlink()
+    for invalid in (" " * 1025, '{"passed":true,"failed":0}'):
+        report.write_text(invalid)
+        assert export(base, name) is None
+    report.write_text('{"passed":4,"failed":0,"extra":"ignore"}')
+    assert export(base, name) == {"passed": 4, "failed": 0}
+assert not base.exists()
+print("导出 1 份，拒绝 4 份，临时目录已回收")

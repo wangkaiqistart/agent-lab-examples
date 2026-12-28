@@ -71,6 +71,15 @@ class LedgerTests(unittest.TestCase):
             self.add("A", 21)
         self.assertEqual(self.totals()["total_micros"], 20)
 
+    def test_missing_attempt_needs_an_independent_list(self):
+        self.add("B", 700)
+        self.assertEqual(self.totals()["unknown_attempts"], 0)
+        issued = {("alpha", "R7", key) for key in ("A", "B")}
+        self.assertEqual(issued - self.ledger.keys(), {("alpha", "R7", "A")})
+        self.add("A", None)
+        self.assertFalse(issued - self.ledger.keys())
+        self.assertIsNone(self.totals()["total_micros"])
+
     def test_bad_receipt(self):
         for attempt, cost in [("A", True), ("A", -1), ("A", 0.5), (" ", 10)]:
             with self.assertRaises(ValueError):

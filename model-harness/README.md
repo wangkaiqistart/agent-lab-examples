@@ -1,6 +1,10 @@
 # 模型调用如何变成可控 Harness？
 
-审查一个除法函数。先遇到超时，再收到格式正确的建议。检查什么时候消耗预算、谁决定返回动作。
+模型替身先超时，再给出审查 divide 的建议。检查程序在哪一步用掉一次请求、在哪一步拒绝编辑。
+
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/model-harness/)
+
+相关笔记　[模型调用与 Harness 基础](https://agent.wwkq.top/kb/lesson/model-harness/)
 
 ## 复现
 
@@ -16,11 +20,11 @@ python -m unittest discover -v
 
 ### 装配一次只读审查
 
-[`harness.py · OneTurnLoop`](harness.py)　先检查上下文预算和动作范围，再向适配器请求审查建议。动作只是一条数据。
+[`harness.py · OneTurnLoop`](harness.py)　发出请求前检查预算和参数。收到回复后才校验动作，建议不会触发执行。
 
 ### 看结束原因再看正文
 
-[`harness.py · normalize`](harness.py)　Chat 的 length 和 Responses 的 incomplete 都要在解析 JSON 前拦截，避免把前半段当作完整动作。
+[`harness.py · normalize`](harness.py)　Chat 必须正常结束。Responses 仅接收已提取的纯文本样本，出现原始 output 就拒绝，完整遍历见工单工程。
 
 ### 用假时钟重演退避
 
@@ -36,7 +40,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_harness.py`](test_harness.py) 核对 12 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 15 项，关键用例见 [`test_harness.py`](test_harness.py)。
 
 ```text
 尝试 2 建议 run_tests 0.91
@@ -49,7 +53,7 @@ python -m unittest discover -v
 
 用可控时钟模拟等待跨过截止时间。外层收到 TimeoutError，发送函数只被调用一次。单看最终异常会漏掉多发的一次请求。
 
-[查看断言 · `HarnessTests.test_deadline_after_sleep`](test_harness.py#L74)。在当前目录单独运行这项测试。
+[查看断言 · `HarnessTests.test_deadline_after_sleep`](test_harness.py#L115)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_harness.HarnessTests.test_deadline_after_sleep
@@ -57,8 +61,10 @@ python -m unittest -v test_harness.HarnessTests.test_deadline_after_sleep
 
 ## 换一个条件
 
-把第二次回复中的 step 改为 edit，再提供一条好回复。检查第三条是否被读取，以及哪一层拒绝了编辑。
+让首发超时，把第二份建议的 step 改成 edit，第三份恢复正常。运行 test_second_attempt_invalid_action_ends_the_run，检查为什么只发送两次。
 
 ## 验证边界
 
 内存替身模拟两种协议的文本分支。截止时间约束新尝试，不能强行中断已经发出的同步请求。不会真的运行测试或修改文件。
+
+想从除法审查换到工单分流，打开[工单与修改计划](https://agent.wwkq.top/kb/lesson/model-harness/)。两份示例分别验证只读建议和业务审批，工单工程位于仓库根目录下的 `lessons/model-harness/example/`。

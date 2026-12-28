@@ -40,6 +40,8 @@ class TestGateway(TestCase):
         for content, err in [
             ("纯文本", "invalid_json"),
             ('{"query":7}', "schema_validation_failed"),
+            ('{"query":"   "}', "schema_validation_failed"),
+            ('{"query":"报销","extra":true}', "schema_validation_failed"),
         ]:
             c = self.api([content])
             r = c.post("/v1/llm", json=dict(BODY, response_schema=SCHEMA))
@@ -76,6 +78,15 @@ class TestGateway(TestCase):
         r = c.post("/v1/llm/stream", json=BODY)
         self.assertIn("response.completed", r.text)
         self.assertEqual(c.get("/v1/traces").json()[0]["attempts"], [PRIMARY, BACKUP])
+
+    def test_empty_stream_does_not_trigger_transport_fallback(self):
+        for parts in ([], [""]):
+            c = self.api([], [parts, ["不应出现"]])
+            result = c.post("/v1/llm/stream", json=BODY)
+            self.assertIn("response.failed", result.text)
+            self.assertIn("empty", result.text)
+            self.assertNotIn("不应出现", result.text)
+            self.assertEqual(c.get("/v1/traces").json()[0]["attempts"], [PRIMARY])
 
     def test_prompt(self):
         c = self.api()

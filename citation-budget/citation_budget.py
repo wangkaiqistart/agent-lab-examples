@@ -26,6 +26,8 @@ def select(rows, dept, version, window, reserved):
     required = [c for c in allowed if c.minutes is not None]
     if not required:
         return "no_rule", []
+    if any(type(c.minutes) is not int or c.minutes <= 0 for c in required):
+        raise ValueError("制度时长必须是正整数")
     if len({c.minutes for c in required}) > 1:
         return "conflict", []
     left = window - reserved - sum(c.cost for c in required)
@@ -47,6 +49,8 @@ def render(selected):
 
 def verify(selected, minutes, cites):
     """每个编号都须支持同一条时长主张。只核对事先标注的单个事实。"""
+    # 一次性输入也要同时检查编号和内容，不能在第一轮校验后丢失引用。
+    cites = tuple(cites)
     if not cites:
         return "missing"
     if any(type(i) is not int or not 1 <= i <= len(selected) for i in cites):

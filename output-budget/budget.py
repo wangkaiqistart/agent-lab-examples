@@ -6,6 +6,8 @@ def summarize(limit, total, *, steps=None, reasoning=None):
     只有完整的步骤明细才能和整轮总数对账。"""
     values = [limit] + [n for n in (total, reasoning) if n is not None]
     if steps is not None:
+        # 明细可能是一次性迭代器。校验、求和、逐步比较必须针对同一份数据。
+        steps = tuple(steps)
         values.extend(steps)
     if any(type(n) is not int or n < 0 for n in values) or not limit:
         raise ValueError("计数无效")
@@ -27,9 +29,14 @@ def allow(budget, receipts, next_cap):
     只有下一步也能实施明确的总额上限，才可在余额内继续。"""
     if any(type(n) is not int or n < 0 for n in (budget, next_cap)) or next_cap == 0:
         return False
-    if any(row["total"] is None for row in receipts):
-        return False
-    return sum(row["total"] for row in receipts) + next_cap <= budget
+    remaining = budget
+    for row in receipts:
+        # 边读边扣，只遍历一次。缺失、负值和布尔值都不能当作可结算用量。
+        total = row.get("total") if isinstance(row, dict) else None
+        if type(total) is not int or total < 0:
+            return False
+        remaining -= total
+    return next_cap <= remaining
 
 
 if __name__ == "__main__":

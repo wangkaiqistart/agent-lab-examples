@@ -30,6 +30,11 @@ def fingerprint(text):
 
 
 def render_prompt(context):
+    # StrictUndefined 只拦截缺少的变量，空白任务仍须由调用方拒绝。
+    for name in ("task", "filename", "code"):
+        value = getattr(context, name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} 不能为空")
     # 传入变量，不将不受信任的文件拼到模板源码里。
     text = template.render(**asdict(context))
     return text, fingerprint(text)

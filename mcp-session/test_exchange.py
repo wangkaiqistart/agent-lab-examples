@@ -1,6 +1,10 @@
+import io
+import json
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from host import session
+from host import Host, session
 from server import dispatch
 
 
@@ -38,3 +42,36 @@ class Exchange(unittest.TestCase):
                 "tools/call",
                 {"name": "get_order", "arguments": {"order_id": "ord_1001", "extra": 1}},
             )
+
+    def test_wrong_alias_stays_local(self):
+        with session() as host:
+            for name in ("orders__get_order", "orders.get_order", "east__get_order"):
+                reply = host.invoke("c9", name, {"order_id": "ord_1001"})
+                self.assertEqual(reply["content"], "TOOL_NOT_FOUND")
+            self.assertEqual(host.calls, 0)
+
+    def test_protocol_error_is_not_a_business_result(self):
+        with session() as host:
+            with self.assertRaisesRegex(ValueError, "协议响应异常"):
+                host.request("tools/call", {"name": "get_order", "arguments": None})
+            self.assertEqual(
+                host.invoke("c8", "orders_get_order", {"order_id": "ord_1001"})["content"],
+                "pending",
+            )
+
+    def test_protocol_envelope(self):
+        for changed in ({"id": True}, {"id": 7}, {"jsonrpc": "1.0"}, {"result": None}):
+            frame = {"jsonrpc": "2.0", "id": 1, "result": {}, **changed}
+            host = Host(
+                SimpleNamespace(stdin=io.StringIO(), stdout=io.StringIO(json.dumps(frame)))
+            )
+            with self.assertRaisesRegex(ValueError, "协议响应异常"):
+                host.request("tools/list", {})
+
+    def test_bad_output_does_not_become_an_order_status(self):
+        with session() as host:
+            for result in ({"isError": "false"}, {"content": [1]}, {"content": None}):
+                with patch.object(host, "request", return_value=result):
+                    reply = host.invoke("c0", "orders_get_order", {"order_id": "ord_1001"})
+                self.assertEqual(reply["content"], "INVALID_OUTPUT")
+                self.assertEqual(reply["tool_call_id"], "c0")

@@ -2,6 +2,10 @@
 
 让一个协程忽略取消，再对照读工具和写工具。把前台返回、后台结算和重试次数分开检查。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/cancellation/)
+
+相关笔记　[工具基础设施](https://agent.wwkq.top/kb/lesson/cancellation/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_deadline.py`](test_deadline.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_deadline.py`](test_deadline.py)。
 
 ```text
 write TOOL_TIMEOUT 实际尝试 1
@@ -52,7 +56,7 @@ python -m unittest -v test_deadline.DeadlineTests.test_late_result
 
 ## 换一个条件
 
-保留幂等声明，只把风险从 read 改成 write。观察在同样的重试预算下，处理次数如何变化。
+把 retries 改为 2，先预测幂等读、非幂等读和幂等写分别会尝试几次，再对照 test_two_retries_depend_on_both_risk_and_idempotence。这里即使标了幂等，写入超时也要先查回执。
 
 ## 验证边界
 

@@ -31,3 +31,15 @@ class Pipe(unittest.TestCase):
             ["bash", str(ROOT / "pipe.sh")], text=True, capture_output=True, check=True
         )
         self.assertEqual(run.stdout.split(), ["1", "0", "1", "7"])
+
+    def test_rerun_after_fix(self):
+        with TemporaryDirectory(prefix="project with spaces ") as path:
+            folder = Path(path)
+            log = folder / "test.log"
+            self.assertEqual(run_check(folder, passing=False).returncode, 1)
+            self.assertIn("failed", log.read_text())
+            result = run_check(folder, passing=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("检查通过", result.stdout)
+            self.assertIn("1 passed", log.read_text())
+            self.assertNotIn("failed", log.read_text())

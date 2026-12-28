@@ -25,6 +25,26 @@ class Budget(unittest.TestCase):
         self.assertFalse(allow(2400, [summarize(1000, None)], 10))
         self.assertTrue(allow(2400, [summarize(1000, 0)], 10))
 
+    def test_generator_receipts(self):
+        row = summarize(1000, 1500, steps=iter([700, 800]))
+        self.assertFalse(row["step_exceeded"])
+        self.assertTrue(allow(2400, iter([row]), 900))
+        self.assertFalse(allow(2400, iter([row]), 901))
+        self.assertTrue(summarize(1000, 1500, steps=iter([1001, 499]))["step_exceeded"])
+
+    def test_invalid_receipts_do_not_restore_budget(self):
+        for row in [{}, {"total": True}, {"total": -100}, None]:
+            self.assertFalse(allow(2400, iter([row]), 900))
+
+    def test_multiple_receipts_and_an_unused_budget(self):
+        rows = [{"total": 100}, {"total": 200}]
+        self.assertTrue(allow(300, [], 300))
+        self.assertFalse(allow(300, iter(rows), 1))
+        self.assertTrue(allow(301, iter(rows), 1))
+        self.assertFalse(allow(301, iter([*rows, {}]), 1))
+        with self.assertRaises(ValueError):
+            summarize(0, 0)
+
     def test_invalid(self):
         for opts in [dict(steps=[1, 2]), dict(reasoning=1200), dict(steps=[-1, 1001])]:
             with self.assertRaises(ValueError):

@@ -2,6 +2,10 @@
 
 在同一临时工作区反复编辑和测试。把运行前后文件摘要、最后一条记录与交付时的真实文件逐项对齐。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/acceptance-gate/)
+
+相关笔记　[Agent Harness 如何验证一次代码修改](https://agent.wwkq.top/kb/lesson/acceptance-gate/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_evidence.py`](test_evidence.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_evidence.py`](test_evidence.py)。
 
 ```text
 done 缺项 []
@@ -54,7 +58,7 @@ python -m unittest -v test_evidence.EvidenceTests.test_mutation
 
 ## 换一个条件
 
-先取得一次通过，再让同一范围的测试取消。随后保持退出码为零但改写工作区，检查两份结果分别为什么不再适用。
+先把边界测试跑通，再取消同范围的下一次测试。随后用 after_run 在子进程退出后、计算结束摘要前追加换行。退出码仍为 0，测前测后摘要却不同。
 
 ## 验证边界
 

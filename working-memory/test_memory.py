@@ -31,6 +31,17 @@ class Memory(unittest.TestCase):
         )
         self.assertEqual(restore(self.log)["version"], "v2")
         self.assertIsNone(restore(self.log)["fact"])
+        self.assertEqual(restore(self.log)["note"], "")
+
+    def test_invalid_observations_never_count_as_success(self):
+        path = self.log.with_name("incomplete")
+        for value in (None, 1234, "false", 1):
+            path.write_text("")
+            request = {"id": "t", "version": "v1"}
+            record(path, kind="test", **request)
+            record(path, kind="result", ok=True, expected=value, actual=value, **request)
+            with self.assertRaises(ValueError):
+                restore(path)
 
     def test_missing_request(self):
         record(self.log, kind="receipt", version="v1", id="unexpected")
@@ -49,3 +60,47 @@ class Memory(unittest.TestCase):
             restore(self.log)["fact"],
             json.loads(Path(__file__).with_name("fact.json").read_text()),
         )
+
+    def test_bad_identifiers_do_not_create_facts(self):
+        path = self.log.with_name("bad-id")
+        for key in (None, True, 1, "", " "):
+            path.write_text("")
+            record(path, kind="test", id=key, version="v1")
+            with self.assertRaisesRegex(ValueError, "调用编号"):
+                restore(path)
+
+    def test_unconfirmed_write_does_not_promote_a_version(self):
+        for confirmed, version in ((False, "v2"), (1, "v2"), (True, " "), (True, "v1")):
+            path = self.log.with_name("unconfirmed")
+            path.write_text("")
+            record(path, kind="write", id="patch", version="v1")
+            record(
+                path,
+                kind="receipt",
+                id="patch",
+                version="v1",
+                confirmed=confirmed,
+                new_version=version,
+            )
+            with self.assertRaisesRegex(ValueError, "尚未确认"):
+                restore(path)
+
+    def test_new_version_needs_fresh_evidence(self):
+        record(self.log, kind="write", id="patch", version="v1")
+        record(
+            self.log, kind="receipt", id="patch", version="v1", new_version="v2", confirmed=True
+        )
+        record(self.log, kind="test", id="test-002", version="v2")
+        self.assertIsNone(restore(self.log)["fact"])
+        record(
+            self.log,
+            kind="result",
+            id="test-002",
+            version="v2",
+            ok=True,
+            expected=False,
+            actual=False,
+        )
+        fact = restore(self.log)["fact"]
+        self.assertEqual((fact["version"], fact["source"]), ("v2", "test-002"))
+        self.assertTrue(fact["assertion_passed"])

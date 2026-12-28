@@ -2,6 +2,10 @@
 
 先核对每条观察描述的业务字段与证据位置，再分开保留计划量、口述量、可见量和待复核的实收量。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/evidence-fields/)
+
+相关笔记　[把图片、声音和视频变成可核对的记录](https://agent.wwkq.top/kb/primer/multimodal/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_observations.py`](test_observations.py) 核对 6 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_observations.py`](test_observations.py)。
 
 ```text
 原观察 ('needs_review', None)
@@ -52,4 +56,4 @@ python -m unittest -v test_observations.Evidence.test_conflict
 
 ## 验证边界
 
-输入是人工标注的 JSON，未执行 OCR、语音转写或视频识别。即使观察一致，程序也不执行真实入账。
+每组输入只含一张运单，数量单位均为箱。数据来自人工标注，未执行 OCR、转写或视频识别。候选值为 0 表示有零箱的记录，缺少实收记录则保留未知。

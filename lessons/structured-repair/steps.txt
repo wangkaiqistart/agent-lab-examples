@@ -1,0 +1,6 @@
+## 1. 分步实现提示词
+
+从空目录用 Python 3.12 和 Pydantic 2 编写 structured_demo.py 与 requirements.txt，只输出工单决策。TicketDecision 严格校验 action、summary、team、question 四个必填键，拒绝多余字段。summary 去首尾空白后 5 到 200 字。
+route_to_team 时 team 限 billing、account、technical，question 为 null。ask_user 时 team 为 null，question 去首尾空白后 5 到 300 字。逐次校验 JSON、字段和动作组合，只反馈必要错误。最多纠正 2 次，含首发最多 3 次。
+工单原文要区分 Ab1 和 AB1。持续校验失败后，只有原任务、协议版本和宿主的非空授权范围一致，时间戳带时区、年龄在 0 到 10 分钟内且重新校验通过，才可返回 degraded 和缓存决策。否则返回 failed 和空决策。
+用本地预设输出运行 python3 structured_demo.py。断言首次成功用 1 次调用，修复一次后成功用 2 次，缓存接管和最终失败各用 3 次。无有效决策时下游调用次数不变。另测纯空白问题、过期和跨授权范围。

@@ -18,6 +18,13 @@ class Scope(unittest.TestCase):
             ["C"],
         )
 
+    def test_an_already_cut_list_cannot_recover_c(self):
+        opts = dict(project="mall", version="new", kind="code", k=1)
+        self.assertEqual(hybrid_retrieve(NODES, [], ["A"], **opts), [])
+        self.assertEqual(hybrid_retrieve(NODES, [], ["A", "C"], **opts), ["C"])
+        with self.assertRaises(ValueError):
+            eligible(NODES, " ", "new", "code")
+
     def test_both_paths(self):
         for a, b in [("EAD", "XBC"), ("CAB", "ED"), ("C", "C")]:
             opts = dict(project="mall", version="new", k=3)
@@ -34,3 +41,11 @@ class Scope(unittest.TestCase):
 
         self.assertEqual(answer(["C"], slow), ("generation_timeout", ["C"], None))
         self.assertEqual(answer([], slow), ("no_evidence", [], None))
+
+    def test_only_current_evidence_numbers(self):
+        for text in ("缺引用", "时长 [0]", "[2]", "[1] [99]", "[X]", None):
+            self.assertEqual(
+                answer(["C"], lambda _, value=text: value), ("invalid_citation", ["C"], None)
+            )
+        self.assertEqual(answer(["C"], lambda _: "时长 [1]"), ("answered", ["C"], "时长 [1]"))
+        self.assertEqual(answer(["C", "C"], lambda _: "[1]")[0], "invalid_citation")

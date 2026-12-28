@@ -2,6 +2,10 @@
 
 把补问、检索、重试和交付拆成小函数。让两个不同入口复用同一组判定，比较候选排名与可交付结论。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/agent-decisions/)
+
+相关笔记　[智能体发展简史](https://agent.wwkq.top/kb/primer/rule-agent/) · [LLM、上下文与工具如何配合](https://agent.wwkq.top/kb/primer/tool-context/) · [按任务选择五种 Agent 设计模式](https://agent.wwkq.top/kb/primer/design-patterns/) · [从 Prompt 到 Graph 定位故障](https://agent.wwkq.top/kb/primer/graph-debug/) · [RAG 的分块、向量化、检索与生成](https://agent.wwkq.top/kb/primer/rag-basics/) · [让 Agent 根据证据调整检索](https://agent.wwkq.top/kb/primer/adaptive-retrieval/) · [ReAct 与 Plan-and-Execute](https://agent.wwkq.top/kb/lesson/react-plan/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -15,7 +19,7 @@ python -m unittest discover -v
 
 ### 缺少事实时先补问
 
-[`shipping.py · next_step`](shipping.py)　只知道仓库与库存，仍然缺少目的地。明确不能次日达和暂时未知也需要区分。
+[`shipping.py · next_step`](shipping.py)　先补收货地，再核对仓库和库存。一件也没有就另找仓库，只有库存充足且线路确认可达才答应次日送达。
 
 ### 分数决定阅读次序
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_decisions.py`](test_decisions.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_decisions.py`](test_decisions.py)。
 
 ```text
 配送 ask_region
@@ -45,7 +49,7 @@ python -m unittest discover -v
 
 A、B 已核实，缺 C 时只生成草稿。C 超时且仍有预算时只重试 C，补齐 C 的核实记录后才允许发布。
 
-[查看断言 · `DecisionTests.test_timeout`](test_decisions.py#L29)。在当前目录单独运行这项测试。
+[查看断言 · `DecisionTests.test_timeout`](test_decisions.py#L38)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_decisions.DecisionTests.test_timeout

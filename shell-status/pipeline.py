@@ -30,7 +30,7 @@ def pipe_demo():
     """统计行数的命令能正常结束。
     开启 pipefail 才可以从管道状态察觉前一段的失败。"""
     output = subprocess.run(
-        ["bash", str(ROOT / "pipe.sh")], text=True, capture_output=True, check=True
+        ["bash", str(ROOT / "pipe.sh")], text=True, capture_output=True, check=True, timeout=5
     )
     print("行数、状态、行数、状态", output.stdout.split())
 
@@ -38,5 +38,6 @@ def pipe_demo():
 if __name__ == "__main__":
     pipe_demo()
     with TemporaryDirectory(prefix="sample folder ") as tmp:
-        result = run_check(Path(tmp), passing=False)
-        print("失败样本退出码", result.returncode, "成功提示", "检查通过" in result.stdout)
+        for label, passing in (("失败样本", False), ("修复后", True)):
+            result = run_check(Path(tmp), passing=passing)
+            print(label + "退出码", result.returncode, "成功提示", "检查通过" in result.stdout)

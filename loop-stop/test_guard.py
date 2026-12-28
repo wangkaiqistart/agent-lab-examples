@@ -19,6 +19,15 @@ class GuardTests(TestCase):
         text = "\n".join(f"{k} · {v}" for k, v in SOURCES.items())
         self.assertEqual(run(script(text))[0], "COMPLETED")
 
+    def test_repair_after_early_final(self):
+        body = "\n".join(f"{name} · {relation}" for name, relation in SOURCES.items())
+        actions = script("# 登录") + [{"op": "write", "body": body}, {"op": "final"}]
+        status, trace, files = run(actions, limit=8)
+        self.assertEqual(status, "COMPLETED")
+        self.assertEqual(trace[-2][0], "FINAL_REJECTED")
+        self.assertEqual(len(trace[-2][1]), 3)
+        self.assertEqual(files["artifacts/login-flow.md"], body)
+
     def test_repeat(self):
         rows = [{"op": "search", "q": q} for q in ["login", "session", "login"]] + [
             {"q": "login", "op": "search"}

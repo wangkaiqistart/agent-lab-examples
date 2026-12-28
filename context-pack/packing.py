@@ -15,14 +15,13 @@ class Block:
 
 
 def compact_test_result(source, version, rows):
-    """保留输入、预期与实测值，不能把一条失败压缩成含糊的“已跑测试”。
-    样例只比较布尔返回值，因此使用 is，避免把整数 1 当作 True。
-    """
-    mismatches = [
-        (name, arg, expected, actual)
-        for name, arg, expected, actual in rows
-        if expected is not actual
-    ]
+    """这道到期判断只有布尔答案。缺失值或整数不能充当通过的证据。"""
+    mismatches = []
+    for name, arg, expected, actual in rows:
+        if type(expected) is not bool or type(actual) is not bool:
+            raise ValueError("需要布尔断言")
+        if expected is not actual:
+            mismatches.append((name, arg, expected, actual))
     return f"{source} {version} {len(mismatches)}/{len(rows)} 项失败 {mismatches}"
 
 
@@ -31,7 +30,7 @@ def validate_pair(block):
     缺少结果、编号不匹配都不能组装为一次完成的调用。"""
     if block.call is None and block.result is None:
         return
-    if not block.call or block.call != block.result:
+    if not isinstance(block.call, str) or not block.call.strip() or block.call != block.result:
         raise ValueError("MISSING_TOOL_RESULT")
 
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="398" viewBox="0 0 432 398" role="img" aria-labelledby="title desc">
+<title id="title">从练习进入独立实验</title>
+<desc id="desc">从笔记目录进入单文件练习，或从仓库根目录按问题找到源码实验。两者可使用不同输入、命令和测试。</desc>
+<style>
+svg{--bg:#f3f7fb;--paper:#fff;--edge:#b6c7d9;--ink:#142f42;--note:#405b70;--blue:#2559ae;--violet:#6940a3;--ok:#006b56;--stop:#a23920;--ice:#e6eeff;--lilac:#f0ebff;--mint:#dff5ed;--peach:#fff0e7}
+@media(prefers-color-scheme:dark){
+svg{--bg:#101921;--paper:#172633;--edge:#526579;--ink:#f0f6fd;--note:#b4c9d9;--blue:#95bdff;--violet:#ccb1ff;--ok:#80eacb;--stop:#ffb59e;--ice:#192d4c;--lilac:#302745;--mint:#143833;--peach:#402722}}
+text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+</style>
+<rect x="0" y="0" width="432" height="398" rx="14" fill="var(--bg)" stroke="none" stroke-width="1.4"/>
+<text x="18" y="27" fill="var(--ink)" font-size="21" font-weight="680" text-anchor="start" dominant-baseline="central">同一主题，先打开哪个目录？</text>
+<rect x="16" y="54" width="400" height="132" rx="10" fill="var(--ice)" stroke="var(--blue)" stroke-width="1.4"/>
+<text x="31" y="78" fill="var(--blue)" font-size="20" font-weight="680" text-anchor="start" dominant-baseline="central">跟着笔记做练习</text>
+<text x="400" y="78" fill="var(--blue)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">lessons/</text>
+<text x="31" y="114" fill="var(--ink)" font-size="19" font-weight="550" text-anchor="start" dominant-baseline="central">选一篇，读 prompt.txt，运行单文件</text>
+<text x="31" y="153" fill="var(--note)" font-size="18" font-weight="620" text-anchor="start" dominant-baseline="central">可选</text>
+<text x="85" y="153" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">steps.txt 分步做，example/ 看实现</text>
+<rect x="16" y="201" width="400" height="134" rx="10" fill="var(--lilac)" stroke="var(--violet)" stroke-width="1.4"/>
+<text x="31" y="226" fill="var(--violet)" font-size="20" font-weight="680" text-anchor="start" dominant-baseline="central">按问题研究源码</text>
+<text x="400" y="226" fill="var(--violet)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">仓库根目录</text>
+<text x="31" y="265" fill="var(--ink)" font-size="19" font-weight="550" text-anchor="start" dominant-baseline="central">从目录表打开实验，核对入口和断言</text>
+<text x="31" y="303" fill="var(--note)" font-size="18" font-weight="620" text-anchor="start" dominant-baseline="central">例如</text>
+<text x="85" y="303" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">loop-stop/guard.py 检查停止原因</text>
+<text x="216" y="366" fill="var(--note)" font-size="18" font-weight="600" text-anchor="middle" dominant-baseline="central">按各自的 README 对照输入、命令和结果</text>
+</svg>

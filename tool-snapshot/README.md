@@ -2,6 +2,10 @@
 
 模型看到了 v1，等它填完天气参数时默认路由已经切到 v2。检查何时可以保留旧版本，何时必须立即拒绝。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/tool-snapshot/)
+
+相关笔记　[Tool Runtime](https://agent.wwkq.top/kb/lesson/tool-snapshot/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,11 @@ python -m unittest discover -v
 
 ### 读实时策略
 
-[`registry.py · invoke`](registry.py)　版本来自旧快照，开关和权限来自执行时刻。拒绝也携带原调用编号。
+[`registry.py · invoke`](registry.py)　执行时重查开关和权限。处理器普通异常返回原编号、HANDLER_ERROR 和空结果，任务取消继续向外传播。
+
+### 让新旧处理器返回不同温度
+
+[`test_registry.py · test_version_selects_the_original_handler`](test_registry.py)　保留旧视图，给新版处理器设置 30℃。旧视图仍返回 27℃，两个处理器各执行一次。
 
 ### 区分调用前后
 
@@ -27,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_registry.py`](test_registry.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_registry.py`](test_registry.py)。
 
 ```text
 ('c7', 'OK', {'version': '1.0.0', 'temp': 27})
@@ -53,4 +61,4 @@ python -m unittest -v test_registry.SnapshotTests.test_stable
 
 ## 验证边界
 
-真实执行本机协程和超时取消。版本只改变标识，参数协议未更换。开关只在进入处理器之前检查。
+演示的两个版本都返回 27℃，测试再用不同处理器分别返回 27℃ 和 30℃。参数协议相同。真正执行了本机协程和超时取消，停用开关只在进入处理器前检查。

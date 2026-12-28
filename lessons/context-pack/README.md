@@ -1,0 +1,13 @@
+# Context Engineering · 上下文工程
+
+上下文、记忆与检索 · [阅读笔记](https://agent.wwkq.top/kb/lesson/context-pack/) · [对应源码研究](https://agent.wwkq.top/research/context-pack/)
+
+先读 [实现提示词](prompt.txt)，再对照 [pack.py](pack.py)。
+
+运行 `python3 pack.py`
+
+预期最后一行输出
+
+    保留成对证据，超长日志已省略
+
+[分步提示词](steps.txt) 按正文顺序排列。先确认适用的工程、依赖和操作范围。

@@ -1,12 +1,13 @@
 """所有延迟统一为毫秒。离散观测只代表输入的样本，不推测设备规格。"""
 
 from dataclasses import dataclass
-from math import ceil
+from math import ceil, isfinite
 
 
 def timing(tokens, end):
     """首输出相对请求开始测量，后续只比较相邻时刻。
     最后一个输出之后可能还有协议收尾。"""
+    tokens = list(tokens)
     if not tokens or any(type(t) is not int or t < 0 for t in [*tokens, end]):
         raise ValueError("需要非负时刻及至少一个输出")
     if sorted(tokens) != list(tokens) or tokens[-1] > end:
@@ -19,6 +20,9 @@ def timing(tokens, end):
 def p95(samples):
     """本例使用最近秩法，对空样本保留未知。
     不同监控平台的插值口径要另行核对。"""
+    samples = list(samples)
+    if any(type(v) not in (int, float) or not isfinite(v) or v < 0 for v in samples):
+        raise ValueError("延迟必须是有限的非负数")
     if not samples:
         return None
     return sorted(samples)[ceil(len(samples) * 0.95) - 1]
@@ -38,7 +42,15 @@ def capacity(rows):
     eligible = [
         r.concurrency
         for r in rows
-        if r.first <= 1000 and r.completed <= 10000 and 0 <= r.error_rate < 0.01
+        if type(r.concurrency) is int
+        and r.concurrency > 0
+        and all(
+            type(v) in (int, float) and isfinite(v) and v >= 0
+            for v in (r.first, r.completed, r.error_rate, r.throughput)
+        )
+        and r.first <= 1000
+        and r.first <= r.completed <= 10000
+        and r.error_rate < 0.01
     ]
     return max(eligible, default=None)
 

@@ -19,7 +19,10 @@ def index_runs(rows):
     重复键直接报错，避免覆盖之前的失败。"""
     result = {}
     for key, score in rows:
-        if key in result or score not in {"pass", "fail", "unknown"}:
+        # Python 中 True 和整数 1 相等，须在建索引前排除这种错配。
+        if type(key.trial) is not int:
+            raise ValueError("试次必须是整数")
+        if key in result or score not in ("pass", "fail", "unknown"):
             raise ValueError("重复结果或评分无效")
         result[key] = score
     return result
@@ -28,7 +31,7 @@ def index_runs(rows):
 def compare(plan, baseline, candidate):
     """按事先冻结的计划逐题检查。
     缺记录或未知分数会保留在报告，任何核心题没有通过都暂停采用。"""
-    if not plan or len(set(plan)) != len(plan):
+    if not plan or any(type(k.trial) is not int for k in plan) or len(set(plan)) != len(plan):
         raise ValueError("比较计划无效")
     left, right = index_runs(baseline), index_runs(candidate)
     changes = []
@@ -62,3 +65,7 @@ if __name__ == "__main__":
     print("只有运行记录", compare(PLAN, pending, pending))
     new[-1] = (PLAN[-1], "pass")
     print("补齐", compare(PLAN, base, new))
+
+    new.append((Key("audit", "权限与审批", "main-a", 2), "pass"))
+    extra = index_runs(new).keys() - set(PLAN)
+    print("候选计划外", [(k.case, k.trial) for k in extra], compare(PLAN, base, new))

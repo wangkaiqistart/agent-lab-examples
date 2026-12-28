@@ -2,6 +2,10 @@
 
 在同一份工具记录上重跑两版选择逻辑。只更换筛选顺序，核对业务时间、客户范围和最终引用。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/policy-replay/)
+
+相关笔记　[Agent 可观测性与回放](https://agent.wwkq.top/kb/lesson/policy-replay/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 保持原始排序，先限制有效范围
 
-[`replay.py · select_evidence`](replay.py)　用业务日期和客户快照筛出适用集合。起始日包含、截止日不含，最后才按原相关性选取。
+[`replay.py · select_evidence`](replay.py)　这里用半开区间。把含当天的 validUntil 转成 end 时要加一天。旧政策最后有效日为 2024-12-31，end 是 2025-01-01，当天已经适用新政策。
 
 ### 复现再修正
 
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_replay.py`](test_replay.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_replay.py`](test_replay.py)。
 
 ```text
 相关性优先 P-old 15%
@@ -40,7 +44,7 @@ python -m unittest discover -v
 
 在生效日比较旧逻辑和新逻辑，分别得到 P-old 与 P-current。前一天仍选旧政策，两版都过期后应返回空结果。
 
-[查看断言 · `Replay.test_switch`](test_replay.py#L20)。在当前目录单独运行这项测试。
+[查看断言 · `Replay.test_switch`](test_replay.py#L21)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_replay.Replay.test_switch
@@ -48,8 +52,8 @@ python -m unittest -v test_replay.Replay.test_switch
 
 ## 换一个条件
 
-把业务时间移到新政生效前一天。再删掉客户区域，确认筛选器会报告信息缺失而非直接给出折扣。
+让同一客户依次在 2024-12-31 和 2025-01-01 提问，折扣应从 15% 变成 10%。保持候选不变，删除区域后应报错。空候选列表可以返回，缺失列表则必须拒绝。
 
 ## 验证边界
 
-固定记录只用于重放证据选择，相关性分数由样本给定。没有重新检索、请求模型或查询外部追踪系统。
+事件文件只保存调用和有序候选，业务日期与客户快照由调用方另传。未重新检索、请求模型或查询追踪服务。

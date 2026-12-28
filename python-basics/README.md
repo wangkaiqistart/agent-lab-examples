@@ -1,6 +1,10 @@
 # 一批聊天消息，怎样从输入检查走到并发查询？
 
-倒序找有效提问，拒绝错误的角色顺序，再用可控事件核对超时重试和并发等待。每个片段也可以单独运行。
+倒序找有效提问，检查新请求是否以用户消息结尾，再用可控事件核对超时重试和并发等待。每个片段也可以单独运行。
+
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/python-basics/)
+
+相关笔记　[Python 语言快速上手](https://agent.wwkq.top/kb/primer/chat-messages/) · [异常传播、清理与重试](https://agent.wwkq.top/kb/primer/exception-retry/) · [用 asyncio 并发等待外部服务](https://agent.wwkq.top/kb/primer/asyncio/) · [Pydantic 数据建模](https://agent.wwkq.top/kb/primer/pydantic/)
 
 ## 复现
 
@@ -32,7 +36,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_basics.py`](test_basics.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_basics.py`](test_basics.py)。
 
 ```text
 有效提问 周五发版吗
@@ -58,4 +62,4 @@ python -m unittest -v test_basics.Basics.test_keep_cause
 
 ## 验证边界
 
-验证嵌套消息、异常链与协程调度。工具读取为本地替身，没有发起网络调用或测量外部服务延迟。
+允许用户连发两条消息，末条必须是有效提问。读取历史时可跳过空白和非文本，新请求则拒绝这些内容。并发实验用本地替身。

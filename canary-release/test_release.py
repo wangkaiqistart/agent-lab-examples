@@ -23,8 +23,27 @@ class Canary(unittest.TestCase):
         for value in ('"ready"', '{"status":"ready","evil":true}', "ready"):
             self.assertFalse(compatible("B", value))
 
+    def test_unknown_metrics_hold_except_for_confirmed_incompatibility(self):
+        for value in (None, -1, float("nan"), float("inf"), True, "200"):
+            self.assertEqual(decision(100, 0, value, False), "hold")
+        self.assertEqual(decision(100, None, 5, False), "hold")
+        self.assertEqual(decision(None, None, None, True), "rollback")
+
     def test_criteria(self):
         self.assertEqual(decision(100, 5, 2000, False), "expand")
         for row in [(99, 0, 10), (100, 6, 10), (100, 5, 2001)]:
             self.assertEqual(decision(*row, False), "hold")
         self.assertEqual(decision(1, 0, 10, True), "rollback")
+
+    def test_case_and_group(self):
+        self.assertTrue(compatible("A", "ready"))
+        self.assertTrue(compatible("B", '{"status":"ready"}'))
+        for response in ("READY", "not ready", "ready "):
+            self.assertFalse(compatible("A", response))
+        for response in ('{"status":"READY"}', "{"):
+            self.assertFalse(compatible("B", response))
+        with self.assertRaises(KeyError):
+            start({"stable": "A"}, "other")
+        with self.assertRaises(ValueError):
+            start({"pilot": "C"}, "pilot")
+        self.assertEqual(decision(100, True, 100, False), "hold")

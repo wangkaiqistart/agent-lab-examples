@@ -29,7 +29,14 @@ class Host:
         if not line:
             raise ConnectionError("服务连接已断开")
         response = json.loads(line)
-        if response["id"] != self.seq or "error" in response:
+        if (
+            not isinstance(response, dict)
+            or response.get("jsonrpc") != "2.0"
+            or type(response.get("id")) is not int
+            or response["id"] != self.seq
+            or "error" in response
+            or not isinstance(response.get("result"), dict)
+        ):
             raise ValueError("协议响应异常")
         return response["result"]
 
@@ -74,13 +81,17 @@ class Host:
             return result("INVALID_ARGUMENT")
         self.calls += 1
         response = self.request("tools/call", {"name": self.tools[name], "arguments": args})
+        if type(response.get("isError", False)) is not bool:
+            return result("INVALID_OUTPUT")
         if response.get("isError"):
             return result("MCP_TOOL_ERROR")
         parts = response.get("content", [])
         if (
-            len(parts) != 1
+            not isinstance(parts, list)
+            or len(parts) != 1
+            or not isinstance(parts[0], dict)
             or parts[0].get("type") != "text"
-            or parts[0].get("text") not in {"pending", "paid"}
+            or parts[0].get("text") not in ("pending", "paid")
         ):
             return result("INVALID_OUTPUT")
         return result(parts[0]["text"])

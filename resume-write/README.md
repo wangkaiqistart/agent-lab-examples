@@ -2,6 +2,10 @@
 
 发布说明已经入库，检查点还停在发送前。重启时怎样找回回执，并证明写工具只执行了一次？
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/resume-write/)
+
+相关笔记　[状态机与 Checkpoint](https://agent.wwkq.top/kb/lesson/resume-write/) · [任务中断与恢复](https://agent.wwkq.top/kb/lesson/loop-recovery/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -23,7 +27,7 @@ python -m unittest discover -v
 
 ### 核对独立回执
 
-[`resume_write.py · publish`](resume_write.py)　以任务编号找业务记录，再比较正文。缺少回执或正文不同都转人工核查。回执一致时只补完成状态，避免再次写入。
+[`resume_write.py · publish`](resume_write.py)　发布记录单独提交，不和检查点共用事务。恢复时由 run 按任务编号回读，再比对正文。缺少回执或正文不同都转人工核查。
 
 ### 检查调用次数
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_resume_write.py`](test_resume_write.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_resume_write.py`](test_resume_write.py)。
 
 ```text
 interrupted 发布记录 1
@@ -54,7 +58,7 @@ python -m unittest -v test_resume_write.ResumeTests.test_reopen_after_commit
 
 ## 换一个条件
 
-把中断点从写入后移到写入前。检查两份存档为什么相同，再对照回执和实际调用次数。
+把初始预算从 2 改成 1，写后中断，再以 999 恢复。状态为 budget_exhausted，业务表已有一行。新任务给 0 步也会耗尽，业务表却是空的。比较 test_budget_survives_restart 和 test_zero_budget。
 
 ## 验证边界
 

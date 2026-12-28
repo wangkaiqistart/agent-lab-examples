@@ -26,6 +26,21 @@ jobs:
       - run: python verify.py
       - run: python verify.py --focus
       - run: python guide.py --check
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python verify_lessons.py
+      - name: Check the pi loop, evidence and planning examples
+        run: |
+          for project in loop-stop/pi lessons/pi-codebase-agent/example lessons/planning/example; do
+            (
+              cd "$project"
+              npm ci --ignore-scripts --no-fund --no-audit
+              npm run build
+              npm test
+              npm start
+            )
+          done
 
   services:
     runs-on: ubuntu-latest

@@ -1,0 +1,11 @@
+在独立空目录用 Python 3.12 完成以下离线实验。依赖使用 pytest==9.2.0，写入 requirements.txt。
+
+在临时目录生成一条可控的 pytest 用例，分别让它通过和失败。用 Python subprocess 的参数列表执行 Bash 检查脚本，令虚拟环境解释器优先，测试路径中必须含空格。
+
+1. 先写 pipe.sh，对会输出一行且以 7 退出的命令接管道统计行数。比较默认和 pipefail 下的行数与管道退出状态，依次为 1、0、1、7。
+
+2. 再写 check.sh 跑测试并保留失败日志。Python 验证失败时进程非零、可见失败原因、没有成功提示。通过时应为零且可见成功提示。限制子进程最长等待时间，测试文件与日志只写入临时目录，结束后回收。
+
+交付 pipeline.py、test_pipeline.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python pipeline.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

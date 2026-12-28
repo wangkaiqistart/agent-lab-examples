@@ -1,0 +1,660 @@
+{
+  "chat-messages": {
+    "title": "Python 语言快速上手",
+    "url": "https://agent.wwkq.top/kb/primer/chat-messages/",
+    "study": "python-basics",
+    "entry": "register_tools.py",
+    "expected": "已注册 2 项｜有效提问 1 条"
+  },
+  "exception-retry": {
+    "title": "异常传播、清理与重试",
+    "url": "https://agent.wwkq.top/kb/primer/exception-retry/",
+    "study": "python-basics",
+    "entry": "retry_model.py",
+    "expected": "primary → primary → backup｜参数错误只尝试一次"
+  },
+  "shell-exit": {
+    "title": "Shell 路径、管道与退出码",
+    "url": "https://agent.wwkq.top/kb/primer/shell-exit/",
+    "study": "shell-status",
+    "entry": "scaffold.sh",
+    "expected": "创建成功｜重名、缺参和越界路径被拒绝"
+  },
+  "asyncio": {
+    "title": "用 asyncio 并发等待外部服务",
+    "url": "https://agent.wwkq.top/kb/primer/asyncio/",
+    "study": "python-basics",
+    "entry": "async_pool.py",
+    "expected": "并发峰值 2｜成功 3 次｜失败 1 次"
+  },
+  "pydantic": {
+    "title": "Pydantic 数据建模",
+    "url": "https://agent.wwkq.top/kb/primer/pydantic/",
+    "study": "python-basics",
+    "entry": "model_contract.py",
+    "expected": "合法请求 1｜拒绝 4｜错误路径 limits.max_tokens"
+  },
+  "fastapi": {
+    "title": "用 FastAPI 搭建 CRUD 服务",
+    "url": "https://agent.wwkq.top/kb/primer/fastapi/",
+    "study": "mini-chat",
+    "entry": "draft_store.py",
+    "expected": "创建 201｜重读 200｜冲突 409｜删除后 404"
+  },
+  "dependencies": {
+    "title": "Python 工程工具链",
+    "url": "https://agent.wwkq.top/kb/primer/dependencies/",
+    "study": "mini-chat",
+    "entry": "check_project.py",
+    "expected": "正确版本通过｜错误版本被 test_total 拦截"
+  },
+  "http-request": {
+    "title": "从 HTTP 报文读懂一次请求",
+    "url": "https://agent.wwkq.top/kb/primer/http-request/",
+    "study": "mini-chat",
+    "entry": "http_contract.py",
+    "expected": "限流后成功｜401 不重试｜异常正文被拒绝"
+  },
+  "cors": {
+    "title": "凭据、资源权限与浏览器跨域",
+    "url": "https://agent.wwkq.top/kb/primer/cors/",
+    "study": "mini-chat",
+    "entry": "access_policy.py",
+    "expected": "正常 200｜过期 401｜跨用户 403｜未授权来源无跨域头"
+  },
+  "persistence": {
+    "title": "用数据库保存事实，用缓存加速读取",
+    "url": "https://agent.wwkq.top/kb/primer/persistence/",
+    "study": "draft-store",
+    "entry": "conversation_cache.py",
+    "expected": "重复写入已回滚｜更新后读到第二版｜删除后无缓存"
+  },
+  "sse": {
+    "title": "SSE 分帧与流式响应",
+    "url": "https://agent.wwkq.top/kb/primer/sse/",
+    "study": "mini-chat",
+    "entry": "proxy_sse.py",
+    "expected": "任意拆包结果一致｜正文 北京｜中断未记成功"
+  },
+  "dockerfile": {
+    "title": "镜像、容器与 Dockerfile",
+    "url": "https://agent.wwkq.top/kb/primer/dockerfile/",
+    "study": "mini-chat",
+    "entry": "image_plan.py",
+    "expected": "8080 → 8000｜输入只读｜数据独立保存"
+  },
+  "compose": {
+    "title": "用 Compose 编排服务与依赖",
+    "url": "https://agent.wwkq.top/kb/primer/compose/",
+    "study": "mini-chat",
+    "entry": "compose_ready.py",
+    "expected": "数据库就绪可开管理页｜缓存也就绪才可开 API"
+  },
+  "diagnostics": {
+    "title": "用日志、配置和探针定位故障",
+    "url": "https://agent.wwkq.top/kb/primer/diagnostics/",
+    "study": "mini-chat",
+    "entry": "probe_service.py",
+    "expected": "存活 200｜未就绪 503｜恢复 200｜日志无原文"
+  },
+  "context-window": {
+    "title": "Token、上下文与模型选择",
+    "url": "https://agent.wwkq.top/kb/primer/context-window/",
+    "study": "model-math",
+    "entry": "evidence_check.py",
+    "expected": "无依据回答 2 → 0｜完整答对 5/5"
+  },
+  "self-attention": {
+    "title": "Transformer 与自注意力",
+    "url": "https://agent.wwkq.top/kb/primer/self-attention/",
+    "study": "model-math",
+    "entry": "attention_row.py",
+    "expected": "权重和 1.00｜最高 猫 → 老鼠｜未来位置 0.00"
+  },
+  "mixture-of-experts": {
+    "title": "稠密模型与混合专家模型",
+    "url": "https://agent.wwkq.top/kb/primer/mixture-of-experts/",
+    "study": "model-math",
+    "entry": "expert_router.py",
+    "expected": "审查、测试｜总量 100｜激活 60"
+  },
+  "training": {
+    "title": "预训练、监督微调与强化学习",
+    "url": "https://agent.wwkq.top/kb/primer/training/",
+    "study": "model-math",
+    "entry": "training_signals.py",
+    "expected": "预测目标 核实｜示范 1 条｜首选 先核实付款状态"
+  },
+  "chat-request": {
+    "title": "用 Python 完成一次对话请求",
+    "url": "https://agent.wwkq.top/kb/primer/chat-request/",
+    "study": "chat-history",
+    "entry": "chat_payload.py",
+    "expected": "第二次发送 4 条消息｜保留编号 W17｜省略历史需追问"
+  },
+  "prompt-rules": {
+    "title": "把任务规则写进 Prompt",
+    "url": "https://agent.wwkq.top/kb/primer/prompt-rules/",
+    "study": "chat-history",
+    "entry": "prompt_rules.py",
+    "expected": "消息 4 条｜学生输入隔离｜拒绝 2 个不合规答复"
+  },
+  "reasoning": {
+    "title": "推理提示与可验证的答案",
+    "url": "https://agent.wwkq.top/kb/primer/reasoning/",
+    "study": "chat-history",
+    "entry": "reasoning_eval.py",
+    "expected": "样本 5｜答对 3 → 4｜改善 2｜退化 1"
+  },
+  "rule-agent": {
+    "title": "智能体发展简史",
+    "url": "https://agent.wwkq.top/kb/primer/rule-agent/",
+    "study": "agent-decisions",
+    "entry": "agent_stages.py",
+    "expected": "规则 分类｜专家 先核实｜模型 付款异常｜动作 查单｜结果 待同步"
+  },
+  "task-agent": {
+    "title": "什么是 AI Agent？",
+    "url": "https://agent.wwkq.top/kb/primer/task-agent/",
+    "study": "loop-stop",
+    "entry": "review_trace.py",
+    "expected": "读取 4 项证据｜缺少测试记录｜写入被拒绝"
+  },
+  "tool-context": {
+    "title": "LLM、上下文与工具如何配合",
+    "url": "https://agent.wwkq.top/kb/primer/tool-context/",
+    "study": "agent-decisions",
+    "entry": "issue_window.py",
+    "expected": "前七天 1｜近七天 2｜新增数量上升"
+  },
+  "design-patterns": {
+    "title": "按任务选择五种 Agent 设计模式",
+    "url": "https://agent.wwkq.top/kb/primer/design-patterns/",
+    "study": "agent-decisions",
+    "entry": "pattern_selector.py",
+    "expected": "Tool Use → ReAct → Reflection｜五种模式已覆盖"
+  },
+  "autonomy": {
+    "title": "Agent 自主性的五个层级",
+    "url": "https://agent.wwkq.top/kb/primer/autonomy/",
+    "study": "refund-approval",
+    "entry": "autonomy.py",
+    "expected": "调用工具 L3｜多助手 L4｜持续任务 L5 仍需审批"
+  },
+  "tool-messages": {
+    "title": "用消息角色串起一轮工具调用",
+    "url": "https://agent.wwkq.top/kb/primer/tool-messages/",
+    "study": "chat-history",
+    "entry": "message_pairs.py",
+    "expected": "北京 27 ℃｜上海 29 ℃｜乱序回填正确"
+  },
+  "context-design": {
+    "title": "上下文工程与提示词工程",
+    "url": "https://agent.wwkq.top/kb/primer/context-design/",
+    "study": "context-pack",
+    "entry": "context_budget.py",
+    "expected": "保留 4 组｜舍弃 记忆、历史｜预留回复 200"
+  },
+  "graph-debug": {
+    "title": "从 Prompt 到 Graph 定位故障",
+    "url": "https://agent.wwkq.top/kb/primer/graph-debug/",
+    "study": "agent-decisions",
+    "entry": "layer_diagnosis.py",
+    "expected": "五层各命中一次｜组合故障 Context、Loop"
+  },
+  "memory-scopes": {
+    "title": "会话、用户和项目记忆",
+    "url": "https://agent.wwkq.top/kb/primer/memory-scopes/",
+    "study": "working-memory",
+    "entry": "memory_scope.py",
+    "expected": "新会话 2 条｜切换项目 1 条｜过期 0 条"
+  },
+  "rag-basics": {
+    "title": "RAG 的分块、向量化、检索与生成",
+    "url": "https://agent.wwkq.top/kb/primer/rag-basics/",
+    "study": "agent-decisions",
+    "entry": "hybrid_search.py",
+    "expected": "向量首位 A｜融合首位 B｜Hit@1 0 → 1"
+  },
+  "adaptive-retrieval": {
+    "title": "让 Agent 根据证据调整检索",
+    "url": "https://agent.wwkq.top/kb/primer/adaptive-retrieval/",
+    "study": "agent-decisions",
+    "entry": "rag_recheck.py",
+    "expected": "重查后命中｜无资料和过期均停止｜歧义追问｜冲突复核"
+  },
+  "tool-risks": {
+    "title": "工具的用途、接入方式与风险",
+    "url": "https://agent.wwkq.top/kb/primer/tool-risks/",
+    "study": "tool-call-gate",
+    "entry": "tool_kinds.py",
+    "expected": "感知已放行｜执行待确认｜协作已登记｜真实写入 0"
+  },
+  "mcp-config": {
+    "title": "读懂 MCP 配置与调用过程",
+    "url": "https://agent.wwkq.top/kb/primer/mcp-config/",
+    "study": "mcp-session",
+    "entry": "discover_tools.py",
+    "expected": "docs.search → search｜两个服务互不混淆｜错号拒绝"
+  },
+  "protocols": {
+    "title": "MCP、A2A 与 AG-UI 的分工",
+    "url": "https://agent.wwkq.top/kb/primer/protocols/",
+    "study": "mcp-session",
+    "entry": "protocol_map.py",
+    "expected": "AG-UI → A2A → MCP → AG-UI｜关联任务 T1"
+  },
+  "coding-agent": {
+    "title": "Coding Agent 的代码理解、修改与验证",
+    "url": "https://agent.wwkq.top/kb/primer/coding-agent/",
+    "study": "code-eval",
+    "entry": "coding_agent.py",
+    "expected": "旧版边界失败｜只改 policy.py｜新版三项通过"
+  },
+  "multimodal": {
+    "title": "把图片、声音和视频变成可核对的记录",
+    "url": "https://agent.wwkq.top/kb/primer/multimodal/",
+    "study": "evidence-fields",
+    "entry": "media_evidence.py",
+    "expected": "证据 3 条｜W17 状态冲突｜待人工复核"
+  },
+  "low-code": {
+    "title": "低代码与全代码的选择",
+    "url": "https://agent.wwkq.top/kb/primer/low-code/",
+    "study": "refund-approval",
+    "entry": "platform_choice.py",
+    "expected": "内部问答 2 个候选｜带审批写入 1 个候选｜新要求待验证"
+  },
+  "golden-set": {
+    "title": "黄金集、评测指标与模型裁判",
+    "url": "https://agent.wwkq.top/kb/primer/golden-set/",
+    "study": "trial-metrics",
+    "entry": "golden_tasks.py",
+    "expected": "任务 3/5｜工具 4/5｜无依据 1/4｜引用 3/4"
+  },
+  "streaming-chat": {
+    "title": "搭建可测试的流式聊天 API",
+    "url": "https://agent.wwkq.top/kb/primer/streaming-chat/",
+    "study": "mini-chat",
+    "entry": "chat_limit.py",
+    "expected": "第 11 次 429｜其他客户端 200｜第 60 秒恢复"
+  },
+  "first-loop": {
+    "title": "第一个 Agent 循环",
+    "url": "https://agent.wwkq.top/kb/lesson/first-loop/",
+    "study": "first-loop",
+    "entry": "weather_loop.py",
+    "expected": "北京 22℃｜连续请求已停止"
+  },
+  "model-harness": {
+    "title": "模型调用与 Harness 基础",
+    "url": "https://agent.wwkq.top/kb/lesson/model-harness/",
+    "study": "model-harness",
+    "entry": "adapter.py",
+    "expected": "两种回执一致，截断已拒绝"
+  },
+  "streaming-run": {
+    "title": "Streaming 流式输出",
+    "url": "https://agent.wwkq.top/kb/lesson/streaming-run/",
+    "study": "streaming-run",
+    "entry": "events.py",
+    "expected": "补发 [2, 3]，合并得到 订单"
+  },
+  "prompt-contract": {
+    "title": "Prompt 提示词设计",
+    "url": "https://agent.wwkq.top/kb/lesson/prompt-contract/",
+    "study": "prompt-contract",
+    "entry": "template_regression.py",
+    "expected": "v2 通过 4 个场景，均未授权创建工单"
+  },
+  "structured-repair": {
+    "title": "结构化输出与自动修复",
+    "url": "https://agent.wwkq.top/kb/lesson/structured-repair/",
+    "study": "structured-repair",
+    "entry": "repair.py",
+    "expected": "修复成功 1 次查询，持续失败 0 次查询"
+  },
+  "gateway-fallback": {
+    "title": "大模型网关（LLM Gateway）",
+    "url": "https://agent.wwkq.top/kb/lesson/gateway-fallback/",
+    "study": "gateway-fallback",
+    "entry": "fallback.py",
+    "expected": "首段前切换，首段后中止"
+  },
+  "model-service": {
+    "title": "LLM 统一模型调用服务",
+    "url": "https://agent.wwkq.top/kb/lesson/model-service/",
+    "study": "model-service",
+    "entry": "gateway.py",
+    "expected": "v3 → backup，累计用量 15"
+  },
+  "model-review": {
+    "title": "模型调用与网关复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/model-review/",
+    "study": "first-loop",
+    "entry": "travel_usage.py",
+    "expected": "两次请求合计 35｜缺失用量待核对"
+  },
+  "tools-overview": {
+    "title": "概述",
+    "url": "https://agent.wwkq.top/kb/lesson/tools-overview/",
+    "study": "tool-call-gate",
+    "entry": "order_tools.py",
+    "expected": "查到待发货｜越权请求被拒绝｜确认后取消"
+  },
+  "tool-call-gate": {
+    "title": "Function Calling 与 Tool Use",
+    "url": "https://agent.wwkq.top/kb/lesson/tool-call-gate/",
+    "study": "tool-call-gate",
+    "entry": "pair.py",
+    "expected": "c1 → A，c2 → B"
+  },
+  "tool-snapshot": {
+    "title": "Tool Runtime",
+    "url": "https://agent.wwkq.top/kb/lesson/tool-snapshot/",
+    "study": "tool-snapshot",
+    "entry": "tickets.py",
+    "expected": "旧版执行 1 次，越权和非法参数执行 0 次"
+  },
+  "mcp-session": {
+    "title": "MCP 协议",
+    "url": "https://agent.wwkq.top/kb/lesson/mcp-session/",
+    "study": "mcp-session",
+    "entry": "host.py",
+    "expected": "本地拒绝 0 次远调，成功与业务失败共 2 次"
+  },
+  "refund-approval": {
+    "title": "工具治理与权限",
+    "url": "https://agent.wwkq.top/kb/lesson/refund-approval/",
+    "study": "refund-approval",
+    "entry": "refund.py",
+    "expected": "受理记录 1 笔，剩余可退 700 分"
+  },
+  "cancellation": {
+    "title": "工具基础设施",
+    "url": "https://agent.wwkq.top/kb/lesson/cancellation/",
+    "study": "cancellation",
+    "entry": "deadline.ts",
+    "expected": "UNKNOWN → 核对到 1 次写入"
+  },
+  "plugin-lifecycle": {
+    "title": "Harness 插件的注册与卸载",
+    "url": "https://agent.wwkq.top/kb/lesson/plugin-lifecycle/",
+    "study": "plugin-lifecycle",
+    "entry": "plugins.py",
+    "expected": "监听器尝试 2 次，工具撤销 1 次"
+  },
+  "tools-review": {
+    "title": "工具调用与 MCP 复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/tools-review/",
+    "study": "tool-call-gate",
+    "entry": "refund_review.py",
+    "expected": "首次回执超时｜再次查询已退款｜仅一笔记录"
+  },
+  "orchestration-overview": {
+    "title": "概述",
+    "url": "https://agent.wwkq.top/kb/lesson/orchestration-overview/",
+    "study": "loop-stop",
+    "entry": "count_turns.py",
+    "expected": "1 个会话｜2 次运行｜各有 2、1 轮"
+  },
+  "loop-stop": {
+    "title": "从 Tool Agent 到 Agent Loop",
+    "url": "https://agent.wwkq.top/kb/lesson/loop-stop/",
+    "study": "loop-stop",
+    "entry": "turns.ts",
+    "expected": "1 次 Run，2 轮，2 次工具执行"
+  },
+  "react-plan": {
+    "title": "ReAct 与 Plan-and-Execute",
+    "url": "https://agent.wwkq.top/kb/lesson/react-plan/",
+    "study": "agent-decisions",
+    "entry": "decide.ts",
+    "expected": "读用户仓库 / 查当前失败分支"
+  },
+  "loop-termination": {
+    "title": "循环终止与死循环识别",
+    "url": "https://agent.wwkq.top/kb/lesson/loop-termination/",
+    "study": "loop-stop",
+    "entry": "guard.ts",
+    "expected": "请求 4 次，执行 3 次，最后一次被拦截"
+  },
+  "loop-recovery": {
+    "title": "任务中断与恢复",
+    "url": "https://agent.wwkq.top/kb/lesson/loop-recovery/",
+    "study": "resume-write",
+    "entry": "resume.ts",
+    "expected": "补记完成，写入仍为 1 次"
+  },
+  "pi-codebase-agent": {
+    "title": "用 pi 实现 Codebase Agent",
+    "url": "https://agent.wwkq.top/kb/lesson/pi-codebase-agent/",
+    "study": "loop-stop",
+    "entry": "assemble.ts",
+    "expected": "补充 1 次，生成 登录路由 → 密码错误返回 401"
+  },
+  "sop-testing": {
+    "title": "从业务 SOP 到 TDD 验收",
+    "url": "https://agent.wwkq.top/kb/lesson/sop-testing/",
+    "study": "loop-stop",
+    "entry": "acceptance.ts",
+    "expected": "缺项、回执、交付和拦截四项通过"
+  },
+  "ai-responsibilities": {
+    "title": "AI 与工程师的分工",
+    "url": "https://agent.wwkq.top/kb/lesson/ai-responsibilities/",
+    "study": "code-eval",
+    "entry": "review.ts",
+    "expected": "拒绝 3 个问题，合格样例通过"
+  },
+  "planning": {
+    "title": "Planning 与任务拆解",
+    "url": "https://agent.wwkq.top/kb/lesson/planning/",
+    "study": "planning",
+    "entry": "plan.ts",
+    "expected": "拒绝跳步和旧证据，复测后待办为 0"
+  },
+  "resume-write": {
+    "title": "状态机与 Checkpoint",
+    "url": "https://agent.wwkq.top/kb/lesson/resume-write/",
+    "study": "resume-write",
+    "entry": "checkpoint.ts",
+    "expected": "等待审批 → 版本冲突 → 写入一次 → 复用回执"
+  },
+  "workspace": {
+    "title": "Sandbox 执行边界",
+    "url": "https://agent.wwkq.top/kb/lesson/workspace/",
+    "study": "workspace",
+    "entry": "export_report.py",
+    "expected": "导出 1 份，拒绝 4 份，临时目录已回收"
+  },
+  "acceptance-gate": {
+    "title": "Agent Harness 如何验证一次代码修改",
+    "url": "https://agent.wwkq.top/kb/lesson/acceptance-gate/",
+    "study": "acceptance-gate",
+    "entry": "verify.ts",
+    "expected": "过期、漂移、取消均拒绝，同版两项通过"
+  },
+  "interrupt-resume": {
+    "title": "LangGraph 与 Agent 编排",
+    "url": "https://agent.wwkq.top/kb/lesson/interrupt-resume/",
+    "study": "interrupt-resume",
+    "entry": "release.py",
+    "expected": "等待 → 批准 → 灰度 → 重试 → 完成"
+  },
+  "code-eval": {
+    "title": "Codebase Agent 如何交付一次仓库任务",
+    "url": "https://agent.wwkq.top/kb/lesson/code-eval/",
+    "study": "code-eval",
+    "entry": "tasks.ts",
+    "expected": "两种任务通过，四份不合格交付被拦截"
+  },
+  "orchestration-review": {
+    "title": "Agent 循环与编排复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/orchestration-review/",
+    "study": "loop-stop",
+    "entry": "release_after_resume.py",
+    "expected": "旧结果不沿用｜取消后需重测｜补齐两项才交付"
+  },
+  "context-pack": {
+    "title": "Context Engineering · 上下文工程",
+    "url": "https://agent.wwkq.top/kb/lesson/context-pack/",
+    "study": "context-pack",
+    "entry": "pack.py",
+    "expected": "保留成对证据，超长日志已省略"
+  },
+  "working-memory": {
+    "title": "Working Memory 与任务上下文",
+    "url": "https://agent.wwkq.top/kb/lesson/working-memory/",
+    "study": "working-memory",
+    "entry": "memory.py",
+    "expected": "准备修改 → 重新测试 → 可以交付"
+  },
+  "memory-scope": {
+    "title": "长期记忆与跨会话复用",
+    "url": "https://agent.wwkq.top/kb/lesson/memory-scope/",
+    "study": "memory-scope",
+    "entry": "recall.py",
+    "expected": "只复用同项目且来源有效的记忆"
+  },
+  "retrieval-rank": {
+    "title": "RAG 检索与重排",
+    "url": "https://agent.wwkq.top/kb/lesson/retrieval-rank/",
+    "study": "retrieval-rank",
+    "entry": "retrieve.py",
+    "expected": "规则 [auth]，测试限制 [tests]，证据不足时拒答"
+  },
+  "wiki-impact": {
+    "title": "LLM Wiki 与知识资产治理",
+    "url": "https://agent.wwkq.top/kb/lesson/wiki-impact/",
+    "study": "wiki-impact",
+    "entry": "wiki.py",
+    "expected": "需复核 会话说明、验收页，仅共享读者可见"
+  },
+  "hybrid-search": {
+    "title": "给 Codebase Agent 接入记忆与检索",
+    "url": "https://agent.wwkq.top/kb/lesson/hybrid-search/",
+    "study": "hybrid-search",
+    "entry": "context.py",
+    "expected": "测试命令可复用，第二次只引用 policy@v2"
+  },
+  "memory-review": {
+    "title": "上下文、记忆与检索复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/memory-review/",
+    "study": "context-pack",
+    "entry": "expiry_evidence.py",
+    "expected": "制度 60 分钟｜源码 30 分钟｜现场先待核实"
+  },
+  "delegation": {
+    "title": "Multi-Agent 与 Subagent",
+    "url": "https://agent.wwkq.top/kb/lesson/delegation/",
+    "study": "delegation",
+    "entry": "dispatch.py",
+    "expected": "两个审查区间重叠，串行对照不重叠"
+  },
+  "review-merge": {
+    "title": "子任务委托与结果验收",
+    "url": "https://agent.wwkq.top/kb/lesson/review-merge/",
+    "study": "review-merge",
+    "entry": "contract.py",
+    "expected": "九份退回，一份进入人工复核"
+  },
+  "skill-trace": {
+    "title": "Skill 系统与按需加载",
+    "url": "https://agent.wwkq.top/kb/lesson/skill-trace/",
+    "study": "skill-trace",
+    "entry": "skills.py",
+    "expected": "发现 1 项，加载 1 次，实际读 2 次，写 0 次"
+  },
+  "trial-metrics": {
+    "title": "Agent Eval 与 Trace",
+    "url": "https://agent.wwkq.top/kb/lesson/trial-metrics/",
+    "study": "trial-metrics",
+    "entry": "score.py",
+    "expected": "单次 4/6，至少一次 2/2，全部通过 1/2"
+  },
+  "paired-eval": {
+    "title": "Eval Lab 评测工作台",
+    "url": "https://agent.wwkq.top/kb/lesson/paired-eval/",
+    "study": "paired-eval",
+    "entry": "lab.py",
+    "expected": "候选回归项 duplicate，暂不采用"
+  },
+  "evaluation-review": {
+    "title": "多智能体与评测复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/evaluation-review/",
+    "study": "delegation",
+    "entry": "review_pairs.py",
+    "expected": "同为 2/3｜地址改善｜金额退化，暂停切换"
+  },
+  "inference-latency": {
+    "title": "模型服务与推理部署",
+    "url": "https://agent.wwkq.top/kb/lesson/inference-latency/",
+    "study": "inference-latency",
+    "entry": "capacity.py",
+    "expected": "合格的最高并发为 4"
+  },
+  "cache-layers": {
+    "title": "性能与成本优化",
+    "url": "https://agent.wwkq.top/kb/lesson/cache-layers/",
+    "study": "cache-layers",
+    "entry": "batch.py",
+    "expected": "输入 4 项，计算 3 次，峰值 2"
+  },
+  "policy-replay": {
+    "title": "Agent 可观测性与回放",
+    "url": "https://agent.wwkq.top/kb/lesson/policy-replay/",
+    "study": "policy-replay",
+    "entry": "replay.py",
+    "expected": "首次丢失在重排，回放引用 v2，通知 0 次"
+  },
+  "monitoring": {
+    "title": "Agent 监控与告警",
+    "url": "https://agent.wwkq.top/kb/lesson/monitoring/",
+    "study": "monitoring",
+    "entry": "alerts.py",
+    "expected": "10 个终态任务中 3 个转人工，触发告警"
+  },
+  "canary-release": {
+    "title": "版本管理、灰度与回滚",
+    "url": "https://agent.wwkq.top/kb/lesson/canary-release/",
+    "study": "canary-release",
+    "entry": "rollout.py",
+    "expected": "在途任务保留 v2，新任务恢复 v1"
+  },
+  "platform-replay": {
+    "title": "生产级 Agent 平台",
+    "url": "https://agent.wwkq.top/kb/lesson/platform-replay/",
+    "study": "platform-replay",
+    "entry": "platform.py",
+    "expected": "一次成功共计 7 分，越权请求调用 0 次"
+  },
+  "operations-review": {
+    "title": "部署与可观测性复习清单",
+    "url": "https://agent.wwkq.top/kb/lesson/operations-review/",
+    "study": "inference-latency",
+    "entry": "rollout_review.py",
+    "expected": "试点生成更快，首段却更晚｜暂停放量｜回切复查通过"
+  },
+  "replay-window": {
+    "title": "DeerFlow 的研究流程与断线恢复",
+    "url": "https://agent.wwkq.top/kb/topics/replay-window/",
+    "study": "replay-window",
+    "entry": "resume_report.py",
+    "expected": "补回 B 后排除旧规则｜缺少原记录时暂停"
+  },
+  "cart-confirm": {
+    "title": "电商 Agent 的加购与结算确认",
+    "url": "https://agent.wwkq.top/kb/topics/cart-confirm/",
+    "study": "cart-confirm",
+    "entry": "cart_handoff.py",
+    "expected": "重试仍一件｜改量后旧确认失效｜交接一次"
+  },
+  "output-budget": {
+    "title": "单步输出上限与累计用量",
+    "url": "https://agent.wwkq.top/kb/topics/output-budget/",
+    "study": "output-budget",
+    "entry": "reserve_output.py",
+    "expected": "累计 1500｜可预留 900｜用量未知继续占用"
+  }
+}

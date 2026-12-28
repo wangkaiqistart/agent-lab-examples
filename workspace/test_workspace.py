@@ -27,3 +27,26 @@ class WorkspaceTests(TestCase):
         with TemporaryDirectory() as d:
             (Path(d) / "report.json").write_text(" " * 4097)
             self.assertEqual(read_report(Path(d)), "oversize")
+
+    def test_report_schema_and_size_boundary(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            report = root / "report.json"
+            for data in (
+                '{"passed":1}',
+                '{"passed":false}',
+                '{"passed":true,"failed":0}',
+                "[]",
+            ):
+                report.write_text(data)
+                self.assertEqual(read_report(root), "invalid")
+            report.write_text('{"passed":true}'.ljust(4096))
+            self.assertEqual(read_report(root), "accepted")
+
+    def test_report_symlink_is_not_an_export(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = root / "sample.json"
+            original.write_text('{"passed":true}')
+            (root / "report.json").symlink_to(original)
+            self.assertEqual(read_report(root), "missing")

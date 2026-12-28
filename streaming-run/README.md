@@ -2,11 +2,16 @@
 
 用一次生成和三个订阅读出 20、2、20 条事件。把断线、上游异常和取消放在不同位置，区分执行端与订阅端。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/streaming-run/)
+
+相关笔记　[Streaming 流式输出](https://agent.wwkq.top/kb/lesson/streaming-run/)
+
 ## 复现
 
-进入本目录，使用 Python 3.12 的独立环境。只需标准库。
+进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
+python -m pip install -r requirements.txt
 python app.py
 python -m unittest discover -v
 ```
@@ -29,13 +34,17 @@ python -m unittest discover -v
 
 [`frames.py · encode_sse`](frames.py)　消息先做 JSON 编码，换行属于字符串内容。最后的空行才标识这条 SSE 事件已经结束。
 
+### 用本地客户端重连
+
+[`live.py · build`](live.py)　运行 python live.py。先创建任务，再订阅同一个编号。首轮收到开始、两段文字和完成事件，用游标 1 重连只补后两条。
+
 ### 失败时不能从头拼接
 
 [`test_stream.py · test_partial`](test_stream.py)　第一个片段已经送出后注入超时。保留半句并检查模型调用次数，禁止重试产生两段互相冲突的回答。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_stream.py`](test_stream.py) 核对 11 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 18 项，关键用例见 [`test_stream.py`](test_stream.py)。
 
 ```text
 各次订阅 20 2 20
@@ -61,4 +70,4 @@ python -m unittest -v test_stream.StreamTests.test_partial
 
 ## 验证边界
 
-用内存事件日志与迭代器复现流式协议，时刻和网络故障来自样本。不包含 HTTP 长连接，进程重启后不能恢复。
+app.py 用内存回放，含 16 条进度。收到任意上游分片后就不重试。live.py 用 FastAPI 测试客户端，省去进度和重试，正常时共四条事件。两个实验均使用合成分片，订阅断开不会取消任务，进程退出后历史清空。

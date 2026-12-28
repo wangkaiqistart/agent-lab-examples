@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="491" viewBox="0 0 432 491" role="img" aria-labelledby="title desc">
+<title id="title">一次 pi 运行的五个回合</title>
+<desc id="desc">预设回复先尝试提前结束，宿主给出缺项。第二轮搜索，第三轮一条回复读三份文件，第四轮生成说明，第五轮才满足路径验收。</desc>
+<style>
+svg{--bg:#f3f7fb;--paper:#fff;--edge:#b6c7d9;--ink:#142f42;--note:#405b70;--blue:#2559ae;--violet:#6940a3;--ok:#006b56;--stop:#a23920;--ice:#e6eeff;--lilac:#f0ebff;--mint:#dff5ed;--peach:#fff0e7}
+@media(prefers-color-scheme:dark){
+svg{--bg:#101921;--paper:#172633;--edge:#526579;--ink:#f0f6fd;--note:#b4c9d9;--blue:#95bdff;--violet:#ccb1ff;--ok:#80eacb;--stop:#ffb59e;--ice:#192d4c;--lilac:#302745;--mint:#143833;--peach:#402722}}
+text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+</style>
+<rect x="0" y="0" width="432" height="491" rx="14" fill="var(--bg)" stroke="none" stroke-width="1.4"/>
+<text x="18" y="27" fill="var(--ink)" font-size="21" font-weight="680" text-anchor="start" dominant-baseline="central">五轮回复，五次工具调用</text>
+<text x="414" y="27" fill="var(--note)" font-size="18" font-weight="550" text-anchor="end" dominant-baseline="central">pi 0.84.4</text>
+<text x="216" y="65" fill="var(--note)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">真实框架执行循环，模型使用预设回复</text>
+<rect x="16" y="91" width="400" height="62" rx="10" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>
+<circle cx="44" cy="122" r="14" fill="var(--paper)" stroke="var(--stop)" stroke-width="1.8"/>
+<text x="44" y="122" fill="var(--stop)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="71" y="109" fill="var(--stop)" font-size="19" font-weight="650" text-anchor="start" dominant-baseline="central">提前回答</text>
+<text x="71" y="134" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">缺少证据，追加 Follow-up</text>
+<text x="400" y="122" fill="var(--stop)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">0 次</text>
+<rect x="16" y="164" width="400" height="62" rx="10" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>
+<circle cx="44" cy="195" r="14" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="44" y="195" fill="var(--blue)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="71" y="182" fill="var(--blue)" font-size="19" font-weight="650" text-anchor="start" dominant-baseline="central">搜索 login</text>
+<text x="71" y="207" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">定位登录相关文件</text>
+<text x="400" y="195" fill="var(--blue)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">1 次</text>
+<rect x="16" y="237" width="400" height="62" rx="10" fill="var(--lilac)" stroke="var(--violet)" stroke-width="1.4"/>
+<circle cx="44" cy="268" r="14" fill="var(--paper)" stroke="var(--violet)" stroke-width="1.8"/>
+<text x="44" y="268" fill="var(--violet)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="71" y="255" fill="var(--violet)" font-size="19" font-weight="650" text-anchor="start" dominant-baseline="central">一次申请读取三个文件</text>
+<text x="71" y="280" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">路由、服务、仓储依次读取</text>
+<text x="400" y="268" fill="var(--violet)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">3 次</text>
+<rect x="16" y="310" width="400" height="62" rx="10" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>
+<circle cx="44" cy="341" r="14" fill="var(--paper)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="44" y="341" fill="var(--blue)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">4</text>
+<text x="71" y="328" fill="var(--blue)" font-size="19" font-weight="650" text-anchor="start" dominant-baseline="central">写入说明</text>
+<text x="71" y="353" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">artifacts/login-flow.md</text>
+<text x="400" y="341" fill="var(--blue)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">1 次</text>
+<rect x="16" y="383" width="400" height="62" rx="10" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>
+<circle cx="44" cy="414" r="14" fill="var(--paper)" stroke="var(--ok)" stroke-width="1.8"/>
+<text x="44" y="414" fill="var(--ok)" font-size="18" font-weight="680" text-anchor="middle" dominant-baseline="central">5</text>
+<text x="71" y="401" fill="var(--ok)" font-size="19" font-weight="650" text-anchor="start" dominant-baseline="central">报告完成</text>
+<text x="71" y="426" fill="var(--ink)" font-size="18" font-weight="550" text-anchor="start" dominant-baseline="central">宿主核对读写回执</text>
+<text x="400" y="414" fill="var(--ok)" font-size="19" font-weight="650" text-anchor="end" dominant-baseline="central">0 次</text>
+<text x="216" y="466" fill="var(--note)" font-size="18" font-weight="550" text-anchor="middle" dominant-baseline="central">说明内容是否准确，仍要对照源文件</text>
+</svg>

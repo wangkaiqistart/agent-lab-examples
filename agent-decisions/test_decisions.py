@@ -13,6 +13,15 @@ class DecisionTests(unittest.TestCase):
             next_step({"region": "南京", "warehouse": "BJ", "tomorrow": None}), "unknown"
         )
 
+    def test_delivery_needs_both_stock_and_carrier(self):
+        state = {"region": "南京", "warehouse": "BJ", "tomorrow": True}
+        self.assertEqual(next_step(state), "unknown")
+        self.assertEqual(next_step(dict(state, stock=0)), "find_stock")
+        self.assertEqual(next_step(dict(state, stock=True)), "unknown")
+        self.assertEqual(next_step(dict(state, stock=2)), "yes")
+        self.assertEqual(next_step(dict(state, stock=2, tomorrow=1)), "unknown")
+        self.assertEqual(next_step(dict(state, stock=2, tomorrow=False)), "no")
+
     def test_precondition(self):
         self.assertEqual(rank((0, 1))[0], "r2")
         self.assertEqual(choose(None, [2], 0, False), "ask")
@@ -31,3 +40,17 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(decide(state, 1), ("retry", ["C"]))
         state["C"] = "verified"
         self.assertEqual(decide(state, 0), "publishable")
+
+    def test_query_has_two_coordinates(self):
+        self.assertEqual(rank(iter([0, 1])), ["r2", "r1"])
+        for query in ((1,), (0, 1, 2), (True, 1), (1, float("nan"))):
+            with self.assertRaises(ValueError):
+                rank(query)
+
+    def test_do_not_infer_permission_or_budget(self):
+        self.assertEqual(choose("  ", [], 2, True), "ask")
+        self.assertEqual(choose("普通", [], 2, "false"), "rewrite_internal")
+        self.assertEqual(choose("普通", [], True, True), "insufficient")
+        state = {"A": "verified", "B": "timeout", "C": "timeout"}
+        self.assertEqual(decide(state, True), ("draft", ["B", "C"]))
+        self.assertEqual(decide(state, 1), ("retry", ["B", "C"]))

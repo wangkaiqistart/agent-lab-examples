@@ -1,3 +1,5 @@
+"""读取本地期望，分别核对动作和回答。在线对照需要主动开启。"""
+
 import asyncio
 import json
 from pathlib import Path
@@ -5,77 +7,49 @@ from pathlib import Path
 from agent_loop_demo import agent_loop
 
 
-def load_cases() -> list[dict]:
-    cases_path = Path(__file__).with_name("eval_cases.json")
-    return json.loads(cases_path.read_text(encoding="utf-8"))
+def load_cases():
+    return json.loads(Path(__file__).with_name("eval_cases.json").read_text(encoding="utf-8"))
 
 
-def find_matching_tool_call(tool_calls: list[dict], tool_name: str) -> dict | None:
-    for call in tool_calls:
-        if call["name"] == tool_name:
-            return call
-    return None
+def find_matching_tool_call(tool_calls, tool_name):
+    return next((c for c in tool_calls if c.get("name") == tool_name), None)
 
 
-def arguments_match_exact(call: dict, expected_arguments: dict) -> bool:
-    actual_arguments = call.get("arguments", {})
-    return all(actual_arguments.get(key) == value for key, value in expected_arguments.items())
+def arguments_match_exact(call, expected_arguments):
+    args = call["arguments"]
+    return all(args.get(k) == v for k, v in expected_arguments.items())
 
 
-def arguments_match_contains(call: dict, expected_arguments_contains: dict) -> bool:
-    """字符串中的一处 12 可以同时满足两次包含判断。
-    测试要另外检查算式和计算结果。"""
-    actual_arguments = call.get("arguments", {})
-    # 这是故意保留的弱判分。重复的词可以命中同一处，须结合实际结果再断言。
-    for key, tokens in expected_arguments_contains.items():
-        actual_value = str(actual_arguments.get(key, ""))
-        if not all(token in actual_value for token in tokens):
-            return False
-    return True
+def arguments_match_contains(call, expected_arguments_contains):
+    """反例：重复出现的片段会命中字符串的同一处。不能用来替代结果断言。"""
+    return all(
+        piece in call["arguments"].get(field, "")
+        for field, fragments in expected_arguments_contains.items()
+        for piece in fragments
+    )
 
 
-async def main() -> None:
-    cases = load_cases()
-    passed = 0
-    total = len(cases)
-
-    for idx, case in enumerate(cases, start=1):
+async def main():
+    for case in load_cases():
         result = await agent_loop(case["input"], verbose=False)
-        tool_calls = result["tool_calls"]
-        used_tools = [call["name"] for call in tool_calls]
-        answer = result["final_answer"]
-
-        matched_call = find_matching_tool_call(tool_calls, case["expect_tool"])
-        tool_ok = matched_call is not None
-        args_ok = tool_ok
-        if matched_call and "expect_arguments" in case:
-            args_ok = args_ok and arguments_match_exact(matched_call, case["expect_arguments"])
-        if matched_call and "expect_arguments_contains" in case:
-            args_ok = args_ok and arguments_match_contains(
-                matched_call, case["expect_arguments_contains"]
-            )
-        answer_ok = all(word in answer for word in case["expect_answer_contains"])
-        ok = tool_ok and args_ok and answer_ok
-        if ok:
-            passed += 1
-
-        print(
-            f"[case {idx}] ok={ok} "
-            f"tool_ok={tool_ok} args_ok={args_ok} answer_ok={answer_ok} "
-            f"tools={used_tools} duration_ms={result['duration_ms']}"
-        )
-        print(f"  input: {case['input']}")
-        if matched_call:
-            print(f"  matched_call: {matched_call}")
-        print(f"  answer: {answer}")
-
-    print(f"\nPass rate: {passed}/{total}")
+        action = find_matching_tool_call(result["tool_calls"], case["expect_tool"])
+        if not action or not arguments_match_exact(action, case.get("expect_arguments", {})):
+            raise ValueError("工具或参数不符")
+        if not arguments_match_contains(action, case.get("expect_arguments_contains", {})):
+            raise ValueError("缺少指定参数片段")
+        if not all(s in result["final_answer"] for s in case["expect_answer_contains"]):
+            raise ValueError("回答缺少预期信息")
+        receipts = [r for r in result["tool_results"] if r["toolCallId"] == action["id"]]
+        if len(receipts) != 1 or receipts[0]["details"].get("ok") is False:
+            raise ValueError("缺少成功回执")
 
 
 if __name__ == "__main__":
     import sys
 
-    if "--online" in sys.argv:
+    if sys.argv[1:] == ["--online"]:
         asyncio.run(main())
     else:
-        print("用 python replay_loop.py 回放，显式加 --online 才会请求模型。")
+        from replay_loop import replay
+
+        asyncio.run(replay({"cases": []}))

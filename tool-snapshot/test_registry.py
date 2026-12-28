@@ -30,6 +30,34 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(TypeError):
             self.view["weather"] = None
 
+    async def test_version_selects_the_original_handler(self):
+        warmer = AsyncMock(return_value={"temp": 30})
+        self.r.register("weather", Tool("v2", warmer))
+        self.assertEqual(await self.ask(), ("c7", "OK", {"version": "v1", "temp": 27}))
+        self.assertEqual(
+            await self.ask(self.r.snapshot()), ("c7", "OK", {"version": "v2", "temp": 30})
+        )
+        self.handler.assert_awaited_once_with("北京")
+        warmer.assert_awaited_once_with("北京")
+
+    async def test_blank_city_and_wrong_temperature_type(self):
+        for args in ({"city": "   "}, {"city": "北京", "extra": 1}):
+            self.assertEqual(await self.ask(args=args), ("c7", "INVALID_ARGUMENT", None))
+        self.handler.assert_not_awaited()
+        for value in ("27", True):
+            self.handler.return_value = {"temp": value}
+            self.assertEqual(await self.ask(), ("c7", "INVALID_OUTPUT", None))
+        self.assertEqual(self.handler.await_count, 2)
+
+    async def test_handler_failure_is_not_a_cancellation(self):
+        self.assertEqual(await self.ask(allowed="false"), ("c7", "PERMISSION_DENIED", None))
+        self.handler.assert_not_awaited()
+        self.handler.side_effect = RuntimeError("不应向模型回显内部消息")
+        self.assertEqual(await self.ask(), ("c7", "HANDLER_ERROR", None))
+        self.handler.side_effect = asyncio.CancelledError()
+        with self.assertRaises(asyncio.CancelledError):
+            await self.ask()
+
     async def test_six_failures(self):
         self.rt.disabled.add("weather")
         self.assertEqual(await self.ask(), ("c7", "TOOL_DISABLED", None))

@@ -50,7 +50,7 @@ class ToolRuntime:
             or not args["city"].strip()
         ):
             return reply("INVALID_ARGUMENT")
-        if not allowed:
+        if allowed is not True:
             return reply("PERMISSION_DENIED")
         if not self.available:
             return reply("DEPENDENCY_UNAVAILABLE")
@@ -59,6 +59,9 @@ class ToolRuntime:
                 data = await tool.handler(args["city"])
         except TimeoutError:
             return reply("TIMEOUT")
+        except Exception:
+            # 不把处理器堆栈回传给模型。任务取消仍交给外层处理。
+            return reply("HANDLER_ERROR")
         if not isinstance(data, dict) or set(data) != {"temp"} or type(data["temp"]) is not int:
             return reply("INVALID_OUTPUT")
         return reply("OK", {"version": tool.version, **data})

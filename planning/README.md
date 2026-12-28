@@ -1,6 +1,10 @@
 # 修改了计划，旧证据还能用吗？
 
-给会话过期问题增加一项修补，再让验证依赖它。对照依赖环、历史版本和同一版本的最新一次结果。
+先复现过期问题，再修补、做边界验证和回归。上游重新验证失败，交付还算完成吗？对照依赖图、计划版本和最新证据。
+
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/planning/)
+
+相关笔记　[Planning 与任务拆解](https://agent.wwkq.top/kb/lesson/planning/)
 
 ## 复现
 
@@ -25,13 +29,17 @@ python -m unittest discover -v
 
 [`plan.py · revise`](plan.py)　核对期望版本与剩余修订预算，新图通过后再一起换掉依赖和活动证据。
 
+### 坏计划不能消耗修订额度
+
+[`test_plan.py · test_failed_revisions_preserve_the_current_plan`](test_plan.py)　先留一条已完成记录，依次尝试引入环、重复依赖和错版本。核对计划、版本、额度、已完成集合和历史均不变。
+
 ### 验证证据会失效
 
 [`test_plan.py · test_late_failure`](test_plan.py)　上游出现更新的失败记录时，已经依赖旧结果的下游证据一并撤销。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_plan.py`](test_plan.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_plan.py`](test_plan.py)。
 
 ```text
 完成 5 待执行 []

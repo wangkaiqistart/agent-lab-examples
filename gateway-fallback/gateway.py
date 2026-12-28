@@ -143,10 +143,14 @@ def stream_with_fallback(req, messages, provider, trace):
             if emitted:
                 break
             continue
-        if emitted:
-            trace["status"] = "success"
-            yield "response.completed", model
+        # 正常结束却没有正文是内容异常，不按网络故障重发。
+        if not emitted:
+            trace["status"] = "failed"
+            yield "response.failed", "empty"
             return
+        trace["status"] = "success"
+        yield "response.completed", model
+        return
     trace["status"] = "failed"
     yield "response.failed", "interrupted" if emitted else "unavailable"
 

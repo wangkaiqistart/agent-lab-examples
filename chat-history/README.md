@@ -2,6 +2,10 @@
 
 用本地 HTTP 替身收集三份请求体。核对追问中的历史、工具回填次序和金额依据，再判断相同回复能证明什么。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/chat-history/)
+
+相关笔记　[用 Python 完成一次对话请求](https://agent.wwkq.top/kb/primer/chat-request/) · [把任务规则写进 Prompt](https://agent.wwkq.top/kb/primer/prompt-rules/) · [推理提示与可验证的答案](https://agent.wwkq.top/kb/primer/reasoning/) · [用消息角色串起一轮工具调用](https://agent.wwkq.top/kb/primer/tool-messages/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -32,7 +36,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_history.py`](test_history.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_history.py`](test_history.py)。
 
 ```text
 各次发送消息数 [2, 4, 2]
@@ -45,7 +49,7 @@ python -m unittest discover -v
 
 比较替身收到的两份请求，只有一份包含 A7，但两次回复相同。应断言请求中实际出现的证据，避免从最终文本倒推上下文。
 
-[查看断言 · `Messages.test_same_answer_missing_history`](test_history.py#L15)。在当前目录单独运行这项测试。
+[查看断言 · `Messages.test_same_answer_missing_history`](test_history.py#L16)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_history.Messages.test_same_answer_missing_history

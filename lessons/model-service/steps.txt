@@ -1,0 +1,34 @@
+## 1. 分步实现提示词
+
+第 1 步。在空目录建 Python 3.12 工程，依赖写入 requirements.txt，使用 Pydantic 2 和 unittest。contracts.py 定义 ModelRequest(request_id, model, messages)、ModelResponse(request_id, text, usage) 和 GatewayError(code, retryable)，消息有 role、content，用量可缺失。对象拒绝未知字段。
+service.py 定义调用方只依赖的 ModelPort、FakeAdapter.complete 和 GatewayService.invoke。注入返回序列，记录每次上游尝试的 request_id、attempt 和状态。先不重试，不连接外部服务。test_service.py 用 python3 -m unittest discover -v 验证正常、超时和限流，均保留请求编号，每次尝试只记一条。
+
+## 2. 分步实现提示词
+
+第 2 步。接续第 1 步的 ModelPort。在 adapters.py 实现兼容 Chat 的适配器，注入客户端，按白名单读取端点，凭据只取运行配置。关闭 SDK 自动重试，原始异常映射到 GatewayError，禁止记录认证头与正文。
+在 api.py 用 FastAPI 提供 POST /v1/chat/completions，规范化消息后调用 service.py。补齐依赖。用 TestClient 和模拟客户端测正常响应、未知字段、401、429、503 和超时。运行 python3 -m unittest discover -v，核对输入无效时上游 0 次，成功或上游报错时各 1 次。测试不访问外网。
+
+## 3. 分步实现提示词
+
+第 3 步。在第 2 步的 api.py、service.py 和 adapters.py 加 stream 分支，新增 events.py 归一化增量、用量、完成和错误，按 SSE 发送。首个非空文本出现时记录 TTFT，忽略空串。这里是一条请求对应一条流，客户端断开要向下游传递取消。
+用离线生成器测试空片段、首段后超时、取消与自然结束竞争。运行 python3 -m unittest discover -v，断言已发送正文时不重新生成，后台只记一个终态。客户端已断开时通过后台记录验收取消。
+
+## 4. 分步实现提示词
+
+第 4 步。保留第 3 步的流式行为。在 contracts.py 新增 TaskPlan，要求非空目标 goal、1 到 12 项步骤 steps、至少一项 completion_criteria 和布尔值 requires_tools。拒绝多余字段和空白步骤。
+在 adapters.py 区分原生 JSON Schema 和只支持 JSON 对象的两种端点，service.py 统一做本地校验。普通响应仅允许一次格式修复，截断或拒答立即停止。python3 -m unittest discover -v 分别测试两端点首次成功、修复后成功、持续非法和拒答，对照 1、2、2、1 次调用及错误记录。
+
+## 5. 分步实现提示词
+
+第 5 步。在第 4 步增加 router.py 和第二个离线端点。按请求协议、结构化能力、健康、剩余次数和时间过滤候选，记录 RouteDecision 与排除理由。冻结本次候选顺序，修复和切换共用预算。备用不支持当前协议时禁止调用。
+运行 python3 -m unittest discover -v。固定输入重复运行，核对首段前超时切换、首段后中断不切换、无兼容候选时调用数为 0、候选耗尽返回明确错误。为每次尝试保留独立编号。
+
+## 6. 分步实现提示词
+
+第 6 步。接续第 5 步，在 prompts.py 和 templates/ 管理 TaskPlan 的旧版与候选版。模板、变量约束、示例、工具声明、输出协议及模型参数组成一个版本。用 Jinja2 的 StrictUndefined 渲染，补齐依赖。缺变量须在调用前报错。
+按稳定的 run_id 分桶选择版本，调用时记录版本与内容指纹。运行 python3 -m unittest discover -v，用同一批样本比较两版，断言运行中更改配置时，重试、切换和修复仍使用原版本。
+
+## 7. 分步实现提示词
+
+第 7 步。在第 6 步的 service.py 统一处理截止时间、有限退避、租户请求速率与并发上限、供应商并发上限。新增 ledger.py，用 SQLite 按 run_id、step_id、call_id 和 attempt 区分任务、步骤、调用和尝试。每次尝试保留状态与价格版本，缺用量标为未知，重复回执不重复计费。
+用可控时钟和本地替身测试预算耗尽、限流、并发、迟到和重复回执。重试、切换和修复都占用同一任务预算。运行 python3 -m unittest discover -v，核对数据库行数和调用次数，分别汇总 TTFT、总延迟的 P50/P95、失败率及 429 比例，说明各自分母。保留七步的运行说明与测试结果。

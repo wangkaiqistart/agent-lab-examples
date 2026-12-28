@@ -2,6 +2,10 @@
 
 从四个输出时刻拆出首字等待、相邻间隔与总耗时，再用三档并发的服务目标选择容量。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/inference-latency/)
+
+相关笔记　[模型服务与推理部署](https://agent.wwkq.top/kb/lesson/inference-latency/) · [部署与可观测性复习清单](https://agent.wwkq.top/kb/lesson/operations-review/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -23,11 +27,11 @@ python -m unittest discover -v
 
 ### 同时限制三个条件
 
-[`latency.py · capacity`](latency.py)　先判断首输出、完成和错误率，再从合格样本里挑并发最高的一档。未测试的档位不参与推断。
+[`latency.py · capacity`](latency.py)　本实验要求首输出不超过 1000 毫秒、完成不超过 10000 毫秒，错误率严格低于 1%。只比较测过的合格档位。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_latency.py`](test_latency.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_latency.py`](test_latency.py)。
 
 ```text
 {'ttft': 400, 'itl': [50, 80, 50], 'tpot': 60.0, 'e2e': 580}
@@ -49,7 +53,7 @@ python -m unittest -v test_latency.Latency.test_end_has_overhead
 
 ## 换一个条件
 
-只保留一个输出时刻，检查平均间隔是否保持未知。把错误率提高到边界值，再看哪一档仍满足要求。
+把并发 4 的错误率调成 1%，最高合格档降到 2。再只保留首个输出时刻，平均间隔为 None，不能填 0。
 
 ## 验证边界
 

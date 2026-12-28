@@ -4,7 +4,11 @@
 def align(calls, results):
     """回复可以乱序送达，按请求编号重新匹配。
     重复结果或漏回都不应当被拼入消息历史。"""
-    ids = [call["id"] for call in calls]
+    ids = [call.get("id") for call in calls]
+    returned = [item.get("tool_call_id") for item in results]
+    # 两边都缺编号，也可能碰巧比较相等。先检查编号，再建立映射。
+    if any(not isinstance(key, str) or not key.strip() for key in ids + returned):
+        return "unmatched"
     replies = {item["tool_call_id"]: item["content"] for item in results}
     if len(set(ids)) != len(ids) or len(replies) != len(results):
         return "duplicate"

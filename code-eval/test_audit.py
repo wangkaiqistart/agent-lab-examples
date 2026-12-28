@@ -26,6 +26,18 @@ class AuditTests(TestCase):
         self.assertFalse(accept({**self.files, "c.py": "# TODO: 修订"}, report)["accepted"])
         self.assertEqual(accept(self.files, report * 2)["duplicates"], 1)
 
+    def test_tokenization_errors_are_not_empty_files(self):
+        files = {
+            **self.files,
+            "broken.py": "# TODO: 不完整\nresult = (",
+            "quote.py": 'text = "缺少结束引号',
+        }
+        result = accept(files, list(scan(self.files)))
+        self.assertFalse(result["accepted"])
+        self.assertEqual(result["unscanned"], ["broken.py", "quote.py"])
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(result["extra"], [])
+
     def test_empty(self):
         self.assertTrue(accept({}, [])["accepted"])
 

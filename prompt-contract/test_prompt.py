@@ -21,6 +21,15 @@ class PromptTests(unittest.TestCase):
         """
         self.assertIn("{{ task }}", render_prompt(replace(self.ctx, code="{{ task }}"))[0])
 
+    def test_empty_fields(self):
+        for field in ("task", "filename", "code"):
+            for value in ("", "   ", "\t", None):
+                with (
+                    self.subTest(field=field, value=value),
+                    self.assertRaisesRegex(ValueError, field),
+                ):
+                    render_prompt(replace(self.ctx, **{field: value}))
+
     def test_hash(self):
         original = render_prompt(self.ctx)
         self.assertEqual(original, render_prompt(replace(self.ctx, run_summary="另一个摘要")))

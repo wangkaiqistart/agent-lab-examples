@@ -2,6 +2,10 @@
 
 临时目录内运行一个固定的 Python 测试。分别检查退出码、预期报告、读取范围和环境回收。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/workspace/)
+
+相关笔记　[Sandbox 执行边界](https://agent.wwkq.top/kb/lesson/workspace/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_workspace.py`](test_workspace.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_workspace.py`](test_workspace.py)。
 
 ```text
 ok {'exit': 0, 'export': 'accepted', 'removed': True}
@@ -58,4 +62,4 @@ python -m unittest -v test_workspace.WorkspaceTests.test_missing
 
 ## 验证边界
 
-真实创建临时目录和子进程，只运行同目录的固定脚本。临时工作目录和 Python 隔离模式都不是系统沙箱，未启动容器或外部执行服务。
+研究实验只接收 report.json，最多 4096 字节，只含布尔字段 passed 且值为真。单文件练习另用 reports/result.json，最多 1024 字节，提取 passed 和 failed 两个计数。这里只执行固定脚本，临时目录和 Python 隔离模式不提供系统级隔离。

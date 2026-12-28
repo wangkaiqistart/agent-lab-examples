@@ -2,6 +2,10 @@
 
 把退款权限、申请金额与已批金额做 27 种组合。再模拟支付端已经受理，但调用方还没有收到回执。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/refund-approval/)
+
+相关笔记　[工具治理与权限](https://agent.wwkq.top/kb/lesson/refund-approval/) · [Agent 自主性的五个层级](https://agent.wwkq.top/kb/primer/autonomy/) · [低代码与全代码的选择](https://agent.wwkq.top/kb/primer/low-code/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_approval.py`](test_approval.py) 核对 7 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_approval.py`](test_approval.py)。
 
 ```text
 组合 27 实际受理 2
@@ -55,8 +59,8 @@ python -m unittest -v test_approval.TestApproval.test_race
 
 ## 换一个条件
 
-把 30 元改成 300 元，重复消费审批，再切换到同键不同参数。检查拒绝码、受理记录与 handler 计数。
+同一订单首次申请 R7 退 30 元，余额 369 元。给 R7 补发票据，余额仍为 369 元。另提 R8 退 30 元，取得单独批准后才会降到 339 元。
 
 ## 验证边界
 
-单进程合成订单，整数金额单位为元。只操作内存，未执行真实支付。锁覆盖单实例，跨服务场景还需在业务侧核对申请键和回执。
+本例以整数元计价，申请键是租户、用户和 R7 的组合。对应单文件练习以整数分计价，按用户与申请号 R1 查回执。两者都把申请号与批准票据分开。锁只保护当前实例，未调用支付系统。

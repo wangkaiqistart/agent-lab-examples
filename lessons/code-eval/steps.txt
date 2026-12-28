@@ -1,0 +1,252 @@
+## 1. 分步实现提示词
+
+任务：以 project2 为基础，实现「接收任务并建立运行上下文」——一句话目标和任务类型进来，装配出这次运行的有效策略。
+
+【涉及文件】
+  src/cli.ts        入口：接收目标、--task、--dir 与权限参数
+  src/platform.ts   buildPlatform：装配 config / sandbox / store / registry / policy / runtime
+  src/config.ts     loadConfig：读 config/platform.yaml，HITL 参数可从环境变量覆盖
+  src/tasks.ts      resolveTask / applyTask：按 --task 或关键词路由，再做配置合并
+  src/sandbox.ts    按合并后的 sandbox 建边界
+
+【做到】
+  优先级固定：platform.yaml 默认值 < 任务条目 < 命令行 --dir
+  生成 Run ID 并落库；确认本次动作来自离线脚本还是真实模型，写进运行记录
+  未知任务类型、或目标不匹配任何条目时直接报错，不默默兜底
+
+【验收】
+  不带 --task 时按关键词路由到对应任务；--dir 覆盖任务里的 workspace
+  路由失败抛错，错误信息指出可选任务类型
+  一次运行的所有模块共享同一份运行上下文（预算、工具范围、读写权限）
+
+## 2. 分步实现提示词
+
+任务：以 project3/v2 为基础，实现「建立计划并准备模型输入」——把任务简报、工具定义与历史观察组装成受预算约束的一轮输入。
+
+【涉及文件】
+  src/pi/prompt-client.ts   渲染系统提示词（读 config/prompts.yaml；gateway 与 local 两个来源）
+  config/prompts.yaml       任务简报、交付物等变量模板
+  src/context-budget.ts     组装前检查输入预算
+
+【做到】
+  提示词带上任务简报与交付物路径：领了任务就按那一类说话
+  本轮工具定义与执行校验用同一份来源（模型看到的参数要求 = Runtime 校验的要求）
+  请求前检查整体输入预算，超限则停止本轮并说明原因
+
+【验收】
+  prompts.yaml 改一行，下一轮提示词跟着变；离线脚本路径与真实模型共用同一份上下文
+  输入超预算时本轮不发请求，停止原因可查
+
+## 3. 分步实现提示词
+
+任务：以 project3/v2 为基础，实现「接收工具调用，进入 Runtime」——模型提出的调用，必须先过校验、权限、预算和审批四道检查。
+
+【涉及文件】
+  src/contract.ts     contractRulesFor / verifyContracts：参数契约与补充规则
+  src/policy.ts       可见性与权限判断
+  src/registry.ts     工具注册与查询
+  src/runtime.ts      invoke / gateForPi：校验 → 权限 → 预算 → 审批
+  src/loop-guard.ts   调用预算与重复调用护栏
+
+【做到】
+  参数不合法不得进入 handler，返回结构化错误并保留 toolCallId
+  需要审批的调用先保存待执行操作，进入等待状态；未批准不得写入
+  同一张审批单只能被一条执行路径领取，重复通知不产生重复副作用
+
+【验收】
+  read_file 的 path 传成数字：handler 调用次数为 0
+  待审批写入未批准时文件保持不变；批准后执行的正是获批的那次操作
+
+## 4. 分步实现提示词
+
+任务：以 project3/v2 为基础，实现「在执行边界内调用工具」——十件仓库工具只在沙箱允许的范围内生效。
+
+【涉及文件】
+  src/sandbox.ts    路径边界 check、deny_read / deny_write、命令与输出上限
+  src/tools/*.ts    十个工具的 handler（fs-read / fs-write / exec / git）
+
+【做到】
+  所有文件路径先过沙箱边界；子进程环境剔除疑似密钥变量
+  命令执行带超时与强制结束；单次输出按字符上限截断
+  结果保留退出码、错误类型、是否超时和必要的文件/日志引用
+
+【验收】
+  ../../outside.txt 这类路径被边界拒绝，错误来自正确的检查层
+  超时命令被结束，结果里 timed_out 为 true
+
+## 5. 分步实现提示词
+
+任务：以 project3/v2 为基础，实现「保存结果并更新进度」——结果入库、上下文受控地进入下一轮。
+
+【涉及文件】
+  src/store.ts            审计与 Trace 落库（platform.db）
+  src/context-budget.ts   clipForAudit（入库截断 + 全量哈希）、renderContext（历史压缩）
+  src/loop-guard.ts       记账：turns / toolCalls / tokens / cost
+
+【做到】
+  结果与原调用编号关联；审计保存“发生过什么”，不保存全文
+  进模型的观察有长度上限，完整结果留在产物里可回查
+  较早步骤压成一行摘要，保留目标、未解决失败和证据引用
+
+【验收】
+  长日志入库被按行截断且带 full_sha256；模型看到 truncated 标记
+  第三轮时第一步原文不在上下文里，只剩一行摘要；调用与结果配对完整
+
+## 6. 分步实现提示词
+
+任务：以 project3/v2 为基础，实现「检查继续还是结束」——结束不等于完成，证据齐了才算交付。
+
+【涉及文件】
+  src/deliverable.ts       交付物核对：写工具落盘、成功写入、未被覆盖
+  src/loop-guard.ts        预算耗尽时给出停止原因
+  src/pi/agent-runner.ts   Loop 收口与最终状态
+
+【做到】
+  模型提出结束时，核对交付物路径、测试结果和改动范围，缺什么报什么
+  证据不足时受剩余预算约束地继续，或停止并报告未完成
+  区分“执行状态”与“验收结果”；没有模型调用的测试标“不适用”
+
+【验收】
+  Agent 正常结束但交付物不存在：验收判失败，状态与原因可查
+  预算耗尽时停止并保留停止原因；未完成任务不会被计为完成
+
+## 7. 分步实现提示词
+
+任务：以 agent-tool-runtime-pi-v2（阶段二的工具运行时）为基础，生成 project3/v2——把第三章的 Loop、Planning、Checkpoint、Sandbox、Harness 与 LangGraph 审批组合成一台 Codebase Agent：十件仓库工具在沙箱边界内执行，参数先过契约校验，敏感操作过人审批，上下文受预算约束，代码理解与测试修复两类任务开箱可跑。
+
+【工程目录】
+project3/
+  samples/1_login_demo/          代码理解样本（只读，只写一份文档）
+  samples/2_bug_fix/demo-app/    测试修复样本（跑测试、只改 src）
+  v2/
+    src/
+      cli.ts               命令行入口
+      config.ts            平台配置加载与类型
+      platform.ts          装配 config / sandbox / store / registry / policy / runtime
+      tasks.ts             任务解释器（tasks.yaml → TaskConfig）
+      domain.ts            领域类型（ManagedTool / ToolRuntimeError / ExecutionContext）
+      registry.ts          工具注册表
+      policy.ts            可见性与权限判断
+      contract.ts          参数契约（补充规则 + 渲染）
+      runtime.ts           工具执行：校验 → 权限 → 预算 → 审批 → 执行
+      sandbox.ts           工作区边界：路径与拒绝名单、命令、超时
+      store.ts             本地账本（SQLite）
+      loop-guard.ts        预算与重复调用护栏
+      context-budget.ts    上下文渲染与压缩
+      deliverable.ts       交付物核对
+      name-mapping.ts      内部名 ↔ 模型可见名
+      tools/               args / clip / fs-shared / fs-read / fs-write / exec / git / index
+      pi/                  provider / prompt-client / decider / agent-runner / coding-agent-extension
+      hitl/client.ts       审批 HTTP 客户端
+    config/
+      platform.yaml        模型、预算、沙箱、策略、审批的公共约束
+      tasks.yaml           任务知识（每类任务一个条目）
+      prompts.yaml         系统提示词模板
+      scripts/*.yaml       离线决策脚本（可逐字重跑）
+    hitl/
+      service.py           LangGraph 审批服务（FastAPI）
+      graph.py             审批图（谁能批、能否自批）
+    tests/unit/            单测，每件能力一份 kg_*.test.ts
+    data/platform.db       运行账本（首次运行自动创建）
+
+【依赖与环境】
+  Node >= 22.19；
+  TypeScript 用 tsx 直接跑：node --import tsx src/cli.ts
+  运行时依赖：@earendil-works/pi-agent-core / pi-ai / pi-coding-agent（0.87.1）、commander、typebox、yaml
+  开发依赖：tsx、typescript、vitest；
+  Python 侧见 hitl/requirements.txt
+
+【配置字段规格】
+  platform.yaml
+    gateway: base_url / api_key_env / prompt_name / prompt_version
+    prompt: source(local|gateway) / file
+    model: provider_id / id / name / context_window / max_tokens / 三个单价
+    runtime: database / max_turns / max_tool_calls / max_repeated_call / max_total_tokens / max_cost_usd / max_duration_ms / context{keep_recent_turns,audit_max_lines,audit_max_chars}
+    hitl: mode(disabled|http) / gate(auto|none|工具名单) / base_url / api_key_env / approvers / timeout_ms / wait_timeout_ms
+    policy: role_permissions / agent_tool_allowlist
+    sandbox: root / deny_read / deny_write / max_read_chars / max_output_chars / max_capture_bytes / command_timeout_ms / kill_grace_ms / secret_env_pattern
+    tools: test_command（没领任务时的兜底）
+    tasks: file
+  tasks.yaml（每类任务一个条目）
+    display_name / match[] / workspace / script / brief / deliverable / test_command / budget{max_turns,max_tool_calls} / deny_write_extra[] / approval{gate,via,approvers}
+  prompts.yaml
+    required_variables + template；变量：tenant_id / user_id / agent_name / task_name / task_brief / deliverable
+  scripts/*.yaml
+    steps[].text + steps[].tool_calls[].name/args
+
+【十件工具的契约】
+    工具 | 输入 | 输出
+    list_files | 相对目录、匹配条件、数量上限 | 文件路径列表、是否截断
+    search_code | 搜索内容、搜索范围、结果上限 | 命中文件、行号、片段、是否截断
+    read_file | 文件路径、可选的起始行与读取范围 | 文件内容、实际行号范围、是否截断
+    read_directory | 目录路径 | 当前目录的直接子项及类型
+    write_file | 文件路径、写入内容、覆盖规则 | 写入路径、创建或覆盖结果
+    apply_patch | 目标文件、补丁内容 | 应用结果、变更摘要及失败时的匹配问题
+    run_test | 允许的测试目标或配置标识 | 退出码、测试摘要、输出日志、是否超时
+    run_command | 命令及参数、工作目录、时限 | 退出码、标准输出、标准错误、是否超时
+    git_diff | 可选的路径范围 | 实际差异、涉及的文件、是否截断
+    git_status | 可选的路径范围 | 已修改、未跟踪等文件状态
+
+    参数用 typebox 定义，执行前统一经过 contract 校验。
+    risk 分三档（read / write / execute）：read 自动执行，write 与 execute 按任务策略进审批。
+
+【CLI 子命令】
+  tools / contract / tasks / agent / approvals（list|tickets|decide|execute）/ audit / trace
+  agent 支持 --task / --dir / --script / --decider(real|auto|mock) / --roles
+
+【本地账本】
+  data/platform.db 三张表：audit_records（谁调了什么、结果与耗时）、trace_events（每轮上下文渲染等事件）、approvals（待批与已批的写操作）。
+
+【验收 AC】
+  AC-1 npm test 全绿：每件能力至少一份单测（契约 / 运行时 / 沙箱 / 工具 / 任务 / 审批 / 上下文 / 决策器 / 护栏 / 提示词）
+  AC-2 任务一离线跑通：--decider mock 走 understand-login.yaml，停在写文件审批，批准并执行后生成 artifacts/login-flow.md
+  AC-3 任务二离线跑通：run_test 第一步即被门口拦下（AWAITING_APPROVAL），批准后打补丁、复跑、git_diff
+  AC-4 参数错误的调用不进入 handler；越界路径被沙箱拒绝
+  AC-5 长输出被截断、旧步骤压成一行摘要，审计留全量哈希
+
+【明确不做】
+  - 不做跨任务批量评估入口（cli eval 留给后续）
+  - 不接 MCP：十件工具走 pi 的 registerTool 扩展点
+  - 不修改样本已有测试来让它变绿：tests/** 由沙箱拒绝写入
+  - 不引入向量召回与长期记忆：短期记忆就是受预算约束的对话
+
+## 8. 分步实现提示词
+
+任务：以 project3/v2 为基础，做一轮验收驱动的优化，把已知限制补成能力。按优先级逐项做，每改一项都补齐单测，npm test 必须全绿，默认配置下的对外行为保持不变。
+
+【优化项 1：受控新增测试（最高优先）】
+  现状：tasks.yaml 的 fix_tests 用 deny_write_extra: ["tests/**"] 把测试目录整体封死，
+        于是“补充测试”这个任务目标无法完成，只能修源码。
+  目标：允许 Agent 在受控位置新增测试，同时保护已有测试。
+  要求：
+    - sandbox 增加“允许写入”例外：命中 deny_write 但在 allow_write 名单内的路径放行；默认为空，不影响既有行为
+    - tasks.yaml 的 fix_tests 增加 allow_write_extra: ["tests/generated/**"]，deny_write_extra 保持 ["tests/**"]
+    - 样本 package.json 的 test 脚本改为匹配子目录（tests/**/*.test.ts）：这属于样本准备，不由 Agent 执行
+    - brief 写明：新增测试只写到 tests/generated/，已有测试一行不改；靠改测试让红用例变绿仍被拒绝
+    - 验收：新增测试路径可写；tests/ 下已有文件仍被拒绝；run_test 能跑到新增测试
+
+【优化项 2：评估入口 cli eval】
+  现状：README 与 8.3 都说明没有统一评估入口。
+  目标：新增 cli eval，依次跑两类任务并汇总报告。
+  要求：
+    - 每类任务使用独立工作副本与独立账本，避免互相污染
+    - 报告字段：任务名 / Run ID / 决策来源 / 执行状态与停止原因 / 验收结论 / 工具调用与审批次数 / 耗时与 token / 产物与差异引用 / 未覆盖项
+    - 待审批任务记为“待审批”，不得计为完成；自动生成报告不等于自动批准
+    - 输出 JSON 与 Markdown 两份（artifacts/eval_report.md）
+    - 验收：两类任务各跑一次，报告字段齐全，失败可定位
+
+【优化项 3：提示词变量清单】
+  prompts.yaml 的 required_variables 只列了 tenant_id / user_id / agent_name，
+  模板实际还用了 task_name / task_brief / deliverable——补齐清单，缺变量时报错，而不是静默留占位符。
+
+【优化项 4：清理遗留配置】
+  config/gateway.yaml 在 v2 里没有任何引用（提示词来源是 local），确认后删除，避免“两处配置”的误读。
+
+【优化项 5：任务一样本口径】
+  scripts/understand-login.yaml 没有读 src/middleware/auth-middleware.ts，
+  与“阅读路由、中间件、Service、数据库”的说明不一致——补一次 read_file，或在文档中标注中间件为可选。
+
+【通用要求】
+  - 每项改动都补/改单测；不改现有测试的断言来“绕过”新行为
+  - sandbox 默认配置下行为与现在完全一致，新字段默认为空
+  - 改动同步到 README（新增字段与命令）

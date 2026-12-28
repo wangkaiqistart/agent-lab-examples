@@ -43,3 +43,13 @@ class Basics(unittest.TestCase):
                 validate(role, text)
         with self.assertRaises(ValidationError):
             Request.model_validate({"messages": []})
+
+    def test_user_can_add_another_line(self):
+        rows = [
+            {"role": "user", "content": text} for text in ("哪天发版？", "我问的是客户端。")
+        ]
+        self.assertEqual(Request(messages=rows).messages[-1].content, "我问的是客户端。")
+        rows[-1]["content"] = None
+        self.assertEqual(last_question(rows), "哪天发版？")
+        with self.assertRaises(ValidationError):
+            Request(messages=rows)

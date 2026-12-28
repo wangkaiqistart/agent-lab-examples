@@ -27,7 +27,7 @@ def inspect_report(row, revision, sources):
     字面匹配仅说明内容存在，不能证明测试检查了订单属主。"""
     if row.revision != revision or row.issue != ASSIGNMENTS[row.task]:
         return "wrong_scope"
-    if not row.claim.strip() or not row.quote.strip():
+    if any(not isinstance(text, str) or not text.strip() for text in (row.claim, row.quote)):
         return "missing_text"
     # 只用分派时给出的材料查证，不把返回的文件名当成本地路径打开。
     if row.source not in sources or row.quote not in sources[row.source]:

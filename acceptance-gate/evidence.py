@@ -44,6 +44,9 @@ def observe(path, scope, *, cancel=False, after_run=None):
 def verdict(history, current, required):
     """新失败或取消不能被旧通过掩盖。
     即便测前测后相同，交付时仍要再比较当前内容。"""
+    required = tuple(required)
+    if not required:
+        raise ValueError("缺少验收范围")
     latest = {record.scope: record for record in history}
     missing = []
     for scope in required:
@@ -55,8 +58,6 @@ def verdict(history, current, required):
             or not row.before == row.after == current
         ):
             missing.append(scope)
-    if not required:
-        raise ValueError("缺少验收范围")
     return missing
 
 

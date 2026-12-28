@@ -1,6 +1,10 @@
 # 决策没通过校验，工具会执行吗？
 
-给模型三次返回机会，记录每次的错误路径。检查搜索只发生在完整校验之后，以及哪种缓存还能用。
+一次决策允许首次生成和两次纠正。如果连续三次缺少 query，程序何时可以返回缓存？检查两组生成次数与实际搜索次数。
+
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/structured-repair/)
+
+相关笔记　[结构化输出与自动修复](https://agent.wwkq.top/kb/lesson/structured-repair/)
 
 ## 复现
 
@@ -20,7 +24,7 @@ python -m unittest discover -v
 
 ### 提取可修复的错误
 
-[`decision.py · validate_decision`](decision.py)　只保留字段路径和分类，不回显整个原始输入。协议错误进入修复流程，其他异常直接上抛。
+[`decision.py · validate_decision`](decision.py)　校验器只返回字段路径和错误类别。修复函数另附上一次原始回复，让替身区分错误内容和已有观察。
 
 ### 先让候选合格
 
@@ -36,7 +40,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_decision.py`](test_decision.py) 核对 8 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_decision.py`](test_decision.py)。
 
 ```text
 failed 生成 3 搜索 0
@@ -57,7 +61,7 @@ python -m unittest -v test_decision.Rules.test_never_search_on_failure
 
 ## 换一个条件
 
-先删掉 query，再把 query 显式写成 null。检查两次的错误码，观察最后一轮仍不合格时工具执行次数。
+先删掉 query，再把它写成 null，比较缺键与字段组合错误。让三次决策输出都不合格，分别给出 300 秒和 301 秒前的同任务 v1 缓存。前者可降级，后者失败，两组都不应搜索。
 
 ## 验证边界
 

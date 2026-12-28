@@ -159,7 +159,12 @@ def create_app(db_file, send, identity, limit=10):
                 headers={"X-Request-ID": rid},
             )
         response.headers["X-Request-ID"] = rid
-        text = call_json(router, send, paths, request, record)
+        try:
+            text = call_json(router, send, paths, request, record)
+        except HTTPException as exc:
+            # FastAPI 为异常另建响应。保留同一编号，调用方才能查到失败的每次尝试。
+            exc.headers = {**(exc.headers or {}), "X-Request-ID": rid}
+            raise
         return (
             {"output_text": text}
             if api_type == "responses"

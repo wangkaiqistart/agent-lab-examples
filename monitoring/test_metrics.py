@@ -30,3 +30,18 @@ class Metrics(unittest.TestCase):
     def test_invalid_window(self):
         with self.assertRaises(ValueError):
             list(alerts([(2, 100, 20)]))
+
+    def test_unknown_and_missing_labels(self):
+        result = aggregate(["unknown"], [("cancel", 5)], [(True, None)], [([], None)])
+        self.assertEqual(result["未知"], 1)
+        self.assertEqual(result["接管"], (0, 1))
+        for measure in ["选择正确", "检索命中", "模型失败"]:
+            self.assertEqual(result[measure], (0, 0))
+
+    def test_counter_types_and_order(self):
+        for rows in [[(0, True, 100)], [(2, 9, 60), (1, 9, 60)], [(0, 5, 50.5)]]:
+            with self.assertRaises(ValueError):
+                list(alerts(rows))
+        for tools in [[(True, 2)], [(0, False)]]:
+            with self.assertRaises(ValueError):
+                aggregate([], [], tools, [])

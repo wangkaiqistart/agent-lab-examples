@@ -15,6 +15,17 @@ class Intuition(unittest.TestCase):
         with self.assertRaises(ValueError):
             activated([(3, 3)])
 
+    def test_invalid_expert_ids(self):
+        for groups in ([(True, 2)], [(1.0, 2)], [(0, 3)], [(2, 9)], iter(())):
+            with self.assertRaises(ValueError):
+                activated(groups)
+
+    def test_read_weights_once(self):
+        self.assertEqual(weighted(iter([0.2, 0.8]), [10, 30]), 26)
+        for weight in (float("nan"), True, float("inf")):
+            with self.assertRaises(ValueError):
+                weighted([weight], [12])
+
     def test_wrong_value(self):
         """金额字段类型正确，就能给满分吗？
 
@@ -30,3 +41,7 @@ class Intuition(unittest.TestCase):
         from window import remaining
 
         self.assertEqual((remaining, active, total), (294, 40, 100))
+
+    def test_same_experts_reversed_order(self):
+        self.assertEqual(activated([(2, 5), (5, 2)]), 40)
+        self.assertEqual(activated([(2, 5), (5, 8)]), 50)

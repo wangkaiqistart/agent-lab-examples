@@ -42,3 +42,10 @@ class Cache(unittest.TestCase):
         self.assertEqual(schedule(1, 1)[:2], (44, 880))
         self.assertEqual(schedule(8, 1)[:2], (9, 355))
         self.assertLess(schedule(8, 4)[1], 355)
+
+    def test_interactive_jobs_follow_background(self):
+        self.assertEqual(schedule(8, 1)[2], [295, 315, 335, 355])
+        self.assertEqual(schedule(8, 4), (9, 110, [75, 75, 75, 95]))
+        for args in [(False, 1), (8, 0), (None, 2), (1, "4")]:
+            with self.assertRaises(ValueError):
+                schedule(*args)

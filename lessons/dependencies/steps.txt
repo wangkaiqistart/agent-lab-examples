@@ -1,0 +1,7 @@
+## 1. 分步实现提示词
+
+在空目录用 Bash 写 init_project.sh，目标环境是 macOS 或 Linux、Python 3.12 和 Git。只在新建的练习目录内操作。
+1. 只接收一个以英文字母开头、后接字母数字或 _ 和 - 的项目名。拒绝空参数、路径及已存在的目录。初始化 main 分支、.venv、src、tests、.gitignore 和 README，不自动提交或推送。
+2. 运行清单固定 FastAPI 0.168.4、Pydantic 2.14.4、uvicorn 0.58.0。开发清单引用运行清单并增加 httpx2 2.18.2 和 pytest 9.2.0。脚本只生成文件，安装步骤写在 README 里。
+3. src/main.py 提供 GET /health 返回 {"status":"ok"}，GET /agents 接受 limit，默认 10，范围 1 到 50，返回 limit 和空 items。tests/test_api.py 用 TestClient fixture 测健康检查，参数化验证 1、50 成功，0、51、one 三种输入返回 422 并定位到 query.limit。
+4. 用生成的解释器运行 pytest，共 6 项。在副本中把上限改成 51，检查失败用例和退出码。再验证重复执行不会覆盖文件，Git 忽略 .env 和 .venv。给出本地分支和提交步骤。

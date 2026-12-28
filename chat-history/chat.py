@@ -4,10 +4,8 @@ import json
 
 import httpx
 
-sent = []
 
-
-def responder(request):
+def responder(request, sent):
     """按调用次数返回文字，不读取订单内容。
     缺失历史时仍能返回看似正确的答案。"""
     body = json.loads(request.content)
@@ -24,21 +22,29 @@ def ask(client, messages, model="demo"):
     return result.json()["choices"][0]["message"]
 
 
-history = [{"role": "system", "content": "只引用已提供的订单信息"}]
-with httpx.Client(
-    transport=httpx.MockTransport(responder), base_url="https://example.invalid", timeout=5
-) as client:
-    history.append({"role": "user", "content": "我的订单编号是 A7"})
-    history.append(ask(client, history))
-    history.append({"role": "user", "content": "查一下它"})
-    reply = ask(client, history)
-    incomplete = ask(client, [history[0], history[-1]])
-assert sent[1] == history
-assert sent[1][-2] == {"role": "assistant", "content": "订单 A7"}
-assert reply["content"] == "准备查询 A7"
-assert reply == incomplete
-assert all("A7" not in msg["content"] for msg in sent[2])
+def replay():
+    """每次实验使用独立记录，导入模块不会触发请求。"""
+    sent = []
+    history = [{"role": "system", "content": "只引用已提供的订单信息"}]
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda req: responder(req, sent)),
+        base_url="https://example.invalid",
+        timeout=5,
+    ) as client:
+        history.append({"role": "user", "content": "我的订单编号是 A7"})
+        history.append(ask(client, history))
+        history.append({"role": "user", "content": "查一下它"})
+        reply = ask(client, history)
+        incomplete = ask(client, [history[0], history[-1]])
+    assert sent[1] == history
+    assert sent[1][-2] == {"role": "assistant", "content": "订单 A7"}
+    assert reply["content"] == "准备查询 A7"
+    assert reply == incomplete
+    assert all("A7" not in msg["content"] for msg in sent[2])
+    return sent, reply, incomplete
+
 
 if __name__ == "__main__":
+    sent, reply, incomplete = replay()
     print("各次发送消息数", [len(row) for row in sent])
     print("回复相等", reply == incomplete, "请求相等", sent[1] == sent[2])

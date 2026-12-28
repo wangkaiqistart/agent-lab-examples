@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流式对话测试</title>
+<style>
+  body { margin: 8vh auto; max-width: 38rem; padding: 1rem; font: 1rem/1.65 system-ui; }
+  form { display: grid; gap: .8rem; }
+  textarea, button, select { font: inherit; padding: .5rem; }
+  output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1rem; }
+</style>
+<h1>流式对话测试</h1>
+<form>
+  <label>使用模型 <select required id="models"></select></label>
+  <textarea required aria-label="消息" rows="3">你好</textarea>
+  <label><input type="checkbox" checked> 逐段显示</label>
+  <button type="submit">发送</button>
+  <button type="button" disabled>停止</button>
+</form>
+<output aria-live="polite"></output>
+<p role="status"></p>
+<script type="module">
+const $ = selector => document.querySelector(selector);
+const out = $("output"), status = $("p"), form = $("form");
+const send = $("button[type=submit]"), stop = $("button[type=button]");
+let controller;
+stop.onclick = () => controller?.abort();
+form.onsubmit = async e => {
+    e.preventDefault();
+    const stream = $("input").checked;
+    const model = $("select").value;
+    if (model !== "demo" && !confirm("将请求在线模型，可能产生费用。继续吗？")) return;
+    send.disabled = true;
+    stop.disabled = false;
+    status.textContent = "接收中";
+    controller = new AbortController();
+    out.textContent = "";
+    try {
+        const resp = await fetch(stream ? "/chat/stream" : "/chat", {
+            method: "POST", signal: controller.signal,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({model, messages: [{role:"user", content:$("textarea").value}]})
+        });
+        if (!resp.ok) throw new Error("请求失败 " + resp.status);
+        if (stream) {
+            const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
+            let buffer = "", finished = false;
+            try {
+                while (!finished) {
+                    const {done, value} = await reader.read();
+                    if (done) throw new Error("连接提前结束");
+                    buffer += value;
+                    const parts = buffer.split(/\r?\n\r?\n/);
+                    buffer = parts.pop();
+                    for (const part of parts) {
+                        if (!part.startsWith("data: ")) continue;
+                        const data = part.slice(6);
+                        if (data === "[DONE]") { finished = true; break; }
+                        const item = JSON.parse(data);
+                        if (item.error) throw new Error(item.error);
+                        if (item.token) out.textContent += item.token;
+                    }
+                }
+            } finally {
+                await reader.cancel();
+            }
+        } else {
+            out.textContent = (await resp.json()).content;
+        }
+        status.textContent = "完成";
+    } catch (err) {
+        status.textContent = err.name === "AbortError" ? "已停止" : err.message;
+    } finally {
+        send.disabled = false;
+        stop.disabled = true;
+    }
+};
+try {
+    const {models} = await (await fetch("/models")).json();
+    for (const m of models) $("select").add(new Option(m.name, m.id));
+    if (!models.length) status.textContent = "没有可用模型";
+} catch {
+    status.textContent = "无法加载模型列表";
+}
+</script>
+</html>

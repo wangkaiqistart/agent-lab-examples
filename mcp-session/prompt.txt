@@ -1,0 +1,11 @@
+在独立空目录用 Python 3.12 完成以下离线实验。只用标准库。
+
+用 Python 子进程演示 MCP 的 stdio 消息子集，协议版本固定为 2025-11-25。只从同一目录启动 server.py。用标准输入输出收发每行一条的 JSON-RPC 2.0 消息，日志不能混入协议输出。这个练习不需要 SDK。
+
+1. 宿主依次发送 initialize、notifications/initialized、tools/list。核对版本、能力与工具的输入约束，只把 get_order 映射为 orders_get_order。调用工具时把限定名还原，JSON-RPC 请求号和模型工具调用号分别跟踪。验证服务响应，再把结果写成带 tool_call_id 的工具消息。
+
+2. 查询 ord_1001 得 pending。漏掉 order_id 或使用未发现名称时不发请求。未知订单实际送到服务后才得到 MCP_TOOL_ERROR。断言三笔查单的新增远程次数为 1、0、1，把别名改为 orders__get_order，服务端新增调用仍应是 0。JSON-RPC 返回 error 或编号错误时抛出 ValueError，断线时抛出 ConnectionError，由调用方处理。有效协议包内的内容格式不符应回填 INVALID_OUTPUT。测试结束后子进程应退出。
+
+交付 host.py、test_exchange.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python host.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

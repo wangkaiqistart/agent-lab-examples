@@ -1,0 +1,4 @@
+为 Mini Gateway 写一个无网络依赖的请求入口。别名 fast 指向 primary 和 backup，两者只支持 chat。请求开始时固定提示词版本 v3。主端点超时返回用量 5，同时配置更新为 v4。备用成功返回用量 10。
+检查两次尝试都沿用 v3，合计 15。responses 请求应在调用前被拒绝。轨迹只记录端点、版本和用量。运行 python3 gateway.py，通过后打印“v3 → backup，累计用量 15”。
+
+使用 Python 3.12 标准库，交付单文件 gateway.py。用本地样本和断言验证，不访问外部服务。

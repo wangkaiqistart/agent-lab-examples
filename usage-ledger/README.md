@@ -2,6 +2,10 @@
 
 同一任务尝试两次，收到四条回执。分开统计任务、尝试和已知金额，找出什么时候可以给出总数。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/usage-ledger/)
+
+相关笔记　[生产级 Agent 平台](https://agent.wwkq.top/kb/lesson/platform-replay/) · [大模型网关（LLM Gateway）](https://agent.wwkq.top/kb/lesson/gateway-fallback/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_usage_ledger.py`](test_usage_ledger.py) 核对 9 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_usage_ledger.py`](test_usage_ledger.py)。
 
 ```text
 A new 已知 0 未知 1
@@ -55,8 +59,8 @@ python -m unittest -v test_usage_ledger.LedgerTests.test_unknown_is_not_free
 
 ## 换一个条件
 
-把 A 的迟到金额从 300 改成显式零值和缺失值，比较两次账单的可结算状态。
+只登记 B 的 700，账本中待结算数为 0。用独立发起清单 {A, B} 减去已登记尝试，才能发现漏报的 A。再登记 A 的未知回执，对比结算额为空和明确为 0 的差别。
 
 ## 验证边界
 
-仅处理一笔尝试的最终金额，单位是微美元。没有真实扣费、并发入账、增量账单或跨币种换算。实付金额需要另行对账。
+这里假设每次尝试至少登记过一次回执，金额单位为微美元。没有真实扣费、并发入账或跨币种换算。完全漏报的尝试要靠独立的发起清单核对。

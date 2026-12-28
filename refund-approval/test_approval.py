@@ -56,6 +56,18 @@ class TestApproval(unittest.TestCase):
         self.assertCountEqual(outcomes, ["ACCEPTED", "ALREADY_ACCEPTED"])
         self.assertEqual(self.store.calls, 1)
         self.assertEqual(len(self.store.receipts), 1)
+        self.assertEqual(self.store.balances["shop", "user", "O7"], 369)
+
+    def test_new_ticket_does_not_create_another_request(self):
+        self.assertEqual(self.submit(), "ACCEPTED")
+        self.store.approve("renewed", self.req, 20)
+        self.assertEqual(
+            self.store.invoke(self.req, "renewed", "refund", 11), "ALREADY_ACCEPTED"
+        )
+        other = replace(self.req, key="R8")
+        self.assertEqual(self.store.invoke(other, "renewed", "refund", 11), "APPROVAL_REQUIRED")
+        self.assertEqual((self.store.calls, len(self.store.receipts)), (1, 1))
+        self.assertEqual(self.store.balances["shop", "user", "O7"], 369)
 
     def test_balance(self):
         self.assertEqual(self.submit(), "ACCEPTED")
@@ -65,3 +77,12 @@ class TestApproval(unittest.TestCase):
             "BUSINESS_RULE_DENIED",
         )
         self.assertEqual(self.store.calls, 1)
+
+    def test_second_application_needs_its_own_approval(self):
+        self.assertEqual(self.submit(), "ACCEPTED")
+        next_req = replace(self.req, key="R8")
+        self.assertEqual(self.submit(key="R8"), "APPROVAL_REQUIRED")
+        self.store.approve("second", next_req, 20)
+        self.assertEqual(self.store.invoke(next_req, "second", "refund", 11), "ACCEPTED")
+        self.assertEqual((self.store.calls, len(self.store.receipts)), (2, 2))
+        self.assertEqual(self.store.balances["shop", "user", "O7"], 339)

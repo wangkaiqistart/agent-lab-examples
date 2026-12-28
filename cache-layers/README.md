@@ -2,6 +2,10 @@
 
 给编码、召回、重排、读取和生成分别计数。改变租户、权限版本与语料版本，检查命中范围，再单独比较合批与并发。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/cache-layers/)
+
+相关笔记　[性能与成本优化](https://agent.wwkq.top/kb/lesson/cache-layers/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -23,7 +27,7 @@ python -m unittest discover -v
 
 ### 用同一批请求对照调度
 
-[`cache.py · schedule`](cache.py)　把批任务和实时查询放进虚拟队列。维护最早空闲的工位，返回整批完成时刻与在线请求完成列表。
+[`cache.py · schedule`](cache.py)　先排 40 条后台工作，再排 4 条独立的交互请求，每批占用 15 + 5 × 条数个假定时间单位。返回批次数、全部任务完成时刻及四次交互各自的完成时刻。
 
 ### 命中后撤销读取许可
 
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_cache.py`](test_cache.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_cache.py`](test_cache.py)。
 
 ```text
 embed 第二次 {'body': 3, 'generate': 1, 'rank': 1, 'retrieve': 1}
@@ -56,7 +60,7 @@ python -m unittest -v test_cache.Cache.test_revoke
 
 ## 换一个条件
 
-给同一个问题换一版语料，检查过期候选是否被复用。再调整批次大小和工位数，分别观察请求数与尾延迟。
+把批量设为 8，比较 1 个和 4 个工位。四个工位时最后一次交互在 95 结束，整批工作到 110 才完成。这里只是固定提交顺序，不能推定线上请求的优先级。
 
 ## 验证边界
 

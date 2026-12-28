@@ -61,6 +61,14 @@ class Rules(unittest.TestCase):
         self.assertFalse(replace(self.cache, version="v0").matches("登录", self.now))
         self.assertFalse(self.cache.matches("另一个任务", self.now))
 
+    def test_blank_query_never_triggers_search(self):
+        search = Mock()
+        ask = Mock(return_value=QUERY.replace("登录", "  "))
+        self.assertEqual(run("登录", ask, search, self.now), ("failed", None))
+        self.assertEqual(ask.call_count, 3)
+        search.assert_not_called()
+        self.assertFalse(replace(self.cache, answer="  ").matches("登录", self.now))
+
     def test_transport_not_repaired(self):
         ask = Mock(side_effect=TimeoutError)
         with self.assertRaises(TimeoutError):

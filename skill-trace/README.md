@@ -2,6 +2,10 @@
 
 为订单审查准备一份技能说明。用任务、路径、正文、动作与报告分别核对选择、加载、执行和交付。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/skill-trace/)
+
+相关笔记　[Skill 系统与按需加载](https://agent.wwkq.top/kb/lesson/skill-trace/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 按同一任务串联事件
 
-[`inspect_skill.py · evaluate`](inspect_skill.py)　要求有序的选择、成功加载、实际行动和完整报告。读取了相同文件名也必须核对目录与内容。
+[`inspect_skill.py · evaluate`](inspect_skill.py)　按顺序检查选择、加载、行动与报告。名称、路径和正文须对应同一技能，缺字段的事件不推进阶段。
 
 ### 区分看起来相同的事件
 
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_trace.py`](test_trace.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_trace.py`](test_trace.py)。
 
 ```text
 0 missing
@@ -52,7 +56,7 @@ python -m unittest -v test_trace.TraceChecks.test_failed_or_wrong_read
 
 ## 换一个条件
 
-让加载事件失败却保留后续事件，再让另一任务补上动作。检查两次是否都不能把这项工作判成完成。
+给检查清单再加一条 owner，阶段仍为 reported。再删掉 queries，阶段退到 loaded。集合只能说明检查项是否齐全，执行次数要另查原始事件。
 
 ## 验证边界
 

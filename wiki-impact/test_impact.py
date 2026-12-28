@@ -13,6 +13,8 @@ class Impact(unittest.TestCase):
 
     def test_unrelated(self):
         self.assertEqual(affected(["发票"], PAGES), [])
+        self.assertEqual(validate({"a": fingerprint(b"ok")}, {"a": b"ok"}), [])
+        self.assertEqual(affected(["登录规则", "支付规则"], PAGES)[0].count("类型对照"), 1)
 
     def test_drift(self):
         """来源内容变化与来源消失，都能被清单发现吗？

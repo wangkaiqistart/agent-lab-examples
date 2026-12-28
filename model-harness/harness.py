@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isfinite
 from time import monotonic, sleep
 from typing import Literal
 
@@ -40,16 +41,23 @@ class AgentAction(BaseModel):
 
 def normalize(response: dict) -> str:
     """仅适配纯文本。对未知、拒答或截断状态不作成功推断。"""
+    if not isinstance(response, dict) or response.get("refusal") or response.get("tool_calls"):
+        raise ValueError("需要纯文本回执")
+    # 只读练习只接收已提取的 Responses 文本。原始 output 留给工单适配器逐项检查。
+    if "output" in response:
+        raise ValueError("请先检查全部输出项")
     if "choices" in response:
         choices = response["choices"]
-        if not choices or choices[0].get("finish_reason") != "stop":
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("缺少候选")
+        message = choices[0].get("message")
+        if choices[0].get("finish_reason") != "stop" or not isinstance(message, dict):
             raise ValueError("Chat 响应不完整")
-        message = choices[0]["message"]
-        if message.get("refusal") or message.get("tool_calls"):
+        if message.get("refusal") or message.get("tool_calls") or message.get("function_call"):
             raise ValueError("需要单独处理拒答或工具")
         text = message.get("content")
     else:
-        if response.get("status") != "completed" or response.get("refusal"):
+        if response.get("status") != "completed":
             raise ValueError("Responses 响应不完整")
         text = response.get("output_text")
     if not isinstance(text, str) or not text.strip():
@@ -59,8 +67,10 @@ def normalize(response: dict) -> str:
 
 def call_with_retry(send: Callable, seconds=1.0, attempts=3, *, clock=monotonic, wait=sleep):
     """send 接收本次可用秒数。真实适配器还须把它传给网络超时配置。"""
-    if seconds <= 0 or attempts < 1:
-        raise ValueError("缺少调用预算")
+    if type(attempts) is not int or attempts < 1:
+        raise ValueError("尝试次数必须是正整数")
+    if type(seconds) not in (int, float) or not isfinite(seconds) or seconds <= 0:
+        raise ValueError("总时限必须是有限正数")
     deadline = clock() + seconds
     for i in range(attempts):
         left = deadline - clock()
@@ -69,7 +79,7 @@ def call_with_retry(send: Callable, seconds=1.0, attempts=3, *, clock=monotonic,
         try:
             return send(left)
         except (TimeoutError, ConnectionError):
-            pause = 0.05 * 2**i
+            pause = 0.05 * 2 ** min(i, 4)
             if i + 1 == attempts or clock() + pause >= deadline:
                 raise
             wait(pause)
@@ -91,8 +101,7 @@ class FakeModel:
 
 
 class OneTurnLoop:
-    """先检查上下文预算和动作范围，再向适配器请求审查建议。
-    动作只是一条数据。"""
+    """发送前检查预算，收到回复后才校验建议。不会执行任何动作。"""
 
     def __init__(self, adapter):
         self.adapter = adapter
@@ -100,6 +109,14 @@ class OneTurnLoop:
     def run(self, goal, budget, used, *, temperature=0, top_p=None):
         if budget.decide(used) != "keep":
             raise ValueError("请先调整上下文")
+        if not isinstance(goal, str) or not goal.strip():
+            raise ValueError("缺少审查目标")
+        if temperature is not None and (
+            type(temperature) not in (int, float) or not 0 <= temperature <= 2
+        ):
+            raise ValueError("temperature 超出示例范围")
+        if top_p is not None and (type(top_p) not in (int, float) or not 0 < top_p <= 1):
+            raise ValueError("top_p 超出示例范围")
         # 0 是有效的温度，只有 None 表示省略。
         params = {"temperature": temperature, "top_p": top_p}
         request = {"input": goal, **{k: v for k, v in params.items() if v is not None}}

@@ -2,6 +2,10 @@
 
 用文件数据库重开连接，重放缓存回填和版本冲突。确认旧读者不能覆盖新正文。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/draft-store/)
+
+相关笔记　[用数据库保存事实，用缓存加速读取](https://agent.wwkq.top/kb/primer/persistence/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -32,7 +36,7 @@ python -m pytest -q
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_storage.py`](test_storage.py) 核对 16 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 17 项，关键用例见 [`test_storage.py`](test_storage.py)。
 
 ```text
 临时服务已就绪
@@ -54,7 +58,7 @@ python -m pytest -q test_storage.py::test_old_refill_and_conflict
 
 ## 换一个条件
 
-在提交新正文后向旧版本键重新塞入旧值，再读取草稿。检查返回的版本号和正文。
+手动填回旧版本的缓存，再读新草稿。对照 X-Source 和 SELECT，命中缓存能省去正文查询，仍需查版本。
 
 ## 验证边界
 

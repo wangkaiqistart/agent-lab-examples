@@ -1,0 +1,5 @@
+## 1. 分步实现提示词
+
+用 Pydantic v2 设计 Agent 服务。实现 CreateAgentRequest、ChatRequest、ToolExecuteRequest 及其响应，再提供分页列表、错误响应、AgentStatus 和 MessageRole。请求拒绝额外字段，token 在导出时排除。为关键字段标明说明、长度和温度范围。
+让 ChatRequest 嵌套消息和工具定义，让响应记录调用与结果。用字段校验器处理空白名称，用模型校验器检查调用 ID 是否对应，另检查流水线中不存在的依赖。
+给一组 JSON 往返测试，覆盖遗漏必填字段、显式传 null、非法前缀、空结果和敏感字段排除。工具定义的 parameters 不能是空字典，无实参调用的 arguments 可以为空字典。

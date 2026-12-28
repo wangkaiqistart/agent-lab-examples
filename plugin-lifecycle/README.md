@@ -2,6 +2,10 @@
 
 加载中途失败和清理中途失败，都可能让下次启动碰到重名。给每次登记配一项撤销，再故意让中间一项失败。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/plugin-lifecycle/)
+
+相关笔记　[Harness 插件的注册与卸载](https://agent.wwkq.top/kb/lesson/plugin-lifecycle/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -29,9 +33,13 @@ python -m unittest discover -v
 
 [`test_plugins.py · test_retry_only_failed`](test_plugins.py)　让中间的回调报错，观察前后两个资源均已释放，再重试剩下的一项。
 
+### 加载和回滚同时失败
+
+[`test_plugins.py · test_load_and_rollback_errors_are_both_visible`](test_plugins.py)　让初始化抛出 RuntimeError，再让回滚抛出 OSError。ExceptionGroup 保留两种原因。未清完之前不能重载，下一次卸载只补做失败的回调。
+
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_plugins.py`](test_plugins.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 4 项，关键用例见 [`test_plugins.py`](test_plugins.py)。
 
 ```text
 清理 C B A 错误 1 工具 []

@@ -46,3 +46,28 @@ class DeadlineTests(unittest.IsolatedAsyncioTestCase):
             ("OK", 7),
         )
         self.assertEqual(rt.count, 1)
+
+    async def test_invalid_risk_and_budget_never_start(self):
+        rt = Runtime()
+        for changes in ({"risk": "unknown"}, {"retries": True}, {"retries": -1}):
+            options = {"risk": "read", "idempotent": True, **changes}
+            with self.assertRaises(ValueError):
+                await rt.invoke(asyncio.Event().wait, **options)
+        for seconds in (True, 0, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                await rt.invoke(
+                    asyncio.Event().wait, risk="read", idempotent=True, seconds=seconds
+                )
+        self.assertEqual(rt.count, 0)
+        self.assertFalse(rt.pending)
+
+    async def test_two_retries_depend_on_both_risk_and_idempotence(self):
+        for kind, idem, attempts in (("read", True, 3), ("read", False, 1), ("write", True, 1)):
+            rt = Runtime()
+            result = await rt.invoke(
+                asyncio.Event().wait, risk=kind, idempotent=idem, retries=2
+            )
+            self.assertEqual(result, ("TOOL_TIMEOUT", None))
+            self.assertEqual(rt.count, attempts)
+            await rt.drain()
+            self.assertFalse(rt.pending)

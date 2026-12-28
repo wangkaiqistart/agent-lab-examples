@@ -46,6 +46,25 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(source.call_count, 2)
         self.assertTrue(self.run_state.closed)
 
+    def test_progress_or_empty_chunk_closes_retry(self):
+        for chunk in ({"progress": 1}, {"text": ""}):
+
+            def timeout_after_first(part=chunk):
+                yield part
+                raise TimeoutError
+
+            state = RunState()
+            source = Mock(side_effect=timeout_after_first)
+            execute_run(state, source)
+            source.assert_called_once()
+            self.assertEqual(state.events[-1]["kind"], "run.failed")
+            self.assertEqual(state.events[-1]["data"]["partial_text"], "")
+
+    def test_missing_usage_remains_unknown(self):
+        execute_run(self.run_state, lambda: [{"text": "好", "finish_reason": "stop"}])
+        self.assertEqual(self.run_state.events[-1]["kind"], "run.completed")
+        self.assertEqual(self.run_state.events[-1]["data"], {"text": "好", "usage": None})
+
     def test_no_retry_past_limit(self):
         source = Mock(side_effect=TimeoutError)
         execute_run(self.run_state, source)

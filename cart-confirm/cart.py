@@ -12,6 +12,8 @@ class Snapshot:
 
 class Cart:
     def __init__(self, unit_cents=12000):
+        if type(unit_cents) is not int or unit_cents <= 0:
+            raise ValueError("invalid_price")
         self.unit = unit_cents
         self.current = Snapshot(0, 0, 0)
         self.requests = {}
@@ -24,7 +26,8 @@ class Cart:
         """重复的同一意图返回原始快照。键相同、动作或数量改变则报告冲突。
         绝对改量和追加数量分开处理。"""
         if (
-            not key
+            not isinstance(key, str)
+            or not key.strip()
             or action not in ("add", "set")
             or type(quantity) is not int
             or quantity <= 0

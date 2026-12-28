@@ -2,6 +2,10 @@
 
 分开统计业务终态、模型取消、工具失败与检索命中。重放八次窗口评估，检查样本下限和持续时间。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/monitoring/)
+
+相关笔记　[Agent 监控与告警](https://agent.wwkq.top/kb/lesson/monitoring/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -15,7 +19,7 @@ python -m unittest discover -v
 
 ### 为每个指标选择分母
 
-[`metrics.py · aggregate`](metrics.py)　只统计有标注的选择和检索，取消单独保留，终态的未知不能推断为人工接手。
+[`metrics.py · aggregate`](metrics.py)　全样本中成功与人工接管各 1/3，另有 1 条未知。success.promql 计算成功数占已结束任务的比例，若只有前两条结束，分母就是 2。结果为 (0, 0) 时应显示“暂无样本”。
 
 ### 只有持续异常才报警
 
@@ -27,10 +31,10 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_metrics.py`](test_metrics.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_metrics.py`](test_metrics.py)。
 
 ```text
-{'成功': (1, 3), '接管': (1, 3), '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}
+全样本统计 {'成功': (1, 3), '接管': (1, 3), '未知': 1, '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}
 [(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]
 ```
 

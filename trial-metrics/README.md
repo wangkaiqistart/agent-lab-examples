@@ -2,6 +2,10 @@
 
 先判断一次提交有没有可用证据，再从重复试验中不放回抽样。把公式与逐项枚举对照，保留未知结果。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/trial-metrics/)
+
+相关笔记　[Agent Eval 与 Trace](https://agent.wwkq.top/kb/lesson/trial-metrics/) · [黄金集、评测指标与模型裁判](https://agent.wwkq.top/kb/primer/golden-set/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -19,7 +23,7 @@ python -m unittest discover -v
 
 ### 算一次与每次
 
-[`trials.py · summarize`](trials.py)　从全部组合中扣除全失败组合，得到至少一次成功。全成功单独计算，分母是同一批组合。
+[`trials.py · summarize`](trials.py)　observed 用已知通过数除以全部试次，未知也进分母。只有全部试次都有结论，才计算抽样中至少一次通过（any）和全部通过（all）的比例。
 
 ### 用穷举校对公式
 
@@ -27,11 +31,11 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_trials.py`](test_trials.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_trials.py`](test_trials.py)。
 
 ```text
-fail observed=3/4 any=1 all=1/2
-unknown observed=3/4 any=None all=None
+通过 3 / 总数 4，未知 0 observed=3/4 any=1 all=1/2
+通过 3 / 总数 4，未知 1 observed=3/4 any=None all=None
 协议自测 excluded
 交付后又改过 pending
 ```

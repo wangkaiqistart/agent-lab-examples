@@ -37,7 +37,11 @@ def summarize(labels, k):
 
 if __name__ == "__main__":
     for last in ["fail", "unknown"]:
-        stats = summarize(["pass"] * 3 + [last], 2)
-        print(last, *(f"{key}={value}" for key, value in stats.items()))
+        labels = ["pass"] * 3 + [last]
+        stats = summarize(labels, 2)
+        print(
+            f"通过 {labels.count('pass')} / 总数 {len(labels)}，未知 {labels.count('unknown')}",
+            *(f"{key}={value}" for key, value in stats.items()),
+        )
     print("协议自测", release_gate("protocol_test", "a", "a", True, "pass"))
     print("交付后又改过", release_gate("trial", "a", "b", True, "pass"))

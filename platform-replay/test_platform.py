@@ -26,10 +26,16 @@ class PlatformTests(unittest.TestCase):
             self.assertEqual(grounded(row), status)
 
     def test_budget_and_version(self):
-        for options in [("A", "ops", 0), ("A", "ops", None), ("B", "ops", 1), ("A", "dev", 1)]:
-            with self.assertRaises((ValueError, PermissionError)):
+        for options, error, reason in [
+            (("A", "ops", 0), ValueError, "BUDGET_EXCEEDED"),
+            (("A", "ops", None), ValueError, "BUDGET_EXCEEDED"),
+            (("A", "ops", True), ValueError, "BUDGET_EXCEEDED"),
+            (("B", "ops", 1), ValueError, "REPLAY_VERSION_MISMATCH"),
+            (("A", "dev", 1), PermissionError, "SCOPE_MISMATCH"),
+        ]:
+            with self.assertRaisesRegex(error, reason):
                 self.app.replay(self.run_record, *options)
-        self.assertEqual(self.app.searches, 1)
+            self.assertEqual(self.app.searches, 1)
 
     def test_mode_drift(self):
         self.assertEqual(self.app.replay(self.run_record, "A", "ops", 1, vector=False), "drift")

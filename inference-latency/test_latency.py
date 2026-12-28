@@ -25,7 +25,26 @@ class Latency(unittest.TestCase):
         self.assertIsNone(p95([]))
         self.assertEqual(p95(list(range(100, 0, -1))), 95)
 
+    def test_invalid_samples_do_not_raise_capacity(self):
+        for first in (-1, None, True, float("nan"), float("inf")):
+            self.assertIsNone(capacity([Load(8, 100, first, 800, 0)]))
+        self.assertIsNone(capacity([Load(8, 100, 700, 200, 0)]))
+
     def test_strict_error_limit(self):
         row = Load(4, 128, 1000, 10000, 0.01)
         self.assertIsNone(capacity([row]))
         self.assertEqual(capacity([row, Load(2, 90, 1000, 10000, 0)]), 2)
+
+    def test_monotone_stream_and_percentile(self):
+        self.assertEqual(timing(iter([20, 22]), 25)["itl"], [2])
+        self.assertEqual(p95(iter([1, 3, 2])), 3)
+        for bad in (-1, True, None, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                p95([bad])
+        for invalid, end in [([], 0), ([1], 0), ([True], 1)]:
+            with self.assertRaises(ValueError):
+                timing(invalid, end)
+
+    def test_only_measured_levels(self):
+        self.assertIsNone(capacity([]))
+        self.assertEqual(capacity([Load(2, 80, 900, 9500, 0), Load(8, 180, 1100, 9900, 0)]), 2)

@@ -2,6 +2,10 @@
 
 同一份只有标题的登录说明，用两种交付条件验收。分别追踪重复动作、轮数上限和内容缺口。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/loop-stop/)
+
+相关笔记　[从 Tool Agent 到 Agent Loop](https://agent.wwkq.top/kb/lesson/loop-stop/) · [什么是 AI Agent？](https://agent.wwkq.top/kb/primer/task-agent/) · [概述](https://agent.wwkq.top/kb/lesson/orchestration-overview/) · [循环终止与死循环识别](https://agent.wwkq.top/kb/lesson/loop-termination/) · [用 pi 实现 Codebase Agent](https://agent.wwkq.top/kb/lesson/pi-codebase-agent/) · [从业务 SOP 到 TDD 验收](https://agent.wwkq.top/kb/lesson/sop-testing/) · [Agent 循环与编排复习清单](https://agent.wwkq.top/kb/lesson/orchestration-review/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -29,9 +33,13 @@ python -m unittest discover -v
 
 [`test_guard.py · test_title_only`](test_guard.py)　把相同的五步分别放进五轮、六轮的预算，明确哪个结果由轮数触发，哪个来自内容检查。
 
+### 把三处缺项补进正文
+
+[`test_guard.py · test_repair_after_early_final`](test_guard.py)　运行 python -m unittest -v test_guard.GuardTests.test_repair_after_early_final。第五轮首次提交被拒，第六轮补写三条关系和来源，第七轮再提交。上限为八轮时严格模式也能通过。
+
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_guard.py`](test_guard.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_guard.py`](test_guard.py)。
 
 ```text
 轮数 5 核对正文 False MAX_TURNS_EXCEEDED ('write', 4)
@@ -58,3 +66,5 @@ python -m unittest -v test_guard.GuardTests.test_title_only
 ## 验证边界
 
 固定动作序列和内存文件。正文检查按材料中的三条关系逐字对照，不提供通用语义判分。
+
+[进入 pi 0.84.4 的 TypeScript 实验](pi/README.md)，核对八轮回复、七次工具执行和实际写出的文件。这里的 Python 断言只覆盖停止策略。

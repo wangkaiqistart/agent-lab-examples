@@ -54,3 +54,9 @@ class Evidence(unittest.TestCase):
         self.assertEqual(review(rows), ("needs_review", 18))
         rows[1]["field"] = "received"
         self.assertEqual(review(rows), ("conflict", None))
+
+    def test_zero_received_is_evidence(self):
+        row = dict(sample()[0], field="received", value=0)
+        self.assertEqual(review([row]), ("needs_review", 0))
+        for n in (False, "", -1, 0.5):
+            self.assertEqual(review([dict(row, value=n)]), ("invalid_evidence", None))

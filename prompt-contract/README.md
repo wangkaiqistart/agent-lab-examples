@@ -2,6 +2,10 @@
 
 只改一行被审查的代码和一个未进入模板的字段。比较文本指纹，再检查两份都声称完成的报告。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/prompt-contract/)
+
+相关笔记　[Prompt 提示词设计](https://agent.wwkq.top/kb/lesson/prompt-contract/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -16,7 +20,7 @@ python -m unittest discover -v
 
 ### 固定规则，单次渲染
 
-[`prompt.py · render_prompt`](prompt.py)　模板由程序选择，代码只是变量值。变量未定义时直接失败，数据里出现的括号不能再被渲染。
+[`prompt.py · render_prompt`](prompt.py)　任务、文件名和代码都先拒绝空白。StrictUndefined 检查模板里缺少的变量，变量值中的双花括号只保留为数据。
 
 ### 对真实输入取摘要
 
@@ -32,7 +36,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_prompt.py`](test_prompt.py) 核对 6 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_prompt.py`](test_prompt.py)。
 
 ```text
 你负责只读审查。说明触发条件、证据与影响。

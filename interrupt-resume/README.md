@@ -2,6 +2,10 @@
 
 把四项检查和两次人工决定写进 LangGraph 的 SQLite 检查点。每次恢复都重新打开数据库，逐一核对四种组合。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/interrupt-resume/)
+
+相关笔记　[LangGraph 与 Agent 编排](https://agent.wwkq.top/kb/lesson/interrupt-resume/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -30,13 +34,17 @@ python -m unittest discover -v
 
 [`release_graph.py · advance`](release_graph.py)　每次调用重建图，打开相同的 SQLite 文件。恢复前检查下一节点，避免把旧决定交给另一个角色。
 
+### 把暂停事件对回检查点
+
+[`test_release.py · test_interrupt_payload_matches_the_persisted_next_node`](test_release.py)　用 stream_mode="updates" 读取 __interrupt__。暂停值里的 role 先是 lead，再是 security，应与检查点 next 一致。两次批准后 next 为空，预发计数为 1。此时重复恢复会被拒绝。
+
 ### 用真实检查点跑完四组输入
 
 [`test_release.py · test_matrix`](test_release.py)　检查每次恢复前的节点和恢复后的预发计数，验证拒绝不会被后一次通过抹去。
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_release.py`](test_release.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_release.py`](test_release.py)。
 
 ```text
 True True 仅末票 True 整体 await_canary 预发 1
@@ -51,7 +59,7 @@ False False 仅末票 False 整体 rejected 预发 0
 
 在同一张工单上重开检查点，先提交拒绝，再提交同意。最终状态必须为 rejected，不能只读取最后一张票。
 
-[查看断言 · `ReleaseTests.test_refusal_cannot_be_overridden`](test_release.py#L57)。在当前目录单独运行这项测试。
+[查看断言 · `ReleaseTests.test_refusal_cannot_be_overridden`](test_release.py#L64)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_release.ReleaseTests.test_refusal_cannot_be_overridden

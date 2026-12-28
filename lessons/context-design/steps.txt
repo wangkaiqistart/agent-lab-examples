@@ -1,0 +1,7 @@
+## 1. 分步实现提示词
+
+用 Python 3.12 标准库写 context_manager.py 和 test_context.py。限本地消息组装，不发模型请求。
+1. 实现 ContextManager(system_prompt, tools, memory=None)。build(task, history, budget=...) 去掉历史中上次生成的 system 块，重新放入规则与工具。首轮加偏好，第 1、6、11 轮刷新状态。按原顺序保留对话和已配对的工具消息。
+2. 当前任务在历史里已作为最后一个用户问题出现时，不再追加。换任务要放在末尾，new_request=True 时同样的句子也按新提问处理。拒绝空白任务。
+3. 连续 record_error 三次时在下一次成功装配中提醒换方法，record_success 清空错误。若 budget.count(messages) 超过 budget.max_tokens，抛 ValueError，不能推进轮次或丢掉提醒。
+4. 执行 python test_context.py。用字符计数替身覆盖六轮重组、连续失败、任务切换、同文追问、超限后重试与计数异常。分词计量和四种压缩方法留作独立对比，不计入本工程。

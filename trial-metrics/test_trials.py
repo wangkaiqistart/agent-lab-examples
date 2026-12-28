@@ -38,3 +38,11 @@ class Trials(unittest.TestCase):
         self.assertEqual(release_gate("trial", "a", "a", False, "pass"), "reject")
         self.assertEqual(release_gate("trial", "a", "a", True, "pass"), "accept")
         self.assertEqual(release_gate("protocol_test", "a", "a", True, "pass"), "excluded")
+
+    def test_unknown_in_denominator(self):
+        labels = ["pass", "pass", "pass", "unknown"]
+        self.assertEqual(summarize(labels, 2), {"observed": Fraction(3, 4), "any": None, "all": None})
+        with self.assertRaises(ValueError):
+            summarize(["pass", "skipped"], 1)
+        self.assertEqual(release_gate("trial", "a", "a", True, "unknown"), "pending")
+        self.assertEqual(release_gate("trial", "a", "a", True, "fail"), "reject")

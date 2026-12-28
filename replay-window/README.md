@@ -2,6 +2,10 @@
 
 让后台连续发布四条事件，窗口只保留两条。比较首次订阅、正常续读、游标淘汰和主动取消。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/replay-window/)
+
+相关笔记　[DeerFlow 的研究流程与断线恢复](https://agent.wwkq.top/kb/topics/replay-window/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -31,7 +35,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_window.py`](test_window.py) 核对 3 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_window.py`](test_window.py)。
 
 ```text
 游标 3 (0, ['D'], 'running')
@@ -55,7 +59,7 @@ python -m unittest -v test_window.Window.test_evicted_cursor
 
 ## 换一个条件
 
-将窗口缩小到一条，保存第一条游标，再让后台发布两条。比较重新读取快照与直接拼接文本的结果。
+游标为 1 时，本地已有 A，窗口只剩 C 和 D。直接拼接会漏掉 B。先从独立历史样本补回 B 再拼，核对结果为 ABCD。这里只报告缺口，没有内置全量快照。
 
 ## 验证边界
 

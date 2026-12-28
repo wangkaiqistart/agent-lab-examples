@@ -26,8 +26,10 @@ def restore(path):
                 # 模型说会修正，便签可以变，事实与版本不能跟着变。
                 state["note"] = event["text"]
                 continue
-            key = event["id"]
-            if event["version"] != state["version"]:
+            key = event.get("id")
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError("缺少调用编号")
+            if event.get("version") != state["version"]:
                 raise ValueError("旧版本事件")
             if kind in ("test", "write"):
                 if state["pending"] or key in seen:
@@ -35,6 +37,9 @@ def restore(path):
                 state["pending"] = (kind, key)
                 seen.add(key)
             elif kind == "result" and state["pending"] == ("test", key):
+                # 这道到期判断题只有布尔答案。缺失值和整数不能充当判断结果。
+                if any(type(event.get(k)) is not bool for k in ("ok", "expected", "actual")):
+                    raise ValueError("需要明确的布尔观测")
                 state["fact"] = {
                     "source": key,
                     "version": state["version"],
@@ -49,10 +54,12 @@ def restore(path):
                 # 示例只接受已核验过的成功回执。失败或未知应由宿主另行核查。
                 if (
                     event.get("confirmed") is not True
+                    or not isinstance(event.get("new_version"), str)
+                    or not event["new_version"].strip()
                     or event["new_version"] == state["version"]
                 ):
                     raise ValueError("尚未确认新版本")
-                state.update(version=event["new_version"], fact=None, pending=None)
+                state.update(version=event["new_version"], fact=None, pending=None, note="")
             else:
                 raise ValueError("没有对应的请求")
     return state

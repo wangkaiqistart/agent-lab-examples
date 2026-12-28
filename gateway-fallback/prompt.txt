@@ -1,0 +1,11 @@
+在独立空目录用 Python 3.12 完成以下离线实验。依赖使用 fastapi==0.168.4、pydantic==2.14.4、httpx2==2.18.2，写入 requirements.txt。
+
+为差旅报销问题实现本地 FastAPI 网关。提供 POST /v1/llm、POST /v1/llm/stream 和 GET /v1/traces。支持受限模板变量和普通消息，普通请求例如 {"model":"general-primary","messages":[{"role":"user","content":"出差打车费能报销吗？"}]}。可选 prompt 只接受 name 为 knowledge_decision、version 为 v1、variables 为 {"product_name":"差旅助手"} 的模板。请求携带 response_schema 时，结构化结果只允许一个非空字符串 query，去除首尾空白。流式入口拒绝结构化请求。
+
+1. 给 general-primary 和 general-backup 分别设置预录事件。普通请求每条路由至多两次尝试。超时、连接错误才允许重试和换路，返回内容不合约直接失败。用 request_id 关联请求和轨迹，记录路由尝试顺序、最终状态及普通请求返回的样本用量。流式用量未知，不计算实际费用。
+
+2. 流式路径在送出第一个非空增量之前允许因瞬时故障切换，已经送出正文则写失败帧并停止。无文本且正常结束发送 response.failed，不再换路。成功时以 response.completed 结束。使用真实测试客户端，对照主路由超时两次后备用成功、空字符串后超时、半句后超时和错误字段四种情况。核对请求号、路由顺序、末帧及备用调用数，不只检查 HTTP 状态。
+
+交付 gateway.py、test_gateway.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python gateway.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

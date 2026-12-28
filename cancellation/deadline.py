@@ -1,6 +1,7 @@
 """调用方只决定何时不再等。后台任务必须有明确的负责者。"""
 
 import asyncio
+from math import isfinite
 
 
 class Runtime:
@@ -27,7 +28,9 @@ class Runtime:
     async def invoke(self, handler, *, risk, idempotent, retries=3, seconds=0.01):
         """即使配置误标幂等，写入超时仍要先核对业务回执。
         只读且幂等才消耗额外次数。"""
-        if type(retries) is not int or retries < 0 or seconds <= 0:
+        if type(retries) is not int or retries < 0:
+            raise ValueError("无效预算")
+        if type(seconds) not in (int, float) or not isfinite(seconds) or seconds <= 0:
             raise ValueError("无效预算")
         if risk not in ("read", "write"):
             raise ValueError("未知风险")

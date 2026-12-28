@@ -19,6 +19,8 @@ def validate(graph):
 
 class PlanStore:
     def __init__(self, graph, budget=2):
+        if type(budget) is not int or budget < 0:
+            raise ValueError("修订预算必须是非负整数")
         self.graph = validate(graph)
         self.revision = 1
         self.left = budget
@@ -34,7 +36,7 @@ class PlanStore:
 
     def revise(self, revision, graph):
         """核对期望版本与剩余修订预算，新图通过后再一起换掉依赖和活动证据。"""
-        if revision != self.revision or self.left <= 0:
+        if type(revision) is not int or revision != self.revision or self.left <= 0:
             raise ValueError("版本或预算不符")
         candidate = validate(graph)
         self.graph = candidate
@@ -43,7 +45,12 @@ class PlanStore:
         self.done.clear()
 
     def complete(self, step, revision, passed):
-        if revision != self.revision or step not in self.graph or type(passed) is not bool:
+        if (
+            type(revision) is not int
+            or revision != self.revision
+            or step not in self.graph
+            or type(passed) is not bool
+        ):
             raise ValueError("证据不适用")
         if not set(self.graph[step]) <= self.done:
             raise ValueError("缺少前置证据")

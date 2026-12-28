@@ -1,6 +1,10 @@
 # 工具结果如何进入下一轮？
 
-同样回答 144，怎么证明模型真的看到了计算结果？回放天气和乘法两个任务，直接检查第二次模型输入。
+两次都答 144，怎样确认第二轮收到了计算结果？回放天气和乘法两道题，再把天气替身改成雨，对照下一次输入和回答。
+
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/first-loop/)
+
+相关笔记　[第一个 Agent 循环](https://agent.wwkq.top/kb/lesson/first-loop/) · [模型调用与网关复习清单](https://agent.wwkq.top/kb/lesson/model-review/)
 
 ## 复现
 
@@ -15,7 +19,11 @@ python -m unittest discover -v
 
 ### 从两次提问开始
 
-[`replay_loop.py · replay`](replay_loop.py)　先收集每轮入参快照，再把天气和乘法两组预设回复交给真实循环。最终答案和工具入参分别校验。
+[`replay_loop.py · replay`](replay_loop.py)　记录两道题每轮的输入快照。脚本只指定第一次请求的工具，第二轮从实际收到的回执中取值。
+
+### 把算式和答案分开核对
+
+[`replay_loop.py · check_case`](replay_loop.py)　每题只允许调用一次指定工具。先逐项比对实参，再检查第二次输入中的计算结果和最终回答，避免只凭答案放行。
 
 ### 看回填发生在哪一轮
 
@@ -39,7 +47,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_replay.py`](test_replay.py) 核对 5 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_replay.py`](test_replay.py)。
 
 ```text
 {"cases": [{"tool": "get_weather", "answer": "北京晴", "ok": true}, {"tool": "run_python", "answer": "144", "ok": true}], "ok": true}
@@ -51,7 +59,7 @@ python -m unittest discover -v
 
 保持提问和脚本不变，只替换工具。断言最终文本为字符串“21”，能排除把常见答案写死在循环里的实现。
 
-[查看断言 · `CompactTests.test_actual_tool_result`](test_replay.py#L47)。在当前目录单独运行这项测试。
+[查看断言 · `CompactTests.test_actual_tool_result`](test_replay.py#L107)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_replay.CompactTests.test_actual_tool_result
@@ -59,10 +67,10 @@ python -m unittest -v test_replay.CompactTests.test_actual_tool_result
 
 ## 换一个条件
 
-把乘法改成 12 × 1，观察为什么字符串检查仍会放行，再对比独立的参数和输出断言。
+在临时副本的 scripted_reply 里只把北京改成上海，保留核对用的北京。运行 python replay_loop.py，报告应为 ok=false，退出码为 1。再看 test_repeated_keyword_is_not_an_exact_formula，12 × 1 也能命中两次“12”，但过不了完整实参检查。
 
 ## 验证边界
 
-替身依次给出固定回复，天气是样本。只在临时目录执行两个审过的常量，不能隔离任意脚本。没有调用在线模型。
+第一轮由脚本选择工具，第二轮从文本回执取值。天气是样本，计算只在临时目录执行两个审过的常量。临时目录不能隔离任意脚本。没有调用在线模型。
 
 [可选的在线对照与费用提示](ONLINE.md)

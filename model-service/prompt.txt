@@ -1,0 +1,11 @@
+在独立空目录用 Python 3.12 完成以下离线实验。依赖使用 fastapi==0.168.4、httpx2==2.18.2、PyYAML==6.0.5、pydantic==2.14.4，写入 requirements.txt。
+
+搭一个只支持文本子集的本地模型服务。对外使用同一逻辑模型名，分别接收 POST /v1/chat/completions 的 messages 和 POST /v1/responses 的 input，本例只提供文本字段。Chat 返回 choices[0].message.content，Responses 返回 output_text。以 X-Demo-User: reader 为本机测试身份，使用 smart 别名，默认模板 v1，可选 v2，language 只接受 Python 或 Go。
+
+1. 先检查身份、限额、别名、模板版本和变量。在 routes.yaml 中依次登记 primary（两种协议）和 spare（仅 Chat）。跳过不支持当前协议或正在冷却的路由。普通请求每条路由最多尝试两次，同一路由连续两次超时后冷却 30 秒。用可控的上游替身和时钟，区分超时重试与 JSON 字段错误的一次纠正。risk 只能是 low 或 high。
+
+2. 用 Chat 让 primary 超时两次，spare 返回 high。用响应头 X-Request-ID 查到三次尝试及模板版本 v1，日志不含正文。覆盖两协议、移除 Responses 能力、入口拒绝、全部路由失败、错误输出以及发送首段后断流。进入上游后产生的 422 或 503 要返回同一请求编号。认证、限额、参数或无可用路由导致的入口拒绝没有上游记录。流式按路由各试一次，断流后不得拼上另一家的全文。
+
+交付 service.py、test_service.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+
+用 python service.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

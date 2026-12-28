@@ -1,7 +1,7 @@
 import unittest
 from dataclasses import replace
 
-from packing import Block, pack, sample
+from packing import Block, compact_test_result, pack, sample
 
 
 class Packing(unittest.TestCase):
@@ -36,3 +36,22 @@ class Packing(unittest.TestCase):
     def test_use_residual_budget(self):
         small = Block("note", "备注", 3)
         self.assertEqual(pack(sample() + [small], 197)[-1], small)
+
+    def test_wrong_id_is_rejected_even_when_required_blocks_are_too_large(self):
+        rows = sample()
+        self.assertEqual(pack(rows, 722), [rows[0], rows[2]])
+        for call, result in [("test-001", "test-002"), (" ", " "), (1, True)]:
+            rows[-1] = replace(rows[-1], call=call, result=result)
+            for budget in (193, 794):
+                with self.assertRaisesRegex(ValueError, "MISSING_TOOL_RESULT"):
+                    pack(rows, budget)
+
+    def test_bool_observations_cannot_be_inferred_from_identity(self):
+        for bad in (None, 0, 1, "false"):
+            with self.assertRaisesRegex(ValueError, "布尔断言"):
+                compact_test_result("test-001", "v1", [("equal", 100, bad, bad)])
+
+    def test_bad_cost(self):
+        for cost in (True, -1, 0, 1.5):
+            with self.assertRaisesRegex(ValueError, "成本无效"):
+                pack([Block("a", "无效", cost)], 10)

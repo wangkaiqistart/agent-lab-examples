@@ -1,0 +1,4 @@
+为创建 Agent 的请求设计严格契约。顶层仅允许 name、model 和 limits，limits 只能有整数 max_tokens，范围 1 到 4096。
+先用标准库显式实现校验并返回具体字段路径，比较正文的嵌套 Pydantic 模型。覆盖布尔值、零、额外字段与缺失对象。
+
+使用 Python 3.12 标准库，交付单文件 model_contract.py。用本地样本和断言验证，不访问外部服务。

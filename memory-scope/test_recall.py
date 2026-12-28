@@ -23,7 +23,10 @@ class Recall(unittest.TestCase):
 
     def test_conflict(self):
         remember(self.db, "warehouse", "ttl", "extra", "40 分钟", "other.md", 31, 90)
-        self.assertEqual(recall(self.db, "warehouse", "ttl", 31)[0], "conflict")
+        self.assertEqual(
+            recall(self.db, "warehouse", "ttl", 31),
+            ("conflict", [("40 分钟", "other.md"), ("60 分钟", "policy-new.md")]),
+        )
 
     def test_atomic_replace(self):
         with self.assertRaises(sqlite3.IntegrityError):
@@ -35,3 +38,15 @@ class Recall(unittest.TestCase):
             remember(
                 self.db, "warehouse", "ttl", "extra", "50 分钟", "more.md", 50, 90, "unknown"
             )
+
+    def test_bad_source_or_time_cannot_shorten_current_rule(self):
+        for source, start in (("  ", 40), ("other.md", True), ("other.md", 45.5)):
+            with self.assertRaises(ValueError):
+                remember(
+                    self.db, "warehouse", "ttl", "next", "40 分钟", source, start, 100, "new"
+                )
+        self.assertEqual(
+            recall(self.db, "warehouse", "ttl", 99), ("found", [("60 分钟", "policy-new.md")])
+        )
+        with self.assertRaises(ValueError):
+            recall(self.db, "warehouse", "ttl", True)

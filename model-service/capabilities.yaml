@@ -1,0 +1,16 @@
+# 单价按教学用整数微单位计，示例只演示路由，不代表实际费用。
+aliases:
+  agent-default:
+    - name: fast
+      weight: 2
+      features: [chat, stream]
+      price: 1
+    - name: precise
+      weight: 1
+      features: [chat, stream, json]
+      price: 3
+    - name: spare
+      weight: 1
+      features: [chat, json]
+      price: 4
+      fallback: true

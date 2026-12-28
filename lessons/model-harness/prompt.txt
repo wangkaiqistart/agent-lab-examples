@@ -1,0 +1,4 @@
+用 Python 3.12 标准库写一个独立的 adapter.py。用本地样本模拟两种接口，不请求外部服务。
+Chat 读取 choices 的首个候选。Responses 检查 status，遍历 output 和 content，提取 output_text。
+两种完整回复都返回“建议转账号组”。把 Chat 的 finish_reason 改为 length，把 Responses 的状态改为 incomplete，分别断言拒绝。
+拒绝空正文、拒答和混有工具请求的回复。断言通过后打印“两种回执一致，截断已拒绝”。

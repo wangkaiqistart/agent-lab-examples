@@ -1,5 +1,6 @@
 """手工榜单帮助把检索质量和筛选顺序分开。生产检索应在读入内容前收紧范围。"""
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 
@@ -24,7 +25,7 @@ NODES = [
 def eligible(nodes, project, version, kind):
     """逐一核对项目、版本与类型。
     未提供明确项目或版本时拒绝请求。"""
-    if not project or not version:
+    if not all(isinstance(s, str) and s.strip() for s in (project, version)):
         raise ValueError("必须指定项目和版本")
     return {
         n.key
@@ -60,9 +61,15 @@ def answer(keys, generate=None):
     if generate is None:
         return "retrieved", keys, None
     try:
-        return "answered", keys, generate(keys)
+        text = generate(list(keys))
     except TimeoutError:
         return "generation_timeout", keys, None
+    # 只检查编号能否解析到本次来源，语义支持度需要回到原文判断。
+    labels = re.findall(r"\[([^\[\]]*)\]", text) if isinstance(text, str) else []
+    allowed = {str(index) for index in range(1, len(keys) + 1)}
+    if not labels or not set(labels) <= allowed or len(set(keys)) != len(keys):
+        return "invalid_citation", keys, None
+    return "answered", keys, text
 
 
 if __name__ == "__main__":

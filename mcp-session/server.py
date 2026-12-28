@@ -31,8 +31,10 @@ def dispatch(method, params):
         args = params.get("arguments", {})
         if (
             params.get("name") != "get_order"
+            or not isinstance(args, dict)
             or set(args) != {"order_id"}
             or not isinstance(args["order_id"], str)
+            or not args["order_id"].strip()
         ):
             raise ValueError("参数错误")
         ok = args["order_id"] == "ord_1001"

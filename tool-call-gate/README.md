@@ -2,6 +2,10 @@
 
 只查昨天的未支付订单，日期和身份由谁限定？两笔同名查询逆序返回，如何把超时和已付款分别对回原订单？再用八种情境核对执行次数与失败恢复。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/tool-call-gate/)
+
+相关笔记　[Function Calling 与 Tool Use](https://agent.wwkq.top/kb/lesson/tool-call-gate/) · [工具的用途、接入方式与风险](https://agent.wwkq.top/kb/primer/tool-risks/) · [概述](https://agent.wwkq.top/kb/lesson/tools-overview/) · [工具调用与 MCP 复习清单](https://agent.wwkq.top/kb/lesson/tools-review/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
@@ -17,6 +21,14 @@ python -m unittest discover -v
 ### 先固定问题，再改变一个条件
 
 [`scenarios.py · replay`](scenarios.py)　场景脚本只预设提议、回答和故障。每条观察都从循环实际写回的 tool 消息提取，处理器入口另行计数。
+
+### 基础版可以按状态查
+
+[`order_schemas.py · SearchOrdersInput`](order_schemas.py)　status 与 created_from 至少给一项，limit 默认 10，最多 50。pending 表示待处理。此版没有结束日期，返回 orders。
+
+### 按日版限定两个端点
+
+[`day_orders.py · DateRangeInput`](day_orders.py)　created_from、created_to 和支付状态都必填。unpaid 表示未付款，limit 默认 20，最多 100。运行 python day_orders.py，同时核对 total 与 orders。
 
 ### 对照查单前后的两轮模型输入
 
@@ -88,7 +100,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_gate.py`](test_gate.py) 核对 39 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 39 项，关键用例见 [`test_gate.py`](test_gate.py)。
 
 ```text
 正常查询 call_A=OK 处理器 1 次

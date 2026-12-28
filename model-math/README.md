@@ -2,6 +2,10 @@
 
 分别计算预算余量、一个注意力维度的加权值，以及两枚 Token 的激活参数并集。再把事实校验与训练奖励区分开。
 
+[独立实现提示词](prompt.txt) · [在线读源码](https://agent.wwkq.top/research/model-math/)
+
+相关笔记　[Token、上下文与模型选择](https://agent.wwkq.top/kb/primer/context-window/) · [Transformer 与自注意力](https://agent.wwkq.top/kb/primer/self-attention/) · [稠密模型与混合专家模型](https://agent.wwkq.top/kb/primer/mixture-of-experts/) · [预训练、监督微调与强化学习](https://agent.wwkq.top/kb/primer/training/)
+
 ## 复现
 
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
@@ -27,7 +31,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-下面是标准输出。另用 [`test_numbers.py`](test_numbers.py) 核对 4 项测试，诊断日志和测试耗时无需逐字匹配。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_numbers.py`](test_numbers.py)。
 
 ```text
 注意力 26.0
@@ -41,7 +45,7 @@ python -m unittest discover -v
 
 目标金额为 18。数字 80 只能通过格式评分，字符串“18”两项都不通过，数字 18 才同时满足格式与数值要求。
 
-[查看断言 · `Intuition.test_wrong_value`](test_numbers.py#L24)。在当前目录单独运行这项测试。
+[查看断言 · `Intuition.test_wrong_value`](test_numbers.py#L35)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_numbers.Intuition.test_wrong_value
@@ -53,4 +57,4 @@ python -m unittest -v test_numbers.Intuition.test_wrong_value
 
 ## 验证边界
 
-权重、专家和分值都由样本给定。程序只做标量教学计算，没有加载模型、训练权重或估算实际显存。
+这里有八位专家，每位 10 个单位，另有共享的 20 个单位。比较其他设置时要按对应的专家数和大小重算。只做标量计算，不训练模型或估算显存。
