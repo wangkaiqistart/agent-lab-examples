@@ -53,6 +53,8 @@ def topic(lab, links):
         "",
         "## 复现",
         "",
+        lab["before"],
+        "",
         "进入本目录，使用 Python 3.12 的独立环境。"
         + ("先安装当前示例的依赖。" if install else "只需标准库。"),
         "",
@@ -96,6 +98,31 @@ def topic(lab, links):
         lab["boundary"],
         "",
     ]
+    if lab["id"] == "evidence-fields":
+        lines += [
+            "## TMS 练习 · 两次点击，一条复核单",
+            "",
+            "在同一目录运行 `python receipt.py`。模型只提议查询，操作人和权限来自宿主。"
+            "第一版没有实收证据。第二版补拍后，调度员确认把 18 箱的候选交给复核员。",
+            "",
+            "```text",
+            "初查 needs_review，补证 18 箱，交接 queued，重试 already_queued，复核单 1 条",
+            "```",
+            "",
+            "把操作人的交接权限撤掉，重新提交原确认会得到 `denied`。换一版回单则返回 `stale`。"
+            "并发、补证与重试的断言在 [test_receipt.py](test_receipt.py)，已包含在上面的测试命令中。",
+            "",
+            "练习假设工具返回可信的版本号，确认由宿主传入。SQLite 只保证本地队列去重，"
+            "查询回单和写队列之间没有跨服务事务。",
+            "",
+        ]
+    if lab.get("extras"):
+        lines.extend(["## 同一目录里的扩展练习", ""])
+        for filename, _, detail in lab["extras"]:
+            if filename not in prompt:
+                raise ValueError(f"{lab['id']}/prompt.txt 没有说明 {filename}")
+            lines.append(f"- [`python {filename}`]({filename})　{detail}")
+        lines.append("")
     if lab["id"] in ("mini-chat", "draft-store"):
         lines += ["[本机启动、HTTP 检查与容器实验](SERVICE.md)", ""]
     if lab["id"] == "first-loop":
@@ -144,6 +171,12 @@ def index(labs, links):
         "",
         "固定回复先请求工具，再读回结果。把返回值改掉，检查下一轮输入是否一起改变。所有默认命令都不需要模型账号，不调用付费服务。",
         "",
+        "## 跨章练习 · 一张运输回单如何交给人工复核",
+        "",
+        "先读[工具授权](tool-call-gate/)和[重复申请](refund-approval/)，再进 [TMS 回单复核](evidence-fields/)。"
+        "运行 `python receipt.py`，把一张运单从缺少证据跟到人工确认。试着同时提交两次，再重开数据库数复核单。"
+        "这里用本地标注练习判断和交接，不接入真实运输系统。",
+        "",
         "## 准备环境和运行回归",
         "",
         "Python 3.12 用于研究实验。单文件练习另用 Bash 和 Node.js 24，后者可直接运行这里的 TypeScript。pi 工程按各目录的锁文件执行 npm ci。首次安装依赖需要联网，默认实验使用本地数据。",
@@ -163,13 +196,13 @@ def index(labs, links):
         "python verify_lessons.py",
         "```",
         "",
-        f"`verify.py` 覆盖 {len(labs)} 个研究实验、{sum(lab['count'] for lab in labs.values())} 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。",
+        f"`verify.py` 覆盖 {len(labs)} 个研究实验、{sum(lab['count'] for lab in labs.values())} 项测试。只跑指定实验可以用 `python verify.py tool-call-gate refund-approval`。验证程序逐目录启动新进程，对照演示输出与测试收集数，检查阅读说明中的定义。扩展练习另跑入口、核对关键输出，不计作新增测试。部分实验会运行受控子进程或绑定本机临时端口。容器和在线对照另行选择。",
         "",
         "加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。",
         "",
         "`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。",
         "",
-        "另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。容器检查需要下载镜像，不计入上述离线测试。",
+        "另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。另在 [Compose 练习](lessons/compose/) 核对同一请求号的重试与删除。容器检查需要下载镜像，不计入上述离线测试。",
         "",
         "## 从问题进入源码",
         "",
@@ -198,7 +231,7 @@ def index(labs, links):
         "",
         "新增主题使用含义明确的英文目录名。放入完整实现、测试与必要的最小输入，固定默认行为，保留失败路径和已知边界。目录中只放可公开的文件。",
         "",
-        "在 [catalog.json](catalog.json) 登记入口、观察点、运行输出与测试数量。`focus` 指向一个可独立运行的测试函数，类方法写作 `类名.方法名`。在函数文档字符串中先写问题，空一行后说明输入、预期和失败条件。",
+        "在 [catalog.json](catalog.json) 登记阅读准备、入口、观察点、运行输出与测试数量。`focus` 指向一个可独立运行的测试函数，类方法写作 `类名.方法名`。在函数文档字符串中先写问题，空一行后说明输入、预期和失败条件。",
         "",
         "核实预期后执行 `python guide.py` 更新说明，运行 `python verify.py`、`python verify.py --focus` 和 `python guide.py --check`。参考测试的通过记录只属于被运行的版本，改写实现后请重新验收。",
         "",

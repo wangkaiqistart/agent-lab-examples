@@ -8,6 +8,8 @@
 
 ## 复现
 
+先区分任务进度和业务回执。恢复时两份记录可能停在不同位置。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -19,7 +21,7 @@ python -m unittest discover -v
 
 ### 先读旧任务
 
-[`resume_write.py · prepare`](resume_write.py)　R7 首次获得两步预算。恢复同一任务时，即使传入更大的上限，也只读已保存的余额。
+[`resume_write.py · prepare`](resume_write.py)　R7 首次获得两步预算。恢复同一任务时，即使传入更大的上限，也只读已保存的余额。 从 SQLite 重读时仍要检查余额。负数或小数意味着存档异常，不能继续扣减。
 
 ### 在两次提交之间停下
 
@@ -35,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 9 项，关键用例见 [`test_resume_write.py`](test_resume_write.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_resume_write.py`](test_resume_write.py)。
 
 ```text
 interrupted 发布记录 1

@@ -61,6 +61,33 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("feedback", self.send.call_args.args[1])
         self.assertEqual([r[2] for r in history(self.db)], ["invalid", "ok"])
 
+    def test_repair_after_transport_retry(self):
+        self.send.side_effect = [TimeoutError(), '{"risk":"medium"}', OK]
+        r = self.c.post(CHAT, json=BODY, headers=HEAD)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(
+            history(self.db),
+            [
+                (r.headers["X-Request-ID"], "primary", state, "v1")
+                for state in ("timeout", "invalid", "ok")
+            ],
+        )
+        self.assertEqual(self.send.call_count, 3)
+        self.assertIn("feedback", self.send.call_args.args[1])
+
+    def test_repair_timeout_stops_without_fallback(self):
+        self.send.side_effect = [TimeoutError(), "{}", TimeoutError(), OK]
+        r = self.c.post(CHAT, json=BODY, headers=HEAD)
+        self.assertEqual((r.status_code, r.json()["detail"]), (503, "repair_timeout"))
+        self.assertEqual(self.send.call_count, 3)
+        self.assertEqual(
+            history(self.db),
+            [
+                (r.headers["X-Request-ID"], "primary", state, "v1")
+                for state in ("timeout", "invalid", "repair_timeout")
+            ],
+        )
+
     def test_no_third_repair(self):
         self.send.side_effect = ["{}", "{}", OK]
         self.assertEqual(self.c.post(CHAT, json=BODY, headers=HEAD).status_code, 422)

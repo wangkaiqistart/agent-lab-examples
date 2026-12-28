@@ -84,6 +84,27 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(self.start(job="R8"), "needs_review")
         self.send.assert_called_once()
 
+    def test_bad_balance_after_reopen_stops_before_any_change(self):
+        self.start(limit=0)
+        for phase in ("new", "uncertain", "done"):
+            for balance in (-1, 1.5, None, "broken", 2**53):
+                with self.subTest(phase=phase, balance=balance):
+                    with closing(sqlite3.connect(self.path)) as db, db:
+                        db.execute("UPDATE tasks SET phase=?, left_steps=?", (phase, balance))
+                    with self.assertRaisesRegex(ValueError, "存档"):
+                        self.start(limit=999)
+                    with closing(sqlite3.connect(self.path)) as db:
+                        row = db.execute("SELECT phase, left_steps FROM tasks").fetchone()
+                        self.assertEqual(row, (phase, balance))
+                        self.assertEqual(db.execute("SELECT * FROM posted").fetchall(), [])
+        self.send.assert_not_called()
+
+    def test_task_and_budget_types(self):
+        for key, invalid in (("job", None), ("text", 1), ("limit", True), ("limit", 2**53)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.start(**{key: invalid})
+        self.send.assert_not_called()
+
     def test_handler_error_does_not_trigger_retry(self):
         self.send.side_effect = TimeoutError()
         with self.assertRaises(TimeoutError):

@@ -6,6 +6,8 @@
 
 2. 保留两票，即便第一票否决也记录第二票。只有两人都批准才进入独立的模拟预发节点，把部署计数加一，状态改为 await_canary。其余组合为 rejected，计数为零。输出四种组合。测试中重复提交工单、换角色、旧版本、终态再恢复都不得增加部署次数。
 
+扩展练习。先保留已有断言，再单独完成这一步。在 review.py 用同一临时数据库和 release 任务号重开两次。第一位负责人拒绝，安全复核批准。输出 rejected，确认未执行部署。
+
 交付 release_graph.py、test_release.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
 
 用 python release_graph.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

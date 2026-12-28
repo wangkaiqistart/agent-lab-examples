@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from run import Decision, Platform, grounded
 
@@ -35,6 +36,26 @@ class PlatformTests(unittest.TestCase):
         ]:
             with self.assertRaisesRegex(error, reason):
                 self.app.replay(self.run_record, *options)
+            self.assertEqual(self.app.searches, 1)
+
+    def test_invalid_identity_never_reaches_search(self):
+        for bad in (None, " ", "", True, 1):
+            for key, release in (("demo", bad), (bad, "A")):
+                with self.subTest(key=key, release=release), self.assertRaises(ValueError):
+                    self.app.execute(key, release, "ops", 1, Decision(10, 1))
+                self.assertEqual(self.app.searches, 1)
+
+    def test_replay_validates_recorded_fields_before_comparing_them(self):
+        for key, before, after in [
+            ("demo", None, None),
+            ("demo", True, 1),
+            ("demo", " ", " "),
+            ("demo", "A", ""),
+            ("", "A", "A"),
+        ]:
+            history = replace(self.run_record, key=key, release=before)
+            with self.subTest(history=history), self.assertRaises(ValueError):
+                self.app.replay(history, after, "ops", 1)
             self.assertEqual(self.app.searches, 1)
 
     def test_mode_drift(self):

@@ -8,6 +8,8 @@
 
 ## 复现
 
+会读 JSON 请求与响应即可。从请求编号找到对应的成功结果或错误。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -39,7 +41,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_exchange.py`](test_exchange.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_exchange.py`](test_exchange.py)。
 
 ```text
 c0 pending 服务调用 1
@@ -66,5 +68,9 @@ python -m unittest -v test_exchange.Exchange.test_paths
 ## 验证边界
 
 本机子进程固定使用 2025-11-25 和 orders_get_order，ord_1001 的状态是 pending。配套练习的 MCP 2.0.0 SDK 工程使用 orders__get_order，样本状态是 shipped，协议版本以客户端协商输出为准。这里每次只等待一个响应，未验证远程服务。
+
+## 同一目录里的扩展练习
+
+- [`python inspection.py`](inspection.py)　设备查询、界面结束、任务完成分开到达。核对哪一条消息能证明任务通过。
 
 本目录是标准库实现的 stdio 子集。需要 SDK 握手与模型消息回填时，请看仓库内的 `lessons/mcp-session/example/`。该工程的服务名和订单状态单独定义。

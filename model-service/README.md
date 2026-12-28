@@ -8,6 +8,8 @@
 
 ## 复现
 
+先分清调用方使用的模型别名和服务实际选中的路由。会看 HTTP 响应头即可跟踪本次请求。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -28,7 +30,7 @@ python -m unittest discover -v
 
 ### 记录每一次真正的调用
 
-[`service.py · call_json`](service.py)　传输超时与模型给错字段是两条路径。前者消耗每条路由的尝试预算，后者带反馈做一次纠正。
+[`service.py · call_json`](service.py)　每条路由有两次传输机会，格式纠正另算。先超时、再收到不合法的 risk、最后纠正成功，同一路由在账本里就有三条记录。
 
 ### 区分已发送和已完成
 
@@ -40,7 +42,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 13 项，关键用例见 [`test_service.py`](test_service.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 15 项，关键用例见 [`test_service.py`](test_service.py)。
 
 ```text
 建议 {"risk":"high"}
@@ -68,3 +70,8 @@ python -m unittest -v test_service.ServiceTests.test_ledger
 ## 验证边界
 
 只实现文本协议子集。上游由固定事件替代，限额和冷却仅在进程内生效。进入普通上游后，即使返回 422 或 503 也能凭 X-Request-ID 查账。入口拒绝没有上游尝试，不分配该编号。
+
+## 同一目录里的扩展练习
+
+- [`python client.py`](client.py)　用测试客户端发送请求，读回风险字段。
+- [`python capabilities.py`](capabilities.py)　多次选路观察 2∶1 的首选次数。要求 JSON 时，fast 不再进入候选。

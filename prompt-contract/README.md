@@ -8,6 +8,8 @@
 
 ## 复现
 
+能读懂 Python 字典和模板占位符即可。运行前先找出必填变量。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -72,3 +74,7 @@ python -m unittest -v test_prompt.PromptTests.test_literal
 ## 验证边界
 
 实际执行 Jinja 模板渲染、摘要计算与规则判分。报告是固定样本，不能据此推断模型对指令的遵循率。
+
+## 同一目录里的扩展练习
+
+- [`python ticket.py`](ticket.py)　普通破损投诉先缺单号，再给出 A7 与送达记录。第一次追问，第二次只拟草稿。

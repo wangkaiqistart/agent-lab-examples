@@ -25,6 +25,15 @@ class Scope(unittest.TestCase):
         with self.assertRaises(ValueError):
             eligible(NODES, " ", "new", "code")
 
+    def test_tie_is_independent_of_branch_order(self):
+        for first, second in (("B", "A"), ("A", "B")):
+            self.assertEqual(
+                hybrid_retrieve(
+                    NODES, first, second, project="mall", version="new", kind=None, k=1
+                ),
+                ["A"],
+            )
+
     def test_both_paths(self):
         for a, b in [("EAD", "XBC"), ("CAB", "ED"), ("C", "C")]:
             opts = dict(project="mall", version="new", k=3)

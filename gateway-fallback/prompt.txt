@@ -1,6 +1,6 @@
 在独立空目录用 Python 3.12 完成以下离线实验。依赖使用 fastapi==0.168.4、pydantic==2.14.4、httpx2==2.18.2，写入 requirements.txt。
 
-为差旅报销问题实现本地 FastAPI 网关。提供 POST /v1/llm、POST /v1/llm/stream 和 GET /v1/traces。支持受限模板变量和普通消息，普通请求例如 {"model":"general-primary","messages":[{"role":"user","content":"出差打车费能报销吗？"}]}。可选 prompt 只接受 name 为 knowledge_decision、version 为 v1、variables 为 {"product_name":"差旅助手"} 的模板。请求携带 response_schema 时，结构化结果只允许一个非空字符串 query，去除首尾空白。流式入口拒绝结构化请求。
+为差旅报销问题实现本地 FastAPI 网关。提供 POST /v1/llm、POST /v1/llm/stream 和 GET /v1/traces。支持受限模板变量和普通消息，普通请求例如 {"model":"general-primary","messages":[{"role":"user","content":"出差打车费能报销吗？"}]}。可选 prompt 只接受 name 为 knowledge_decision、version 为 v1、variables 为 {"product_name":"差旅助手"} 的模板。请求携带 response_schema 时，仅接受 {"type":"object","required":["query"],"properties":{"query":{"type":"string","minLength":1}}}。对象键顺序不限，但本例要求 minLength 是整数 1。换成 true、1.0 或 "1" 都要在调用上游前返回 422。输出只允许一个非空字符串 query，去除首尾空白。流式入口拒绝结构化请求。
 
 1. 给 general-primary 和 general-backup 分别设置预录事件。普通请求每条路由至多两次尝试。超时、连接错误才允许重试和换路，返回内容不合约直接失败。用 request_id 关联请求和轨迹，记录路由尝试顺序、最终状态及普通请求返回的样本用量。流式用量未知，不计算实际费用。
 

@@ -8,6 +8,8 @@
 
 ## 复现
 
+从列表、字典和函数开始。第一次接触异步代码时，可以先跑消息检查，再看并发部分。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -63,3 +65,8 @@ python -m unittest -v test_basics.Basics.test_keep_cause
 ## 验证边界
 
 允许用户连发两条消息，末条必须是有效提问。读取历史时可跳过空白和非文本，新请求则拒绝这些内容。并发实验用本地替身。
+
+## 同一目录里的扩展练习
+
+- [`python transcript.py`](transcript.py)　逐行读取两人的会话，分别核对最后一问和有效问题数。
+- [`python async_requests.py`](async_requests.py)　并发查询订单、政策和库存，结果仍按输入顺序返回。

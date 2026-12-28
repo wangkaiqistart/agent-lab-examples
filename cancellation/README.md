@@ -8,6 +8,8 @@
 
 ## 复现
 
+需要了解协程、任务和异常传播。超时返回后，单独观察后台任务有没有退出。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -61,3 +63,7 @@ python -m unittest -v test_deadline.DeadlineTests.test_late_result
 ## 验证边界
 
 真实 asyncio 任务与本地事件。测试用事件控制先后，不依赖机器延迟。没有发起远端写入，不能证明远端已取消。
+
+## 同一目录里的扩展练习
+
+- [`python tool_service.py`](tool_service.py)　重放一次已批准的取消申请，检查写入次数仍是 1。

@@ -28,6 +28,12 @@ class Rank(unittest.TestCase):
         self.assertEqual(metrics(["A", "C", "C"], {"B"}, 3), (0, 0))
         self.assertEqual(metrics(["B", "C", "B"], {"B", "A"}, 3), (1, 0.5))
 
+    def test_take_once(self):
+        self.assertEqual(metrics(iter(["A"]), iter(["A", "B"]), 1), (1, 0.5))
+        self.assertEqual(metrics(["A"], iter(["A", "B"]), 1), (1, 0.5))
+        with self.assertRaises(ValueError):
+            metrics(["A"], iter([]), 1)
+
     def test_right_index_wrong_claim(self):
         """引用编号和数值都对，为什么答案仍可能无依据？
 

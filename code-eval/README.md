@@ -8,6 +8,8 @@
 
 ## 复现
 
+先认清注释和字符串的区别。把实际待办逐条列出，再和程序报告核对。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -29,9 +31,17 @@ python -m unittest discover -v
 
 [`test_audit.py · test_same_count_wrong_quote`](test_audit.py)　用一条伪造文本替换正确条目，数量相同，但同时产生一个漏报和一个虚报。
 
+### 坏档为什么不能继续执行？
+
+[`repair.py · valid_checkpoint`](repair.py)　在写文件前核对阶段、余额和历史。布尔值可以参与 Python 的算术，但不能表示剩余次数。
+
+### 写完补丁后恢复
+
+[`repair.py · resume`](repair.py)　运行 python repair.py。检查点记录写入意图，磁盘上的文件决定还需核实什么。恢复时完成回归，读回报告，不重复打补丁。
+
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_audit.py`](test_audit.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 14 项，关键用例见 [`test_audit.py`](test_audit.py)。
 
 ```text
 {'accepted': True, 'unscanned': [], 'missing': [], 'extra': [], 'duplicates': 0}
@@ -56,4 +66,8 @@ python -m unittest -v test_audit.AuditTests.test_same_count_wrong_quote
 
 ## 验证边界
 
-只检查内存快照里的 .py 文件。无法分词的文件列入 unscanned，整份报告不能通过。分词成功也不能证明通过语法检查或运行测试。
+巡检只扫描内存快照的 .py 文件。无法分词就列入 unscanned，分词成功也不能证明代码能运行。修复练习限定在程序创建的临时目录，只有一个写入者，检查点只用于演示恢复和数据校验。
+
+## 同一目录里的扩展练习
+
+- [`python repair.py`](repair.py)　模拟会话到期修复。写文件后中断，重开检查点，补跑回归并核实报告。

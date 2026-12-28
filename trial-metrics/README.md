@@ -8,6 +8,8 @@
 
 ## 复现
 
+先分清题目数与每题的尝试次数。用同一组结果手算两个分母。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -31,7 +33,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_trials.py`](test_trials.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_trials.py`](test_trials.py)。
 
 ```text
 通过 3 / 总数 4，未知 0 observed=3/4 any=1 all=1/2
@@ -59,3 +61,7 @@ python -m unittest -v test_trials.Trials.test_unknown
 ## 验证边界
 
 输入为固定评审标签。只计算给定样本的有限组合比例，没有运行在线裁判或推断未来通过概率。
+
+## 同一目录里的扩展练习
+
+- [`python golden.py`](golden.py)　四道题只有三次实际调用。比较所有题与只统计有调用题的工具选择正确率。

@@ -124,11 +124,19 @@ def test_invalid_create(api, payload):
     assert client.post("/drafts", json=payload).status_code == 422
 
 
-@pytest.mark.parametrize("revision", [0, -1, None, True, "1", 1.1])
+@pytest.mark.parametrize("revision", [0, -1, None, True, "1", 1.1, 2**31 - 1, 2**63])
 def test_invalid_revision_does_not_change_content(api, revision):
     client, _ = api
     path = create(client)
     assert client.put(path, json={"revision": revision, "body": "周四"}).status_code == 422
+    assert client.get(path).json() == {"revision": 1, "body": "周五"}
+
+
+def test_largest_writable_revision(api):
+    client, _ = api
+    path = create(client)
+    # 输入范围合法，但不是草稿当前的版本。
+    assert client.put(path, json={"body": "不应写入", "revision": 2**31 - 2}).status_code == 409
     assert client.get(path).json() == {"revision": 1, "body": "周五"}
 
 

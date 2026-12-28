@@ -38,6 +38,27 @@ class Metrics(unittest.TestCase):
         for measure in ["选择正确", "检索命中", "模型失败"]:
             self.assertEqual(result[measure], (0, 0))
 
+    def test_model_cancellation_and_labels(self):
+        rows = [("error", 1), ("cancelled", 3), ("cancel", 2)]
+        totals = aggregate([], rows, [], [])
+        self.assertEqual(totals["取消"], 2)
+        self.assertEqual(totals["模型失败"], (1, 1))
+        self.assertEqual(totals["模型耗时"], (1, 1))
+        self.assertEqual(aggregate([], iter(rows), [], []), totals)
+
+    def test_unknown_attempt_or_bad_duration_is_not_a_measurement(self):
+        for row in [
+            ("unknown", 3),
+            ("", 1),
+            ("success", -1),
+            ("error", float("nan")),
+            ("success", float("inf")),
+            ("cancel", True),
+            ("success", None),
+        ]:
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                aggregate([], [row], [], [])
+
     def test_counter_types_and_order(self):
         for rows in [[(0, True, 100)], [(2, 9, 60), (1, 9, 60)], [(0, 5, 50.5)]]:
             with self.assertRaises(ValueError):

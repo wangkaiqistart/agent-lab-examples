@@ -8,6 +8,8 @@
 
 ## 复现
 
+需要了解向量相似度与关键词匹配。合并前先分别列出两路结果的名次。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -35,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_rank.py`](test_rank.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_rank.py`](test_rank.py)。
 
 ```text
 词项 ['C'] 点积 ['B', 'A', 'C']
@@ -52,7 +54,7 @@ python -m unittest discover -v
 
 把登录时长 30 分钟用来回答支付时长，判定应为 unsupported。再分别测试越界编号和正确对象，确保三种结果能区分。
 
-[查看断言 · `Rank.test_right_index_wrong_claim`](test_rank.py#L37)。在当前目录单独运行这项测试。
+[查看断言 · `Rank.test_right_index_wrong_claim`](test_rank.py#L43)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_rank.Rank.test_right_index_wrong_claim

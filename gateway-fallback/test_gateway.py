@@ -55,6 +55,27 @@ class TestGateway(TestCase):
         self.assertEqual(c.post("/v1/llm", json=dict(BODY, model="other")).status_code, 400)
         self.assertEqual(c.get("/v1/traces").json()[0]["attempts"], [])
 
+    def test_exact_schema_before_provider(self):
+        provider = FakeProvider()
+        provider.complete = Mock(wraps=provider.complete)
+        with TestClient(create_app(provider, self.wait)) as client:
+            for size in (True, 1.0, "1", 0):
+                with self.subTest(size=size):
+                    schema = dict(
+                        SCHEMA, properties={"query": {"type": "string", "minLength": size}}
+                    )
+                    r = client.post("/v1/llm", json=dict(BODY, response_schema=schema))
+                    self.assertEqual(
+                        (r.status_code, r.json()["detail"]), (422, "unsupported_schema")
+                    )
+                    self.assertEqual(client.get("/v1/traces").json()[-1]["attempts"], [])
+            provider.complete.assert_not_called()
+            # 字段的书写顺序不影响协议。整数 1 与布尔值 true 不能混用。
+            valid = dict(reversed(list(SCHEMA.items())))
+            r = client.post("/v1/llm", json=dict(BODY, response_schema=valid))
+            self.assertEqual(r.status_code, 200)
+            provider.complete.assert_called_once()
+
     def test_partial(self):
         """状态码是 200，为什么仍要检查最后一个事件？
 

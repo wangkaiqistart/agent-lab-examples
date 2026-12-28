@@ -1,15 +1,32 @@
 """不同事件有不同分母。保留原始的分子和分母，避免把没有样本当成零。"""
 
 from collections import Counter
+from math import isfinite
 
 
 def aggregate(queries, models, tools, retrieval):
     """只统计有标注的选择和检索，取消单独保留，终态的未知不能推断为人工接手。"""
     # tools 中每行分别是工具是否正常结束、选择是否符合标注。None 表示没有标注。
+    queries, models, tools = list(queries), list(models), list(tools)
     business = Counter(queries)
-    if any(type(ok) is not bool or (match is not None and type(match) is not bool) for ok, match in tools):
+    if any(
+        type(ok) is not bool or (match is not None and type(match) is not bool)
+        for ok, match in tools
+    ):
         raise ValueError("工具结果用布尔值表示，缺少选择标注时填 None")
-    finished = [(state, cost) for state, cost in models if state != "cancel"]
+    finished = []
+    for state, cost in models:
+        if (
+            type(cost) not in (int, float)
+            or cost < 0
+            or (type(cost) is float and not isfinite(cost))
+        ):
+            raise ValueError("耗时必须是非负有限数")
+        if state in ("cancel", "cancelled"):
+            continue
+        if state not in ("success", "error"):
+            raise ValueError("未知的模型状态")
+        finished.append((state, cost))
     labels = [matched for _, matched in tools if matched is not None]
     hits = [target in keys[:3] for keys, target in retrieval if target is not None]
     return {

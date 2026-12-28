@@ -8,6 +8,8 @@
 
 ## 复现
 
+需要了解 HTTP 长连接与 SSE 的事件编号。重连前记下最后收到的编号。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -71,3 +73,7 @@ python -m unittest -v test_stream.StreamTests.test_partial
 ## 验证边界
 
 app.py 用内存回放，含 16 条进度。收到任意上游分片后就不重试。live.py 用 FastAPI 测试客户端，省去进度和重试，正常时共四条事件。两个实验均使用合成分片，订阅断开不会取消任务，进程退出后历史清空。
+
+## 同一目录里的扩展练习
+
+- [`python consumer.py`](consumer.py)　把带换行的中文按字节拆开，再从 SSE 数据帧还原文字。

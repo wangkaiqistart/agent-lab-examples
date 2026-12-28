@@ -39,9 +39,17 @@ class Trials(unittest.TestCase):
         self.assertEqual(release_gate("trial", "a", "a", True, "pass"), "accept")
         self.assertEqual(release_gate("protocol_test", "a", "a", True, "pass"), "excluded")
 
+    def test_matching_placeholders_are_not_a_version(self):
+        for bad in ("", " ", "\t", 1, True, None, ["r1"]):
+            with self.subTest(version=bad):
+                self.assertEqual(release_gate("trial", bad, bad, True, "pass"), "pending")
+        self.assertEqual(release_gate("trial", "r1", "r1", True, "pass"), "accept")
+
     def test_unknown_in_denominator(self):
         labels = ["pass", "pass", "pass", "unknown"]
-        self.assertEqual(summarize(labels, 2), {"observed": Fraction(3, 4), "any": None, "all": None})
+        self.assertEqual(
+            summarize(labels, 2), {"observed": Fraction(3, 4), "any": None, "all": None}
+        )
         with self.assertRaises(ValueError):
             summarize(["pass", "skipped"], 1)
         self.assertEqual(release_gate("trial", "a", "a", True, "unknown"), "pending")

@@ -49,10 +49,14 @@ def rrf_fuse(*lists, constant=60):
 
 def metrics(ranking, expected, k):
     """一个问题需要两份证据，只找到一份时命中为一，召回率只有一半。"""
-    if not expected or type(k) is not int or k < 1:
+    from itertools import islice
+
+    # 标注可能只允许遍历一次。分子和分母必须使用同一份集合。
+    gold = set(expected) if expected is not None else set()
+    if not gold or type(k) is not int or k < 1:
         raise ValueError("需要非空标注与正整数 k")
-    found = set(ranking[:k]) & set(expected)
-    return int(bool(found)), len(found) / len(set(expected))
+    found = set(islice(ranking, k)) & gold
+    return int(bool(found)), len(found) / len(gold)
 
 
 def verify(evidence, index, topic, minutes):

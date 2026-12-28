@@ -1,7 +1,7 @@
 """本地模型网关。先实现最小差旅任务，再用故障序列检查调用边界。"""
 
-import json
 from collections import deque
+from json import dumps
 from time import sleep
 from typing import Literal
 from uuid import uuid4
@@ -96,7 +96,7 @@ def call_with_fallback(req, provider, trace, wait=sleep):
             "required": ["query"],
             "properties": {"query": {"type": "string", "minLength": 1}},
         }
-        if req.response_schema != schema:
+        if dumps(req.response_schema, sort_keys=True) != dumps(schema, sort_keys=True):
             raise HTTPException(422, "unsupported_schema")
     for model in candidates(req.model):
         for attempt in range(2):
@@ -195,7 +195,7 @@ def create_app(provider=None, wait=sleep):
         def frames():
             try:
                 for event, value in stream_with_fallback(req, messages, provider, trace):
-                    yield f"event: {event}\ndata: {json.dumps(value, ensure_ascii=False)}\n\n"
+                    yield f"event: {event}\ndata: {dumps(value, ensure_ascii=False)}\n\n"
             finally:
                 if trace["status"] == "pending":
                     trace["status"] = "interrupted"

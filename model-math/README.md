@@ -8,6 +8,8 @@
 
 ## 复现
 
+会做加权求和即可。把模型包含的全部专家与一次计算选中的专家分开数。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -58,3 +60,8 @@ python -m unittest -v test_numbers.Intuition.test_wrong_value
 ## 验证边界
 
 这里有八位专家，每位 10 个单位，另有共享的 20 个单位。比较其他设置时要按对应的专家数和大小重算。只做标量计算，不训练模型或估算显存。
+
+## 同一目录里的扩展练习
+
+- [`python attention.py`](attention.py)　两项等权，值 10 和 30 得到 20。第三项在未来，不能进入本次计算。
+- [`python learning_signals.py`](learning_signals.py)　对比训练时要预测的位置和核对金额时使用的奖励。

@@ -8,6 +8,8 @@
 
 ## 复现
 
+先了解检索、引用与回答的关系。读日志时分别检查过程能否复现、答案能否被证据支持。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -17,9 +19,9 @@ python -m unittest discover -v
 
 ## 从代码里找证据
 
-### 预算检查在检索之前
+### 先检查任务、版本和预算
 
-[`run.py · execute`](run.py)　预算未知或用尽都不放行。通过后只检索本部门与共享信息，记录实际检索模式。
+[`run.py · execute`](run.py)　任务编号与发布版本必须是非空白字符串。预算未知或用尽都不放行。通过后只检索本部门与共享信息，记录实际检索模式。
 
 ### 绑定原始输入与发布
 
@@ -35,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 4 项，关键用例见 [`test_platform.py`](test_platform.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_platform.py`](test_platform.py)。
 
 ```text
 dev 3 match invalid_citation
@@ -50,7 +52,7 @@ ops 1 match unsupported
 
 先让回放返回 match，再核对原答案得到 unsupported。把回答改成 10 分钟并切换引用编号，分别观察越界、支持和无依据。
 
-[查看断言 · `PlatformTests.test_match_but_wrong`](test_platform.py#L17)。在当前目录单独运行这项测试。
+[查看断言 · `PlatformTests.test_match_but_wrong`](test_platform.py#L18)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_platform.PlatformTests.test_match_but_wrong

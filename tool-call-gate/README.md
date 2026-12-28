@@ -8,6 +8,8 @@
 
 ## 复现
 
+先认清工具名、调用编号和参数。检查执行次数时只数真正进入处理函数的调用。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -132,3 +134,11 @@ python -m unittest -v test_gate.GateTests.test_bad_output
 ## 验证边界
 
 模型提议和回答由脚本模拟。日期查询和按单号查询使用独立的合成数据。实际运行 Python 循环、校验、授权、处理器和回填。乱序用事件控制，部分超时由异常注入，另有独立协程超时测试。未调用在线模型、真实订单或支付服务。
+
+## 同一目录里的扩展练习
+
+- [`python tool_runtime.py`](tool_runtime.py)　两次错误参数后再给合法参数，查看处理器到底执行了几次。
+- [`python conversation.py`](conversation.py)　检查回填给下一轮的订单内容。
+- [`python day_orders.py`](day_orders.py)　锁定业务日期，核对昨天的未支付订单。
+- [`python model_select.py`](model_select.py)　对照首轮和次轮的模型请求。
+- [`python lookup_pair.py`](lookup_pair.py)　同一工具并发查询两笔订单，按调用编号区分成功与超时。

@@ -48,7 +48,7 @@ def hybrid_retrieve(nodes, vector, keyword, *, project, version, kind, k):
         for position, key in enumerate(scoped[:k], 1):
             score[key] += 1 / (60 + position)
     # 即使将来替换融合器，也要保留交付前的范围检查。
-    result = [key for key, _ in score.most_common(k)]
+    result = sorted(score, key=lambda key: (-score[key], key))[:k]
     if any(key not in allowed for key in result):
         raise ValueError("返回了范围之外的来源")
     return result

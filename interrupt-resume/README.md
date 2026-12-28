@@ -8,6 +8,8 @@
 
 ## 复现
 
+建议先了解状态图中的节点和边。跟踪同一任务的暂停位置和恢复输入。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -72,3 +74,7 @@ python -m unittest -v test_release.ReleaseTests.test_refusal_cannot_be_overridde
 ## 验证边界
 
 运行真实的本地状态图和 SQLite 存储。构建检查、批准意见及发布动作是合成输入，不连接部署平台。实际使用还需可信的身份校验。
+
+## 同一目录里的扩展练习
+
+- [`python review.py`](review.py)　第一位拒绝，第二位批准。恢复后结论仍为拒绝。

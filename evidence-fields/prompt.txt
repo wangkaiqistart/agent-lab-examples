@@ -6,6 +6,10 @@
 
 2. 输出状态和候选值。分别验证三个相同的非实收数字、表头确认后实收 18、来源缺失、反向时间、错拼字段和多个候选。无候选应保留未知，不能用 0 或计划数填补。
 
-交付 observations.py、test_observations.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
+3. 增加 TMS 回单复核练习。模型只可提议 {"tool":"check_receipt","waybill":"W1"}。宿主提供租户 T1、运单 W1、操作人 alice 和独立的读取、交接权限。每次调用重新校验，越权、额外字段或运单不符返回 denied，不执行查询。只读工具按租户与运单返回一对值（非空版本号、观察数组）。超时返回 unknown，回执结构错误、跨租户、跨运单、混入非“箱”单位或无效观察返回 invalid_evidence。复用第 1 步检查，区分未知和零箱。
+
+4. 将实收候选、版本、租户、运单和操作人交给人工核对。只有宿主可以单独传回确认对象。再次授权并重读，数据冲突或缺失不交接，版本、数量或人员变更返回 stale。对通过的确认用临时 SQLite 保存一条待复核任务，不登记实收。以租户、运单、版本为唯一键，同内容重复交接返回 already_queued，内容不同返回 conflict，不覆盖。验证补拍得到 18 箱、撤权、换版本、查询超时、两次并发点击和重开数据库后重试。检查最终只有一条复核记录。
+
+用 python receipt.py 演示补证、确认与重试。交付 observations.py、test_observations.py、receipt.py、test_receipt.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
 
 用 python observations.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

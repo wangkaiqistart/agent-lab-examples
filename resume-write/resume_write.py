@@ -6,9 +6,13 @@ from sqlite3 import connect
 from tempfile import TemporaryDirectory
 
 
+def valid_steps(n):
+    return type(n) is int and 0 <= n < 2**53
+
+
 def prepare(db, job, text, limit):
     """第一次启动时确定目标和总预算。恢复时读原值。"""
-    if not job.strip() or not text.strip() or type(limit) is not int or limit < 0:
+    if not all(isinstance(s, str) and s.strip() for s in (job, text)) or not valid_steps(limit):
         raise ValueError("任务、正文或预算无效")
     with db:
         db.execute("""CREATE TABLE IF NOT EXISTS tasks(
@@ -19,6 +23,9 @@ def prepare(db, job, text, limit):
     saved, phase, left = db.execute(
         "SELECT body, phase, left_steps FROM tasks WHERE job=?", (job,)
     ).fetchone()
+    # SQLite 的列类型不能保证历史记录里的余额仍然是合法整数。
+    if phase not in ("new", "uncertain", "done") or not valid_steps(left):
+        raise ValueError("存档状态或剩余预算无效")
     if saved != text:
         raise ValueError("任务内容已变，请重新确认")
     return phase, left

@@ -32,7 +32,8 @@ class Content(BaseModel):
 
 
 class Edit(Content):
-    revision: int = Field(ge=1, strict=True)
+    # 两种数据库共用 PostgreSQL INTEGER 的范围，更新后也不能溢出。
+    revision: int = Field(ge=1, le=2**31 - 2, strict=True)
 
 
 def cache_key(key: str, revision: int) -> str:

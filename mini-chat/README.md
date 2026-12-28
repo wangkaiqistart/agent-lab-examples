@@ -8,6 +8,8 @@
 
 ## 复现
 
+需要了解 HTTP 的请求体与响应体。先记下普通请求的完整答案，用它核对流式拼接结果。
+
 进入本目录，使用 Python 3.12 的独立环境。先安装当前示例的依赖。
 
 ```sh
@@ -61,5 +63,9 @@ python -m pytest -q test_app.py::test_failure_after_output_does_not_restart
 ## 验证边界
 
 使用 FastAPI 测试客户端和本地回环地址。进程内的草稿随服务退出而丢失，没有账号隔离或真实模型调用。
+
+## 同一目录里的扩展练习
+
+- [`python access.py`](access.py)　依次检查预检、无身份、无权限和本人读取，四次请求只查一次数据。
 
 [本机启动、HTTP 检查与容器实验](SERVICE.md)

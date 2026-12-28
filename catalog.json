@@ -63,7 +63,15 @@
     "dependencies": null,
     "test": "test_replay.py",
     "framework": "unittest",
-    "focus": "CompactTests.test_actual_tool_result"
+    "focus": "CompactTests.test_actual_tool_result",
+    "before": "会读消息数组就够了。先分清谁提出调用、谁返回结果。",
+    "extras": [
+      [
+        "compact.py",
+        "144",
+        "用两次预设回复算十二的平方。把第一次的参数换掉，看第二次是否读取了工具结果。"
+      ]
+    ]
   },
   {
     "id": "model-harness",
@@ -120,7 +128,8 @@
     "dependencies": "requirements.txt",
     "test": "test_harness.py",
     "framework": "unittest",
-    "focus": "HarnessTests.test_deadline_after_sleep"
+    "focus": "HarnessTests.test_deadline_after_sleep",
+    "before": "先看懂一条模型回复和一次函数调用。这里把它们拆开，单独检查每一步的输入。"
   },
   {
     "id": "streaming-run",
@@ -182,7 +191,15 @@
     "dependencies": "requirements.txt",
     "test": "test_stream.py",
     "framework": "unittest",
-    "focus": "StreamTests.test_partial"
+    "focus": "StreamTests.test_partial",
+    "before": "需要了解 HTTP 长连接与 SSE 的事件编号。重连前记下最后收到的编号。",
+    "extras": [
+      [
+        "consumer.py",
+        "北京",
+        "把带换行的中文按字节拆开，再从 SSE 数据帧还原文字。"
+      ]
+    ]
   },
   {
     "id": "prompt-contract",
@@ -231,7 +248,15 @@
     "dependencies": "requirements.txt",
     "test": "test_prompt.py",
     "framework": "unittest",
-    "focus": "PromptTests.test_literal"
+    "focus": "PromptTests.test_literal",
+    "before": "能读懂 Python 字典和模板占位符即可。运行前先找出必填变量。",
+    "extras": [
+      [
+        "ticket.py",
+        "ask\ndraft",
+        "普通破损投诉先缺单号，再给出 A7 与送达记录。第一次追问，第二次只拟草稿。"
+      ]
+    ]
   },
   {
     "id": "structured-repair",
@@ -286,7 +311,8 @@
     "dependencies": "requirements.txt",
     "test": "test_decision.py",
     "framework": "unittest",
-    "focus": "Rules.test_never_search_on_failure"
+    "focus": "Rules.test_never_search_on_failure",
+    "before": "建议先熟悉 JSON 对象与 Pydantic 字段校验。留意哪些限制需要同时检查两个字段。"
   },
   {
     "id": "gateway-fallback",
@@ -314,7 +340,7 @@
         "gateway.py",
         "call_with_fallback",
         "区分重试和切换",
-        "同一模型最多尝试两次，临时错误用完重试预算才走备用。内容不合法直接失败。"
+        "只接受指定的检索词结构。Python 中 True 和 1 相等，这里用排序后的 JSON 区分两者。只有超时和连接失败才消耗重试机会。"
       ],
       [
         "gateway.py",
@@ -331,12 +357,13 @@
     ],
     "run": "gateway.py",
     "output": "{\"query\":\"差旅交通费报销条件\"}\ngeneral-primary → general-primary → general-backup success\ngeneral-primary → general-backup success\ngeneral-primary failed",
-    "count": 10,
+    "count": 11,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_gateway.py",
     "framework": "unittest",
-    "focus": "TestGateway.test_partial"
+    "focus": "TestGateway.test_partial",
+    "before": "先了解 HTTP 请求与 SSE 增量。对照两次超时各发生在第一段文字之前还是之后。"
   },
   {
     "id": "model-service",
@@ -370,7 +397,7 @@
         "service.py",
         "call_json",
         "记录每一次真正的调用",
-        "传输超时与模型给错字段是两条路径。前者消耗每条路由的尝试预算，后者带反馈做一次纠正。"
+        "每条路由有两次传输机会，格式纠正另算。先超时、再收到不合法的 risk、最后纠正成功，同一路由在账本里就有三条记录。"
       ],
       [
         "service.py",
@@ -387,12 +414,25 @@
     ],
     "run": "service.py",
     "output": "建议 {\"risk\":\"high\"}\nprimary timeout v1\nprimary timeout v1\nspare ok v1",
-    "count": 13,
+    "count": 15,
     "group": "模型与调用",
     "dependencies": "requirements.txt",
     "test": "test_service.py",
     "framework": "unittest",
-    "focus": "ServiceTests.test_ledger"
+    "focus": "ServiceTests.test_ledger",
+    "before": "先分清调用方使用的模型别名和服务实际选中的路由。会看 HTTP 响应头即可跟踪本次请求。",
+    "extras": [
+      [
+        "client.py",
+        "{\"risk\":\"low\"}",
+        "用测试客户端发送请求，读回风险字段。"
+      ],
+      [
+        "capabilities.py",
+        "['precise', 'spare']",
+        "多次选路观察 2∶1 的首选次数。要求 JSON 时，fast 不再进入候选。"
+      ]
+    ]
   },
   {
     "id": "output-budget",
@@ -434,7 +474,8 @@
     "dependencies": null,
     "test": "test_budget.py",
     "framework": "unittest",
-    "focus": "Budget.test_unknown_steps"
+    "focus": "Budget.test_unknown_steps",
+    "before": "只用加减法。先区分一次生成的上限和整个任务可用的总量。"
   },
   {
     "id": "tool-call-gate",
@@ -584,7 +625,35 @@
     "dependencies": "requirements.txt",
     "test": "test_gate.py",
     "framework": "unittest",
-    "focus": "GateTests.test_bad_output"
+    "focus": "GateTests.test_bad_output",
+    "before": "先认清工具名、调用编号和参数。检查执行次数时只数真正进入处理函数的调用。",
+    "extras": [
+      [
+        "tool_runtime.py",
+        "call_2 OK 处理次数 1",
+        "两次错误参数后再给合法参数，查看处理器到底执行了几次。"
+      ],
+      [
+        "conversation.py",
+        "\"order_id\":\"A\"",
+        "检查回填给下一轮的订单内容。"
+      ],
+      [
+        "day_orders.py",
+        "\"total\":2",
+        "锁定业务日期，核对昨天的未支付订单。"
+      ],
+      [
+        "model_select.py",
+        "昨天创建、尚未支付的订单有 2 笔。",
+        "对照首轮和次轮的模型请求。"
+      ],
+      [
+        "lookup_pair.py",
+        "TIMEOUT",
+        "同一工具并发查询两笔订单，按调用编号区分成功与超时。"
+      ]
+    ]
   },
   {
     "id": "tool-snapshot",
@@ -632,7 +701,8 @@
     "dependencies": null,
     "test": "test_registry.py",
     "framework": "unittest",
-    "focus": "SnapshotTests.test_stable"
+    "focus": "SnapshotTests.test_stable",
+    "before": "先理解字典里的键如何指向处理函数。注意旧任务持有的是哪一版定义。"
   },
   {
     "id": "mcp-session",
@@ -682,12 +752,20 @@
     ],
     "run": "host.py",
     "output": "c0 pending 服务调用 1\nc1 INVALID_ARGUMENT 服务调用 0\nc2 MCP_TOOL_ERROR 服务调用 1",
-    "count": 8,
+    "count": 10,
     "group": "工具与权限",
     "dependencies": null,
     "test": "test_exchange.py",
     "framework": "unittest",
-    "focus": "Exchange.test_paths"
+    "focus": "Exchange.test_paths",
+    "before": "会读 JSON 请求与响应即可。从请求编号找到对应的成功结果或错误。",
+    "extras": [
+      [
+        "inspection.py",
+        "waiting\nwaiting\naccepted",
+        "设备查询、界面结束、任务完成分开到达。核对哪一条消息能证明任务通过。"
+      ]
+    ]
   },
   {
     "id": "refund-approval",
@@ -736,7 +814,8 @@
     "dependencies": null,
     "test": "test_approval.py",
     "framework": "unittest",
-    "focus": "TestApproval.test_race"
+    "focus": "TestApproval.test_race",
+    "before": "先分清业务申请键和批准票据。票据重发时，原申请键可以保持不变。"
   },
   {
     "id": "cancellation",
@@ -785,7 +864,15 @@
     "dependencies": null,
     "test": "test_deadline.py",
     "framework": "unittest",
-    "focus": "DeadlineTests.test_late_result"
+    "focus": "DeadlineTests.test_late_result",
+    "before": "需要了解协程、任务和异常传播。超时返回后，单独观察后台任务有没有退出。",
+    "extras": [
+      [
+        "tool_service.py",
+        "ALREADY_APPLIED 写入 1",
+        "重放一次已批准的取消申请，检查写入次数仍是 1。"
+      ]
+    ]
   },
   {
     "id": "plugin-lifecycle",
@@ -839,7 +926,8 @@
     "dependencies": null,
     "test": "test_plugins.py",
     "framework": "unittest",
-    "focus": "PluginTests.test_retry_only_failed"
+    "focus": "PluginTests.test_retry_only_failed",
+    "before": "先理解资源的申请和释放。按取得资源的顺序列一张清单，再核对失败后的清理顺序。"
   },
   {
     "id": "cart-confirm",
@@ -887,7 +975,8 @@
     "dependencies": null,
     "test": "test_cart.py",
     "framework": "unittest",
-    "focus": "Shopping.test_repeat_after_change"
+    "focus": "Shopping.test_repeat_after_change",
+    "before": "会看字典和分支即可。先标出购物车版本、商品数量与本次操作的编号。"
   },
   {
     "id": "loop-stop",
@@ -941,7 +1030,8 @@
     "dependencies": null,
     "test": "test_guard.py",
     "framework": "unittest",
-    "focus": "GuardTests.test_title_only"
+    "focus": "GuardTests.test_title_only",
+    "before": "先理解同一轮的模型消息与工具结果。运行前列出交付一份登录说明所需的证据。"
   },
   {
     "id": "planning",
@@ -996,7 +1086,8 @@
     "dependencies": null,
     "test": "test_plan.py",
     "framework": "unittest",
-    "focus": "PlanningTests.test_late_failure"
+    "focus": "PlanningTests.test_late_failure",
+    "before": "熟悉按顺序运行的测试即可。先标出哪一步的结果会被后续步骤引用。"
   },
   {
     "id": "resume-write",
@@ -1017,7 +1108,7 @@
         "resume_write.py",
         "prepare",
         "先读旧任务",
-        "R7 首次获得两步预算。恢复同一任务时，即使传入更大的上限，也只读已保存的余额。"
+        "R7 首次获得两步预算。恢复同一任务时，即使传入更大的上限，也只读已保存的余额。 从 SQLite 重读时仍要检查余额。负数或小数意味着存档异常，不能继续扣减。"
       ],
       [
         "resume_write.py",
@@ -1040,12 +1131,13 @@
     ],
     "run": "resume_write.py",
     "output": "interrupted 发布记录 1\ncompleted 发布记录 1\nalready_done 发布记录 1\n没有回执 needs_review",
-    "count": 9,
+    "count": 11,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_resume_write.py",
     "framework": "unittest",
-    "focus": "ResumeTests.test_reopen_after_commit"
+    "focus": "ResumeTests.test_reopen_after_commit",
+    "before": "先区分任务进度和业务回执。恢复时两份记录可能停在不同位置。"
   },
   {
     "id": "workspace",
@@ -1093,7 +1185,8 @@
     "dependencies": null,
     "test": "test_workspace.py",
     "framework": "unittest",
-    "focus": "WorkspaceTests.test_missing"
+    "focus": "WorkspaceTests.test_missing",
+    "before": "会看进程的退出码和相对路径即可。注意示例在临时目录中运行测试。"
   },
   {
     "id": "acceptance-gate",
@@ -1141,7 +1234,8 @@
     "dependencies": null,
     "test": "test_evidence.py",
     "framework": "unittest",
-    "focus": "EvidenceTests.test_mutation"
+    "focus": "EvidenceTests.test_mutation",
+    "before": "先分清被测文件的版本与测试发生的时间。把每次修改当成一个新的核对起点。"
   },
   {
     "id": "interrupt-resume",
@@ -1203,7 +1297,15 @@
     "dependencies": "requirements.txt",
     "test": "test_release.py",
     "framework": "unittest",
-    "focus": "ReleaseTests.test_refusal_cannot_be_overridden"
+    "focus": "ReleaseTests.test_refusal_cannot_be_overridden",
+    "before": "建议先了解状态图中的节点和边。跟踪同一任务的暂停位置和恢复输入。",
+    "extras": [
+      [
+        "review.py",
+        "rejected",
+        "第一位拒绝，第二位批准。恢复后结论仍为拒绝。"
+      ]
+    ]
   },
   {
     "id": "code-eval",
@@ -1216,7 +1318,7 @@
       "证据覆盖",
       "tokenize"
     ],
-    "boundary": "只检查内存快照里的 .py 文件。无法分词的文件列入 unscanned，整份报告不能通过。分词成功也不能证明通过语法检查或运行测试。",
+    "boundary": "巡检只扫描内存快照的 .py 文件。无法分词就列入 unscanned，分词成功也不能证明代码能运行。修复练习限定在程序创建的临时目录，只有一个写入者，检查点只用于演示恢复和数据校验。",
     "change": "在注释与字符串里各放一个 TODO。比较纯文本搜索和词法分析的结果，然后只上报第一条观察。",
     "main": "audit.py",
     "steps": [
@@ -1237,16 +1339,36 @@
         "test_same_count_wrong_quote",
         "等量也能漏报",
         "用一条伪造文本替换正确条目，数量相同，但同时产生一个漏报和一个虚报。"
+      ],
+      [
+        "repair.py",
+        "valid_checkpoint",
+        "坏档为什么不能继续执行？",
+        "在写文件前核对阶段、余额和历史。布尔值可以参与 Python 的算术，但不能表示剩余次数。"
+      ],
+      [
+        "repair.py",
+        "resume",
+        "写完补丁后恢复",
+        "运行 python repair.py。检查点记录写入意图，磁盘上的文件决定还需核实什么。恢复时完成回归，读回报告，不重复打补丁。"
       ]
     ],
     "run": "audit.py",
     "output": "{'accepted': True, 'unscanned': [], 'missing': [], 'extra': [], 'duplicates': 0}\n{'accepted': False, 'unscanned': [], 'missing': [Finding(path='login.py', line=1, quote='# TODO: 核对过期时间')], 'extra': [], 'duplicates': 0}",
-    "count": 11,
+    "count": 14,
     "group": "编排与恢复",
     "dependencies": null,
     "test": "test_audit.py",
     "framework": "unittest",
-    "focus": "AuditTests.test_same_count_wrong_quote"
+    "focus": "AuditTests.test_same_count_wrong_quote",
+    "before": "先认清注释和字符串的区别。把实际待办逐条列出，再和程序报告核对。",
+    "extras": [
+      [
+        "repair.py",
+        "恢复 done\n再恢复 already_done",
+        "模拟会话到期修复。写文件后中断，重开检查点，补跑回归并核实报告。"
+      ]
+    ]
   },
   {
     "id": "replay-window",
@@ -1295,7 +1417,8 @@
     "dependencies": null,
     "test": "test_window.py",
     "framework": "unittest",
-    "focus": "Window.test_evicted_cursor"
+    "focus": "Window.test_evicted_cursor",
+    "before": "会按递增编号读事件即可。留意窗口里最早保存的编号和客户端上一次确认的位置。"
   },
   {
     "id": "context-pack",
@@ -1343,7 +1466,8 @@
     "dependencies": null,
     "test": "test_packing.py",
     "framework": "unittest",
-    "focus": "Packing.test_do_not_discard_broken_calls"
+    "focus": "Packing.test_do_not_discard_broken_calls",
+    "before": "先理解工具调用与结果靠编号配对。估算预算时，先把整对消息圈在一起。"
   },
   {
     "id": "working-memory",
@@ -1356,7 +1480,7 @@
       "会话存储"
     ],
     "boundary": "操作和便签来自合成事件，实际写入临时文件并计算布尔表达式。没有改动项目文件，也不实现多写者并发。",
-    "change": "写入确认先传数字 1，再传布尔值 true。只有后者能切换到 v2。先读回清空的事实，再补入 v2 的 test-002 测试结果，检查哪条证据足以宣布通过。",
+    "change": "复制两份待确认的日志，分别追加 confirmed 为数字 1 和布尔值 true 的回执。第一份应被拒绝。再读第二份，查看 v2 是否清空了旧事实，补入 test-002 的结果后再判断测试是否通过。",
     "main": "memory.py",
     "steps": [
       [
@@ -1391,7 +1515,8 @@
     "dependencies": null,
     "test": "test_memory.py",
     "framework": "unittest",
-    "focus": "Memory.test_proposal_is_not_a_receipt"
+    "focus": "Memory.test_proposal_is_not_a_receipt",
+    "before": "会读 JSON 文件即可。先区分建议、执行记录和验证结论。"
   },
   {
     "id": "memory-scope",
@@ -1433,7 +1558,8 @@
     "dependencies": null,
     "test": "test_recall.py",
     "framework": "unittest",
-    "focus": "Recall.test_scope_and_time"
+    "focus": "Recall.test_scope_and_time",
+    "before": "先熟悉按用户和项目筛选记录的方式。核对读取时的权限和信息有效期。"
   },
   {
     "id": "retrieval-rank",
@@ -1478,12 +1604,13 @@
     ],
     "run": "rank.py",
     "output": "词项 ['C'] 点积 ['B', 'A', 'C']\n指定榜单融合 [('B', 0.03226), ('A', 0.01639), ('C', 0.01639)]\n需要 A 和 B，取一条 (1, 0.5)\n1 30 supported\n1 60 unsupported\n9 30 out_of_range",
-    "count": 6,
+    "count": 7,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_rank.py",
     "framework": "unittest",
-    "focus": "Rank.test_right_index_wrong_claim"
+    "focus": "Rank.test_right_index_wrong_claim",
+    "before": "需要了解向量相似度与关键词匹配。合并前先分别列出两路结果的名次。"
   },
   {
     "id": "citation-budget",
@@ -1532,7 +1659,8 @@
     "dependencies": null,
     "test": "test_citation_budget.py",
     "framework": "unittest",
-    "focus": "CitationTests.test_number_not_enough"
+    "focus": "CitationTests.test_number_not_enough",
+    "before": "先区分召回的候选和真正发给模型的证据。关注裁剪前后的引用编号。"
   },
   {
     "id": "wiki-impact",
@@ -1580,7 +1708,8 @@
     "dependencies": null,
     "test": "test_impact.py",
     "framework": "unittest",
-    "focus": "Impact.test_drift"
+    "focus": "Impact.test_drift",
+    "before": "把页面间的引用看成有方向的边。先手推一遍谁直接引用了被改动的页面。"
   },
   {
     "id": "hybrid-search",
@@ -1624,12 +1753,20 @@
     ],
     "run": "search.py",
     "output": "code ('retrieved', ['C'], None)\nmissing ('no_evidence', [], None)\nNone ('retrieved', ['C', 'B', 'A'], None)",
-    "count": 10,
+    "count": 11,
     "group": "上下文与检索",
     "dependencies": null,
     "test": "test_search.py",
     "framework": "unittest",
-    "focus": "Scope.test_cut_too_early"
+    "focus": "Scope.test_cut_too_early",
+    "before": "先了解按相似度取前几名的过程。对比两种顺序时要保持候选数据不变。",
+    "extras": [
+      [
+        "notebook.py",
+        "'conflict', {1: 30, 2: 20}",
+        "读回跨会话保存的来源线索。文档写 30 分钟、代码写 20 分钟，两份依据都应留下。"
+      ]
+    ]
   },
   {
     "id": "delegation",
@@ -1678,7 +1815,8 @@
     "dependencies": null,
     "test": "test_orders.py",
     "framework": "unittest",
-    "focus": "Checks.test_empty_order_and_owner"
+    "focus": "Checks.test_empty_order_and_owner",
+    "before": "能看懂简单的 SQL 查询即可。先区分确定的订单事实与需要人工判断的意见。"
   },
   {
     "id": "review-merge",
@@ -1726,7 +1864,8 @@
     "dependencies": null,
     "test": "test_review_merge.py",
     "framework": "unittest",
-    "focus": "MergeTests.test_arrival_order_does_not_choose_winner"
+    "focus": "MergeTests.test_arrival_order_does_not_choose_winner",
+    "before": "先把各份报告按检查项分组。核对两条相反的意见是否针对同一版本和同一份证据。"
   },
   {
     "id": "skill-trace",
@@ -1768,7 +1907,8 @@
     "dependencies": null,
     "test": "test_trace.py",
     "framework": "unittest",
-    "focus": "TraceChecks.test_failed_or_wrong_read"
+    "focus": "TraceChecks.test_failed_or_wrong_read",
+    "before": "了解技能说明文件和执行记录的区别即可。先找出任务要求核对的具体行为。"
   },
   {
     "id": "trial-metrics",
@@ -1806,12 +1946,20 @@
     ],
     "run": "trials.py",
     "output": "通过 3 / 总数 4，未知 0 observed=3/4 any=1 all=1/2\n通过 3 / 总数 4，未知 1 observed=3/4 any=None all=None\n协议自测 excluded\n交付后又改过 pending",
-    "count": 6,
+    "count": 7,
     "group": "协作与评测",
     "dependencies": null,
     "test": "test_trials.py",
     "framework": "unittest",
-    "focus": "Trials.test_unknown"
+    "focus": "Trials.test_unknown",
+    "before": "先分清题目数与每题的尝试次数。用同一组结果手算两个分母。",
+    "extras": [
+      [
+        "golden.py",
+        "'有调用的选择': (2, 3)",
+        "四道题只有三次实际调用。比较所有题与只统计有调用题的工具选择正确率。"
+      ]
+    ]
   },
   {
     "id": "paired-eval",
@@ -1853,7 +2001,8 @@
     "dependencies": null,
     "test": "test_pairs.py",
     "framework": "unittest",
-    "focus": "Pairs.test_missing_both"
+    "focus": "Pairs.test_missing_both",
+    "before": "需要了解对照实验的基本思路。比较版本前先确认双方拿到的是同一道题。"
   },
   {
     "id": "inference-latency",
@@ -1896,7 +2045,8 @@
     "dependencies": null,
     "test": "test_latency.py",
     "framework": "unittest",
-    "focus": "Latency.test_end_has_overhead"
+    "focus": "Latency.test_end_has_overhead",
+    "before": "会读时间戳并计算时间差即可。先标出请求开始、首次输出和最后一次输出。"
   },
   {
     "id": "cache-layers",
@@ -1944,7 +2094,8 @@
     "dependencies": null,
     "test": "test_cache.py",
     "framework": "unittest",
-    "focus": "Cache.test_revoke"
+    "focus": "Cache.test_revoke",
+    "before": "先了解缓存键和失效条件。每次只改变租户、权限或语料版本中的一项。"
   },
   {
     "id": "policy-replay",
@@ -1986,7 +2137,8 @@
     "dependencies": null,
     "test": "test_replay.py",
     "framework": "unittest",
-    "focus": "Replay.test_switch"
+    "focus": "Replay.test_switch",
+    "before": "先认清一次任务的输入、工具记录和引用。比较策略时使用相同的历史材料。"
   },
   {
     "id": "monitoring",
@@ -2007,7 +2159,7 @@
         "metrics.py",
         "aggregate",
         "为每个指标选择分母",
-        "全样本中成功与人工接管各 1/3，另有 1 条未知。success.promql 计算成功数占已结束任务的比例，若只有前两条结束，分母就是 2。结果为 (0, 0) 时应显示“暂无样本”。"
+        "业务请求里成功与接管各 1/3，另有 1 条未知。模型耗时和失败率只统计 success 和 error，两种取消标记都单列。分母为零时显示“暂无样本”。"
       ],
       [
         "metrics.py",
@@ -2024,12 +2176,13 @@
     ],
     "run": "metrics.py",
     "output": "全样本统计 {'成功': (1, 3), '接管': (1, 3), '未知': 1, '模型失败': (1, 2), '模型耗时': (4, 2), '取消': 1, '选择正确': (1, 1), '工具失败': (1, 2), '检索命中': (1, 2)}\n[(0, 'small'), (1, 'pending'), (2, 'clear'), (3, 'pending'), (4, 'pending'), (5, 'pending'), (6, 'firing'), (7, 'clear')]",
-    "count": 6,
+    "count": 8,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_metrics.py",
     "framework": "unittest",
-    "focus": "Metrics.test_gaps"
+    "focus": "Metrics.test_gaps",
+    "before": "熟悉成功率和时间窗口即可。计算比率前，先确定取消和失败分别进入哪个分母。"
   },
   {
     "id": "canary-release",
@@ -2077,7 +2230,8 @@
     "dependencies": null,
     "test": "test_release.py",
     "framework": "unittest",
-    "focus": "Canary.test_in_flight"
+    "focus": "Canary.test_in_flight",
+    "before": "先理解同一时间可能有两个版本在服务。区分已经开始的任务和回切后才来的请求。"
   },
   {
     "id": "usage-ledger",
@@ -2126,7 +2280,8 @@
     "dependencies": null,
     "test": "test_usage_ledger.py",
     "framework": "unittest",
-    "focus": "LedgerTests.test_unknown_is_not_free"
+    "focus": "LedgerTests.test_unknown_is_not_free",
+    "before": "先区分任务编号、尝试编号和回执编号。把尚未返回用量的调用单独列出来。"
   },
   {
     "id": "platform-replay",
@@ -2146,8 +2301,8 @@
       [
         "run.py",
         "execute",
-        "预算检查在检索之前",
-        "预算未知或用尽都不放行。通过后只检索本部门与共享信息，记录实际检索模式。"
+        "先检查任务、版本和预算",
+        "任务编号与发布版本必须是非空白字符串。预算未知或用尽都不放行。通过后只检索本部门与共享信息，记录实际检索模式。"
       ],
       [
         "run.py",
@@ -2170,12 +2325,13 @@
     ],
     "run": "run.py",
     "output": "dev 3 match invalid_citation\ndev 1 match supported\nops 3 match invalid_citation\nops 1 match unsupported",
-    "count": 4,
+    "count": 6,
     "group": "部署与观测",
     "dependencies": null,
     "test": "test_platform.py",
     "framework": "unittest",
-    "focus": "PlatformTests.test_match_but_wrong"
+    "focus": "PlatformTests.test_match_but_wrong",
+    "before": "先了解检索、引用与回答的关系。读日志时分别检查过程能否复现、答案能否被证据支持。"
   },
   {
     "id": "python-basics",
@@ -2224,7 +2380,20 @@
     "dependencies": "requirements.txt",
     "test": "test_basics.py",
     "framework": "unittest",
-    "focus": "Basics.test_keep_cause"
+    "focus": "Basics.test_keep_cause",
+    "before": "从列表、字典和函数开始。第一次接触异步代码时，可以先跑消息检查，再看并发部分。",
+    "extras": [
+      [
+        "transcript.py",
+        "'乙': ('等到周六吗', 1)",
+        "逐行读取两人的会话，分别核对最后一问和有效问题数。"
+      ],
+      [
+        "async_requests.py",
+        "['/orders', '/policy', '/stock']",
+        "并发查询订单、政策和库存，结果仍按输入顺序返回。"
+      ]
+    ]
   },
   {
     "id": "shell-status",
@@ -2267,7 +2436,8 @@
     "dependencies": "requirements.txt",
     "test": "test_pipeline.py",
     "framework": "unittest",
-    "focus": "Pipe.test_failed"
+    "focus": "Pipe.test_failed",
+    "before": "需要本机有 Bash。先看单个命令的退出状态，再比较组成管道后的结果。"
   },
   {
     "id": "mini-chat",
@@ -2316,7 +2486,15 @@
     "dependencies": "requirements-dev.txt",
     "test": "test_app.py",
     "framework": "pytest",
-    "focus": "test_failure_after_output_does_not_restart"
+    "focus": "test_failure_after_output_does_not_restart",
+    "before": "需要了解 HTTP 的请求体与响应体。先记下普通请求的完整答案，用它核对流式拼接结果。",
+    "extras": [
+      [
+        "access.py",
+        "([200, 401, 403, 200], 1)",
+        "依次检查预检、无身份、无权限和本人读取，四次请求只查一次数据。"
+      ]
+    ]
   },
   {
     "id": "draft-store",
@@ -2361,12 +2539,13 @@
     ],
     "run": "check_restart.py",
     "output": "临时服务已就绪\n临时服务已就绪\n跨进程读回周六 v2，拒绝 v1 的覆盖请求。",
-    "count": 17,
+    "count": 20,
     "group": "基础与应用",
     "dependencies": "requirements-dev.txt",
     "test": "test_storage.py",
     "framework": "pytest",
-    "focus": "test_old_refill_and_conflict"
+    "focus": "test_old_refill_and_conflict",
+    "before": "先熟悉版本号和条件更新。让两位编辑者都从同一个旧版本开始保存。"
   },
   {
     "id": "model-math",
@@ -2409,7 +2588,20 @@
     "dependencies": null,
     "test": "test_numbers.py",
     "framework": "unittest",
-    "focus": "Intuition.test_wrong_value"
+    "focus": "Intuition.test_wrong_value",
+    "before": "会做加权求和即可。把模型包含的全部专家与一次计算选中的专家分开数。",
+    "extras": [
+      [
+        "attention.py",
+        "[0.5, 0.5], [20.0]",
+        "两项等权，值 10 和 30 得到 20。第三项在未来，不能进入本次计算。"
+      ],
+      [
+        "learning_signals.py",
+        "评分 [0, 1]",
+        "对比训练时要预测的位置和核对金额时使用的奖励。"
+      ]
+    ]
   },
   {
     "id": "chat-history",
@@ -2457,7 +2649,8 @@
     "dependencies": "requirements.txt",
     "test": "test_history.py",
     "framework": "unittest",
-    "focus": "Messages.test_same_answer_missing_history"
+    "focus": "Messages.test_same_answer_missing_history",
+    "before": "能看懂 HTTP 请求体里的消息数组就可以开始。先写出第二次请求应包含哪几条历史消息。"
   },
   {
     "id": "agent-decisions",
@@ -2506,7 +2699,15 @@
     "dependencies": null,
     "test": "test_decisions.py",
     "framework": "unittest",
-    "focus": "DecisionTests.test_timeout"
+    "focus": "DecisionTests.test_timeout",
+    "before": "能读条件分支即可。先写下当前缺少的信息，再判断谁能补齐。",
+    "extras": [
+      [
+        "tasks.py",
+        "追踪 ('handoff', 3)",
+        "把同一套判断用于改签、查件和发布。三次查询仍没进展时转人工。"
+      ]
+    ]
   },
   {
     "id": "evidence-fields",
@@ -2516,9 +2717,12 @@
       "多模态",
       "字段归属",
       "人工复核",
-      "证据位置"
+      "证据位置",
+      "TMS",
+      "回单",
+      "SQLite"
     ],
-    "boundary": "每组输入只含一张运单，数量单位均为箱。数据来自人工标注，未执行 OCR、转写或视频识别。候选值为 0 表示有零箱的记录，缺少实收记录则保留未知。",
+    "boundary": "每次只核对同一租户、同一运单的箱数。没有实收记录时保留未知，零箱要有证据。TMS 练习使用人工标注和预设的工具请求，只写临时复核队列，不做 OCR、转写、视频识别或业务入账。",
     "change": "把三条记录都改成相同数字，仍保持三个不同字段。再加入有位置的实收条目，检查能否自动入账。",
     "main": "observations.py",
     "steps": [
@@ -2539,15 +2743,28 @@
         "test_same_number",
         "构造一致却无效的案例",
         "三个数字相同但没有任何一条是实收，仍然必须保留未知值。"
+      ],
+      [
+        "receipt.py",
+        "inspect_receipt",
+        "从读回单到确认交接",
+        "宿主先核对运单与权限，再读取同一版本的观察。确认时重读，版本改变就要重新核对。"
+      ],
+      [
+        "receipt.py",
+        "enqueue",
+        "两次点击能否多建一张复核单？",
+        "用租户、运单、版本做唯一键。冲突时再核对数量和操作人，同一申请重试只返回已有记录。"
       ]
     ],
     "run": "observations.py",
     "output": "原观察 ('needs_review', None)\n表头修正后 ('needs_review', 18)",
-    "count": 7,
+    "count": 19,
     "group": "基础与应用",
     "dependencies": null,
     "test": "test_observations.py",
     "framework": "unittest",
-    "focus": "Evidence.test_conflict"
+    "focus": "Evidence.test_conflict",
+    "before": "先辨认运单上的计划量、实收量与单位。后半段会用到工具权限和数据库唯一键。"
   }
 ]

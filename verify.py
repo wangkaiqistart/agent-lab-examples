@@ -61,6 +61,14 @@ def check_references(folder, lab):
     for entry in ("main", "run", "test", "dependencies"):
         if lab[entry] and not (folder / lab[entry]).is_file():
             raise FileNotFoundError(lab[entry])
+    for name, marker, description in lab.get("extras", []):
+        if (
+            not re.fullmatch(r"[a-z][a-z0-9_]*\.py", name)
+            or not (folder / name).is_file()
+            or not marker.strip()
+            or not description.strip()
+        ):
+            raise ValueError(f"扩展练习缺少入口或核对条件 {name}")
     if lab["run"].startswith("test_") or lab["count"] < 1:
         raise ValueError("演示和测试必须分开")
     for file, symbol, _, _ in lab["steps"]:
@@ -103,6 +111,10 @@ def check(folder, lab, *, focus=False):
         output, _ = run_python(folder, lab["run"])
         if output != lab["output"]:
             raise ValueError(f"输出与目录不一致，请先复核行为变化。实际输出\n{output}")
+        for name, marker, _ in lab.get("extras", []):
+            extra_output, _ = run_python(folder, name)
+            if marker not in extra_output:
+                raise ValueError(f"{name} 缺少预期输出 {marker!r}，实际得到 {extra_output!r}")
         args = (
             ["-m", "pytest", "-q", "--disable-warnings", "-p", "no:cacheprovider"]
             if lab["framework"] == "pytest"
@@ -148,6 +160,9 @@ def main():
         passed += count
         print(f"{lab['focus']} 通过" if options.focus else f"输出一致，{count} 项通过")
     if not options.list:
+        if not options.focus:
+            extras = sum(len(labs[name].get("extras", [])) for name in names)
+            print(f"另核对 {extras} 个扩展练习的关键输出。")
         print(f"共核对 {len(names)} 个实验，{passed} 项测试通过。")
 
 

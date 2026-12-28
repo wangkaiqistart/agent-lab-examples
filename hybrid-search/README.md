@@ -8,6 +8,8 @@
 
 ## 复现
 
+先了解按相似度取前几名的过程。对比两种顺序时要保持候选数据不变。
+
 进入本目录，使用 Python 3.12 的独立环境。只需标准库。
 
 ```sh
@@ -35,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 10 项，关键用例见 [`test_search.py`](test_search.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_search.py`](test_search.py)。
 
 ```text
 code ('retrieved', ['C'], None)
@@ -62,3 +64,7 @@ python -m unittest -v test_search.Scope.test_cut_too_early
 ## 验证边界
 
 这里有两份完整的人工榜单，先限定范围再截取。若上游服务已截到只剩 A，即使再筛一遍也找不回 C。真实检索要把授权和范围条件送到数据源。
+
+## 同一目录里的扩展练习
+
+- [`python notebook.py`](notebook.py)　读回跨会话保存的来源线索。文档写 30 分钟、代码写 20 分钟，两份依据都应留下。

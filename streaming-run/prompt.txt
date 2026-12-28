@@ -10,6 +10,8 @@
 
 4. 本地 HTTP 样本省去 16 条进度，不重试。POST /runs 得到 run_id，GET /runs/{run_id}/events 读取四条事件，Last-Event-ID 为 1 时只补最后两条。断开订阅不取消任务。运行中调用 POST /runs/{run_id}/cancel，核实保留已输出文字，并且只有一个取消终态。
 
+扩展练习。先保留已有断言，再单独完成这一步。用 frames.py 与 consumer.py 单独验证本实验的 SSE 子集。每帧含 id、event 和 JSON 数据。对带换行的中文逐字节切分，接收端增量解码 UTF-8，支持 LF、CRLF 和注释。已读序号丢弃，序号跳跃或末帧截断要明确失败。
+
 交付 app.py、test_stream.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
 
 用 python app.py 展示关键结果，再运行 python -m unittest discover -v。记录实际命令、成功与失败的断言和未运行项，不能只打印预期结论。

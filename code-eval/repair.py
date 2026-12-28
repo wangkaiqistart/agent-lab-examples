@@ -22,6 +22,60 @@ def digest(text):
     return sha256(text.encode()).hexdigest()
 
 
+def valid_checkpoint(state):
+    """只验证本练习能产生的状态。预算和动作次数必须对得上，坏档不能当成待审批。"""
+    if not isinstance(state, dict):
+        return False
+    for key in ("version", "left", "budget", "changes"):
+        n = state.get(key)
+        if type(n) is not int or not 0 <= n < 2**53:
+            return False
+    if (
+        state["version"] != 1
+        or state.get("base") != digest(OLD)
+        or state.get("target") != digest(NEW)
+    ):
+        return False
+
+    phase = state.get("phase")
+    log = state.get("history")
+    if phase not in ("waiting", "applying", "verified", "done"):
+        return False
+    if not isinstance(log, list) or not log or not all(isinstance(row, dict) for row in log):
+        return False
+    if log[0] != {"event": "failed_baseline", "failed": [20]}:
+        return False
+    # 复现、写入和每次回归各用一份预算。生成报告不额外消耗。
+    spent = len(log) - int(phase == "done")
+    if state["left"] + spent != state["budget"]:
+        return False
+    if state["changes"] != int(phase in ("verified", "done")):
+        return False
+    if phase == "waiting":
+        return len(log) == 1 and "approval" not in state and "report" not in state
+    if state.get("approval") != digest(NEW) or log[1:2] != [{"event": "intent"}]:
+        return False
+
+    tail = log[2:]
+    if phase == "done":
+        if not isinstance(state.get("report"), str) or tail[-1:] != [{"event": "delivered"}]:
+            return False
+        tail = tail[:-1]
+    elif "report" in state:
+        return False
+    if phase in ("verified", "done"):
+        if tail[-1:] != [{"event": "regression", "failed": [], "tested": digest(NEW)}]:
+            return False
+        tail = tail[:-1]
+    return all(
+        row.get("event") == "verify_failed"
+        and isinstance(row.get("failed"), list)
+        and bool(row["failed"])
+        and all(type(n) is int for n in row["failed"])
+        for row in tail
+    )
+
+
 class Repair:
     def __init__(self, root):
         self.root = Path(root)
@@ -59,7 +113,7 @@ class Repair:
     def start(self, budget=3):
         if self.point.exists() or self.source.exists() or self.check.exists():
             raise FileExistsError("练习工作区必须为空")
-        if type(budget) is not int or budget < 1:
+        if type(budget) is not int or not 1 <= budget < 2**53:
             raise ValueError("无初始预算")
         self.source.write_text(OLD)
         self.check.write_text(CHECK)
@@ -69,6 +123,7 @@ class Repair:
         state = {
             "version": 1,
             "phase": "waiting",
+            "budget": budget,
             "left": budget - 1,
             "base": digest(OLD),
             "target": digest(NEW),
@@ -79,22 +134,25 @@ class Repair:
         return state["target"]
 
     def resume(self, approved=None, cut=False):
-        state = self.load()
-        if (state["version"], state["base"], state["target"]) != (
-            1,
-            digest(OLD),
-            digest(NEW),
-        ) or state["phase"] not in {"waiting", "applying", "verified", "done"}:
+        try:
+            state = self.load()
+        except (OSError, ValueError, RecursionError):
             return "bad_checkpoint"
-        actual = self.source.read_text()
-        if self.check.read_text() != CHECK or actual not in (OLD, NEW):
+        if not valid_checkpoint(state):
+            return "bad_checkpoint"
+        try:
+            actual = self.source.read_text()
+            checks = self.check.read_text()
+        except (OSError, UnicodeError):
+            return "review"
+        if checks != CHECK or actual not in (OLD, NEW):
             return "review"
         if state["phase"] == "done":
             return (
                 "already_done"
                 if actual == NEW
-                and self.report.exists()
-                and digest(self.report.read_text()) == state["report"]
+                and self.report.is_file()
+                and sha256(self.report.read_bytes()).hexdigest() == state["report"]
                 else "review"
             )
         if state["phase"] == "waiting":
@@ -130,7 +188,7 @@ class Repair:
             + "。\n"
         )
         if self.report.exists():
-            if self.report.read_text() != body:
+            if not self.report.is_file() or self.report.read_bytes() != body.encode():
                 return "review"
         else:
             self.report.write_text(body)

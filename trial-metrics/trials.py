@@ -11,7 +11,9 @@ def release_gate(source, checked, delivered, passed, review):
         return "excluded"
     if passed is False or review == "fail":
         return "reject"
-    if not checked or checked != delivered or passed is not True or review != "pass":
+    if not all(isinstance(v, str) and v.strip() for v in (checked, delivered)):
+        return "pending"
+    if checked != delivered or passed is not True or review != "pass":
         return "pending"
     return "accept"
 
