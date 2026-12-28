@@ -29,6 +29,15 @@ class TestGateway(TestCase):
         self.assertEqual(row["usage"], {"input_tokens": 11, "output_tokens": 7})
         self.wait.assert_called_once_with(0.1)
 
+    def test_mixed_connection_failures_switch_to_backup(self):
+        client = self.api([ConnectionError(), TimeoutError(), QUERY])
+        reply = client.post("/v1/llm", json=dict(BODY, response_schema=SCHEMA))
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.json()["parsed"]["query"], "差旅交通费报销条件")
+        row = client.get("/v1/traces").json()[0]
+        self.assertEqual(row["attempts"], [PRIMARY, PRIMARY, BACKUP])
+        self.wait.assert_called_once_with(0.1)
+
     def test_exhausted(self):
         c = self.api([TimeoutError()] * 4)
         self.assertEqual(c.post("/v1/llm", json=BODY).status_code, 503)

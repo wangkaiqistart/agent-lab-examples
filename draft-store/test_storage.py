@@ -1,6 +1,9 @@
 """全部使用临时 SQLite 文件。缓存由可控制失败时机的内存替身提供。"""
 
+from unittest.mock import Mock, call
+
 import pytest
+from check_restart import wait_ready
 from fastapi.testclient import TestClient
 from redis import RedisError
 from sqlalchemy import URL
@@ -181,3 +184,27 @@ def test_cache_hit_still_reads_revision(url, monkeypatch):
         assert client.get(path).headers["X-Source"] == "cache"
         assert len(queries) == 1
         assert "revision" in queries[0] and "body" not in queries[0]
+
+
+def test_ready_probe_can_recover_from_connect_timeout(monkeypatch):
+    request = Mock(side_effect=[TimeoutError(), ConnectionRefusedError(), {"ready": True}])
+    monkeypatch.setattr("check_restart.time.sleep", Mock())
+    wait_ready(Mock(), request)
+    assert request.call_args_list == [call("GET", "/health/ready", timeout=3)] * 3
+
+
+def test_probe_does_not_restart_the_deadline(monkeypatch):
+    # 第一次探测在超时前 0.2 秒才获得执行机会。没有余量再发第二次。
+    request = Mock(side_effect=TimeoutError)
+    clock = Mock(monotonic=Mock(side_effect=[0, 14.8, 15, 15]))
+    monkeypatch.setattr("check_restart.time", clock)
+    with pytest.raises(RuntimeError, match="服务启动失败"):
+        wait_ready(Mock(), request)
+    request.assert_called_once_with("GET", "/health/ready", timeout=pytest.approx(0.2))
+
+
+def test_invalid_ready_response_is_not_retried():
+    request = Mock(return_value={"ready": False})
+    with pytest.raises(RuntimeError, match="就绪探针返回异常"):
+        wait_ready(Mock(), request)
+    request.assert_called_once()

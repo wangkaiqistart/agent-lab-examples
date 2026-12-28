@@ -2,14 +2,15 @@
 
 from dataclasses import dataclass
 from math import ceil, isfinite
+from sys import float_info
 
 
 def timing(tokens, end):
     """首输出相对请求开始测量，后续只比较相邻时刻。
     最后一个输出之后可能还有协议收尾。"""
     tokens = list(tokens)
-    if not tokens or any(type(t) is not int or t < 0 for t in [*tokens, end]):
-        raise ValueError("需要非负时刻及至少一个输出")
+    if not tokens or any(type(t) is not int or not 0 <= t <= float_info.max for t in [*tokens, end]):
+        raise ValueError("需要浮点范围内的非负整数时刻及至少一个输出")
     if sorted(tokens) != list(tokens) or tokens[-1] > end:
         raise ValueError("时间顺序错误")
     gaps = [b - a for a, b in zip(tokens, tokens[1:])]
@@ -17,11 +18,16 @@ def timing(tokens, end):
     return dict(ttft=tokens[0], itl=gaps, tpot=sum(gaps) / len(gaps) if gaps else None, e2e=end)
 
 
+def nonnegative(value):
+    # 排序和比较整数不需要转浮点数。直接调用 isfinite 反而可能溢出。
+    return (type(value) is int or (type(value) is float and isfinite(value))) and value >= 0
+
+
 def p95(samples):
     """本例使用最近秩法，对空样本保留未知。
     不同监控平台的插值口径要另行核对。"""
     samples = list(samples)
-    if any(type(v) not in (int, float) or not isfinite(v) or v < 0 for v in samples):
+    if not all(map(nonnegative, samples)):
         raise ValueError("延迟必须是有限的非负数")
     if not samples:
         return None
@@ -45,7 +51,7 @@ def capacity(rows):
         if type(r.concurrency) is int
         and r.concurrency > 0
         and all(
-            type(v) in (int, float) and isfinite(v) and v >= 0
+            nonnegative(v)
             for v in (r.first, r.completed, r.error_rate, r.throughput)
         )
         and r.first <= 1000

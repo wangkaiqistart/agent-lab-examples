@@ -6,7 +6,7 @@
 
 2. 正常样本打印“周五发版吗”“已就绪”和两项读取结果。测试空白内容、末条角色错误、非超时错误不能重试、重试用尽以及错误地串行等待会超时。使用本地替身，不访问外部网址。
 
-扩展练习。先保留已有断言，再单独完成这一步。再做两组独立样本。transcript.py 从本地 messages.jsonl 按会话统计最后一问和有效条数，甲有两问，乙有一问。async_requests.py 用 httpx.MockTransport 并发读取 orders、policy、stock，限制并发数为 2，按输入顺序返回，核对超时和取消的传播。
+扩展练习。先保留已有断言，再单独完成这一步。再做两组独立样本。transcript.py 从本地 messages.jsonl 按会话统计最后一问和有效条数，甲有两问，乙有一问。async_requests.py 用 httpx.MockTransport 并发读取 orders、policy、stock，最多同时发出 2 个请求，按输入顺序返回，核对超时和取消的传播。再把名额减到 1，模拟 orders 首次超时，退避时让 stock 先完成，最后重试 orders。
 
 交付 basics.py、test_basics.py、所需的本地样本以及简短的 README。不要访问真实业务或模型服务。
 

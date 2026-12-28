@@ -46,7 +46,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 18 项，关键用例见 [`test_stream.py`](test_stream.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 21 项，关键用例见 [`test_stream.py`](test_stream.py)。
 
 ```text
 各次订阅 20 2 20

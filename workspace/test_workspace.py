@@ -35,6 +35,8 @@ class WorkspaceTests(TestCase):
             for data in (
                 '{"passed":1}',
                 '{"passed":false}',
+                '{"passed":false,"passed":true}',
+                '{"passed":true,"passed":true}',
                 '{"passed":true,"failed":0}',
                 "[]",
             ):

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from math import isfinite
+from sys import float_info
 from time import monotonic, sleep
 from typing import Literal
 
@@ -53,7 +53,7 @@ def normalize(response: dict) -> str:
         message = choices[0].get("message")
         if choices[0].get("finish_reason") != "stop" or not isinstance(message, dict):
             raise ValueError("Chat 响应不完整")
-        if message.get("refusal") or message.get("tool_calls") or message.get("function_call"):
+        if message.get("refusal") or message.get("tool_calls") or message.get("function_call") is not None:
             raise ValueError("需要单独处理拒答或工具")
         text = message.get("content")
     else:
@@ -69,7 +69,7 @@ def call_with_retry(send: Callable, seconds=1.0, attempts=3, *, clock=monotonic,
     """send 接收本次可用秒数。真实适配器还须把它传给网络超时配置。"""
     if type(attempts) is not int or attempts < 1:
         raise ValueError("尝试次数必须是正整数")
-    if type(seconds) not in (int, float) or not isfinite(seconds) or seconds <= 0:
+    if type(seconds) not in (int, float) or not 0 < seconds <= float_info.max:
         raise ValueError("总时限必须是有限正数")
     deadline = clock() + seconds
     for i in range(attempts):

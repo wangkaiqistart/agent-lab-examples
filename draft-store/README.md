@@ -38,7 +38,7 @@ python -m pytest -q
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 20 项，关键用例见 [`test_storage.py`](test_storage.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 23 项，关键用例见 [`test_storage.py`](test_storage.py)。
 
 ```text
 临时服务已就绪
@@ -52,7 +52,7 @@ python -m pytest -q
 
 把正文更新为“周六”后手动填回旧键。带 v1 的迟到写入应返回 409，随后从数据库读到“周六”与 v2，下一次才命中新缓存。
 
-[查看断言 · `test_old_refill_and_conflict`](test_storage.py#L76)。在当前目录单独运行这项测试。
+[查看断言 · `test_old_refill_and_conflict`](test_storage.py#L79)。在当前目录单独运行这项测试。
 
 ```sh
 python -m pytest -q test_storage.py::test_old_refill_and_conflict

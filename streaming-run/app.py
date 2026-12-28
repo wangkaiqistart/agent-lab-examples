@@ -52,33 +52,68 @@ def execute_run(run, source):
     if run.events:
         raise ValueError("同一任务不能重新启动")
     text = ""
-    usage = None
-    reason = None
+    reply = TextReply()
     run.append("run.started")
     try:
         for event in open_stream_with_retry(source):
             if run.cancelled:
                 run.append("run.cancelled", partial_text=text)
                 return
+            delta = reply.accept(event)
             if "progress" in event:
                 run.append("run.progress", completed=event["progress"])
-            if delta := event.get("text"):
+            if delta:
                 text += delta
                 run.append("text.delta", text=delta)
-            if "finish_reason" in event:
-                # 结束原因终止的是文字生成，计量信息可能在下一个包里。
-                reason = event["finish_reason"]
-            if "usage" in event:
-                usage = event["usage"]
+    except ValueError:
+        run.append("run.failed", reason="invalid_chunk", partial_text=text)
+        return
     except TimeoutError:
         run.append("run.failed", reason="timeout", partial_text=text)
         return
     if run.cancelled:
         run.append("run.cancelled", partial_text=text)
-    elif reason == "stop":
-        run.append("run.completed", text=text, usage=usage)
+    elif failure := reply.failure(text):
+        run.append("run.failed", reason=failure, partial_text=text)
     else:
-        run.append("run.failed", reason=reason or "incomplete", partial_text=text)
+        run.append("run.completed", text=text, usage=reply.usage)
+
+
+@dataclass
+class TextReply:
+    """内存回放和 HTTP 共用同一条规则。正文结束后最多再收一份用量。"""
+
+    reason: str | None = None
+    usage: dict | None = None
+
+    def accept(self, part):
+        if not isinstance(part, dict):
+            raise ValueError("分片必须是对象")
+        if self.reason is not None and (set(part) != {"usage"} or part.get("usage") is None):
+            raise ValueError("正文已经结束")
+        if (
+            part.get("refusal")
+            or part.get("tool_calls")
+            or part.get("function_call") is not None
+        ):
+            raise ValueError("只接受文本回复")
+        delta = part.get("text")
+        if delta is not None and not isinstance(delta, str):
+            raise ValueError("文本类型错误")
+        if (reason := part.get("finish_reason")) is not None:
+            if not isinstance(reason, str) or not reason:
+                raise ValueError("结束原因无效")
+            self.reason = reason
+        if (usage := part.get("usage")) is not None:
+            if self.usage is not None or not isinstance(usage, dict):
+                raise ValueError("重复或无效的用量")
+            self.usage = usage
+        return delta
+
+    def failure(self, text):
+        if self.reason != "stop":
+            return self.reason or "incomplete"
+        return None if text.strip() else "empty_reply"
 
 
 def sample():

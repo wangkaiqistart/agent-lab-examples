@@ -25,6 +25,26 @@ def serve(listener, filename, stop):
     Server(config).run(sockets=[listener])
 
 
+def wait_ready(process, request):
+    """启动时端口可能尚未可用。只重试只读探针，业务请求不在这个循环里。"""
+    deadline = time.monotonic() + 15
+    while process.is_alive():
+        left = deadline - time.monotonic()
+        if left <= 0:
+            break
+        try:
+            reply = request("GET", "/health/ready", timeout=min(3, left))
+        except (ConnectionRefusedError, TimeoutError):
+            time.sleep(max(0, min(0.05, deadline - time.monotonic())))
+            continue
+        if reply != {"ready": True}:
+            raise RuntimeError("就绪探针返回异常")
+        if time.monotonic() <= deadline:
+            return
+        break
+    raise RuntimeError("服务启动失败")
+
+
 @contextmanager
 def running(filename):
     context = multiprocessing.get_context("spawn")
@@ -36,8 +56,8 @@ def running(filename):
         process.start()
         try:
 
-            def request(method, path, body=None, status=200):
-                conn = HTTPConnection("127.0.0.1", port, timeout=3)
+            def request(method, path, body=None, status=200, *, timeout=3):
+                conn = HTTPConnection("127.0.0.1", port, timeout=timeout)
                 try:
                     payload = json.dumps(body).encode() if body is not None else None
                     conn.request(method, path, payload, {"Content-Type": "application/json"})
@@ -47,15 +67,7 @@ def running(filename):
                 finally:
                     conn.close()
 
-            deadline = time.monotonic() + 15
-            while process.is_alive() and time.monotonic() < deadline:
-                try:
-                    assert request("GET", "/health/ready") == {"ready": True}
-                    break
-                except ConnectionRefusedError:
-                    time.sleep(0.05)
-            else:
-                raise RuntimeError("服务启动失败")
+            wait_ready(process, request)
             print("临时服务已就绪")
             yield request
         finally:

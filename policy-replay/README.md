@@ -33,7 +33,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_replay.py`](test_replay.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_replay.py`](test_replay.py)。
 
 ```text
 相关性优先 P-old 15%

@@ -65,6 +65,7 @@ class HarnessTests(unittest.TestCase):
             dict(sample(), output=[{"type": "message", "content": [{"type": "refusal"}]}]),
             dict(sample(), tool_calls=[{"id": "unexpected"}]),
             {"choices": [{"finish_reason": "stop", "message": None}]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "好", "function_call": {}}}]},
             {"choices": [None]},
             None,
         ):
@@ -76,7 +77,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_invalid_budget_or_sampling_never_sends(self):
         send = Mock()
-        for bad in (True, "1", None, float("nan"), float("inf"), 0):
+        for bad in (True, "1", None, 10**400, float("nan"), float("inf"), 0):
             with self.assertRaises(ValueError):
                 call_with_retry(send, seconds=bad)
         for bad in (True, 1.2, 0):

@@ -123,3 +123,29 @@ class EncodedFrame(unittest.TestCase):
         self.assertEqual(
             encode_sse(state.events[17]), Path(__file__).with_name("example.sse").read_text()
         )
+
+
+class TextStreamTests(unittest.TestCase):
+    def test_only_usage_can_follow_the_end_of_text(self):
+        for tail in (
+            [{"finish_reason": "length"}, {"finish_reason": "stop"}],
+            [{"finish_reason": "stop"}, {"text": "续写"}],
+            [{"finish_reason": "stop"}, {"progress": 3}],
+            [{"refusal": "拒答", "finish_reason": "stop"}],
+            [{"tool_calls": ["查询"], "finish_reason": "stop"}],
+            [{"function_call": {"name": "查单"}, "finish_reason": "stop"}],
+            [{"text": 3, "finish_reason": "stop"}],
+        ):
+            with self.subTest(tail=tail):
+                run = RunState()
+                execute_run(run, lambda rest=tail: [{"text": "已发"}, *rest])
+                self.assertEqual(
+                    [r["kind"] for r in run.events], ["run.started", "text.delta", "run.failed"]
+                )
+                self.assertEqual(run.events[-1]["data"]["partial_text"], "已发")
+
+    def test_stop_needs_text(self):
+        for part in ("", "  ", None):
+            run = RunState()
+            execute_run(run, lambda text=part: [{"text": text, "finish_reason": "stop"}])
+            self.assertEqual(run.events[-1]["kind"], "run.failed")

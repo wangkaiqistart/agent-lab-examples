@@ -55,7 +55,7 @@ python -m unittest discover -v
 
 用可控时钟模拟等待跨过截止时间。外层收到 TimeoutError，发送函数只被调用一次。单看最终异常会漏掉多发的一次请求。
 
-[查看断言 · `HarnessTests.test_deadline_after_sleep`](test_harness.py#L115)。在当前目录单独运行这项测试。
+[查看断言 · `HarnessTests.test_deadline_after_sleep`](test_harness.py#L116)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_harness.HarnessTests.test_deadline_after_sleep
@@ -67,6 +67,6 @@ python -m unittest -v test_harness.HarnessTests.test_deadline_after_sleep
 
 ## 验证边界
 
-内存替身模拟两种协议的文本分支。截止时间约束新尝试，不能强行中断已经发出的同步请求。不会真的运行测试或修改文件。
+内存替身模拟两种协议的文本分支。截止时间约束新尝试，不能强行中断已经发出的同步请求。本实验会运行自身的单元测试，不会执行模型建议的测试或改动被审查的文件。
 
 想从除法审查换到工单分流，打开[工单与修改计划](https://agent.wwkq.top/kb/lesson/model-harness/)。两份示例分别验证只读建议和业务审批，工单工程位于仓库根目录下的 `lessons/model-harness/example/`。

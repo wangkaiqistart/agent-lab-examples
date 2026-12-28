@@ -4,7 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
-from app import RunState
+from app import RunState, TextReply
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from frames import encode_sse
@@ -33,23 +33,16 @@ class Session:
 
     async def execute(self, source):
         answer = ""
-        usage = None
-        stop = None
+        reply = TextReply()
         try:
             async for part in source():
-                if delta := part.get("text"):
+                if delta := reply.accept(part):
                     await self.publish("text.delta", text=delta)
                     answer += delta
-                if "finish_reason" in part:
-                    stop = part["finish_reason"]
-                if "usage" in part:
-                    usage = part["usage"]
-            if stop == "stop":
-                await self.publish("run.completed", text=answer, usage=usage)
+            if failure := reply.failure(answer):
+                await self.publish("run.failed", partial_text=answer, reason=failure)
             else:
-                await self.publish(
-                    "run.failed", partial_text=answer, reason=stop or "incomplete"
-                )
+                await self.publish("run.completed", text=answer, usage=reply.usage)
         except asyncio.CancelledError:
             await self.publish("run.cancelled", partial_text=answer)
         except Exception as exc:

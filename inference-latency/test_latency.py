@@ -25,6 +25,13 @@ class Latency(unittest.TestCase):
         self.assertIsNone(p95([]))
         self.assertEqual(p95(list(range(100, 0, -1))), 95)
 
+    def test_unusually_large_integer_milliseconds(self):
+        limit = 10**360
+        self.assertEqual(p95([limit]), limit)
+        self.assertIsNone(capacity([Load(4, 60, limit, limit, 0)]))
+        with self.assertRaises(ValueError):
+            timing([1, limit], limit)
+
     def test_invalid_samples_do_not_raise_capacity(self):
         for first in (-1, None, True, float("nan"), float("inf")):
             self.assertIsNone(capacity([Load(8, 100, first, 800, 0)]))

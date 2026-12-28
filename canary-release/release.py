@@ -32,7 +32,7 @@ def compatible(client, response):
     if client != "B":
         return False
     try:
-        return json.loads(response) == {"status": "ready"}
+        return json.loads(response, object_pairs_hook=unique_fields) == {"status": "ready"}
     except (ValueError, TypeError):
         return False
 
@@ -44,7 +44,7 @@ def decision(total, failed, p95_ms, incompatible):
         return "rollback"
     if incompatible is not False or type(total) is not int or type(failed) is not int:
         return "hold"
-    if type(p95_ms) not in (int, float) or not isfinite(p95_ms):
+    if type(p95_ms) not in (int, float) or (type(p95_ms) is float and not isfinite(p95_ms)):
         return "hold"
     if not 0 <= failed <= total or p95_ms < 0:
         return "hold"
@@ -52,6 +52,13 @@ def decision(total, failed, p95_ms, incompatible):
     if total >= 100 and failed * 100 <= total * 5 and p95_ms <= 2000:
         return "expand"
     return "hold"
+
+
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("同一对象有重复字段")
+    return obj
 
 
 if __name__ == "__main__":

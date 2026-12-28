@@ -33,7 +33,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 7 项，关键用例见 [`test_latency.py`](test_latency.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 8 项，关键用例见 [`test_latency.py`](test_latency.py)。
 
 ```text
 {'ttft': 400, 'itl': [50, 80, 50], 'tpot': 60.0, 'e2e': 580}

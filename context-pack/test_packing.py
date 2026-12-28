@@ -9,6 +9,9 @@ class Packing(unittest.TestCase):
         rows = sample()
         self.assertEqual(pack(rows, 794), rows)
         self.assertEqual(pack(rows, 194), [rows[0], rows[2]])
+        self.assertEqual(pack(iter(rows), 194), [rows[0], rows[2]])
+        failures = iter([("equal", 100, False, True)])
+        self.assertIn("1/1", compact_test_result("test-001", "v1", failures))
         self.assertIn("equal", rows[2].text)
         self.assertNotIn("before", rows[2].text)
 

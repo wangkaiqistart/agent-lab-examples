@@ -69,7 +69,11 @@ def extract_response_text(stream, on_text_delta=None):
         item = chunk.choices[0]
         if stopped or item.finish_reason not in (None, "stop"):
             raise ValueError("incomplete_reply")
-        if getattr(item.delta, "refusal", None) or getattr(item.delta, "tool_calls", None):
+        if (
+            getattr(item.delta, "refusal", None)
+            or getattr(item.delta, "tool_calls", None)
+            or getattr(item.delta, "function_call", None) is not None
+        ):
             raise ValueError("unexpected_reply")
         text = item.delta.content
         if text:

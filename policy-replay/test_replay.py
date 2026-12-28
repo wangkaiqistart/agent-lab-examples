@@ -63,3 +63,13 @@ class Replay(unittest.TestCase):
                     load(path)
             path.write_text("\n".join(json.dumps(r) for r in (a, dict(b, candidates=[]))))
             self.assertEqual(load(path), [])
+
+    def test_conflicting_status_is_not_a_successful_search(self):
+        first, last = self.path.read_text().splitlines()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "events.jsonl"
+            for key, value in [("status", 504), ("candidates", []), ("run_id", "other")]:
+                prefix = json.dumps({key: value})[:-1]
+                path.write_text(first + "\n" + prefix + "," + last[1:])
+                with self.assertRaises(ValueError):
+                    load(path)

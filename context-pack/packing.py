@@ -16,6 +16,7 @@ class Block:
 
 def compact_test_result(source, version, rows):
     """这道到期判断只有布尔答案。缺失值或整数不能充当通过的证据。"""
+    rows = list(rows)
     mismatches = []
     for name, arg, expected, actual in rows:
         if type(expected) is not bool or type(actual) is not bool:
@@ -38,6 +39,7 @@ def pack(blocks, budget):
     """先做数据完整性校验，丢掉坏数据会掩盖上一轮未结束的工具操作。"""
     if type(budget) is not int or budget < 0:
         raise ValueError("预算无效")
+    blocks = list(blocks)
     if len({b.key for b in blocks}) != len(blocks):
         raise ValueError("材料编号重复")
     calls = set()

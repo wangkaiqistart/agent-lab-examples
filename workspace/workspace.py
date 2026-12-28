@@ -16,7 +16,7 @@ def read_report(root):
     if path.stat().st_size > 4096:
         return "oversize"
     try:
-        result = json.loads(path.read_text(encoding="utf-8"))
+        result = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     except (ValueError, OSError):
         return "invalid"
     if (
@@ -52,6 +52,13 @@ def execute(mode):
             if not proc.returncode:
                 result["export"] = read_report(root)
     result["removed"] = not root.exists()
+    return result
+
+
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("报告字段重复")
     return result
 
 

@@ -52,7 +52,7 @@ REQUIRED_TOO_LARGE
 
 分别删除结果和换成错误的配对标识。即使条目可丢弃、预算为零，也要先报告 MISSING_TOOL_RESULT，避免裁剪掩盖损坏的历史。
 
-[查看断言 · `Packing.test_do_not_discard_broken_calls`](test_packing.py#L27)。在当前目录单独运行这项测试。
+[查看断言 · `Packing.test_do_not_discard_broken_calls`](test_packing.py#L30)。在当前目录单独运行这项测试。
 
 ```sh
 python -m unittest -v test_packing.Packing.test_do_not_discard_broken_calls

@@ -38,7 +38,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 11 项，关键用例见 [`test_basics.py`](test_basics.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 12 项，关键用例见 [`test_basics.py`](test_basics.py)。
 
 ```text
 有效提问 周五发版吗

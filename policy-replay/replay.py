@@ -24,7 +24,8 @@ CATALOG = {
 def load(path):
     """核对运行和调用编号以及结束状态。
     记录不完整时不能把未完成当作空结果。"""
-    start, end = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start, end = (json.loads(line, object_pairs_hook=unique_fields) for line in lines)
     if not isinstance(start, dict) or not isinstance(end, dict):
         raise ValueError("起止记录都需要事件对象")
     for field in ("run_id", "tool_call_id"):
@@ -61,6 +62,13 @@ def select_evidence(keys, day, client, *, legacy=False):
         if rule.start <= day < rule.end and rule.scope == client:
             return key
     return None
+
+
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("同一对象有重复字段")
+    return obj
 
 
 if __name__ == "__main__":

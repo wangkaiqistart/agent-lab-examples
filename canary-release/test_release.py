@@ -19,12 +19,17 @@ class Canary(unittest.TestCase):
         self.assertFalse(compatible("A", finish(old)))
         self.assertTrue(compatible("B", finish(old)))
 
+    def test_repeated_fields_are_not_a_single_status(self):
+        for first in ("failed", "ready"):
+            body = '{"status":"' + first + '","status":"ready"}'
+            self.assertFalse(compatible("B", body))
+
     def test_invalid_shape(self):
         for value in ('"ready"', '{"status":"ready","evil":true}', "ready"):
             self.assertFalse(compatible("B", value))
 
     def test_unknown_metrics_hold_except_for_confirmed_incompatibility(self):
-        for value in (None, -1, float("nan"), float("inf"), True, "200"):
+        for value in (None, -1, float("nan"), float("inf"), True, "200", 10**360):
             self.assertEqual(decision(100, 0, value, False), "hold")
         self.assertEqual(decision(100, None, 5, False), "hold")
         self.assertEqual(decision(None, None, None, True), "rollback")

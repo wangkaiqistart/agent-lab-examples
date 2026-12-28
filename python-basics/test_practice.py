@@ -38,6 +38,26 @@ class ConcurrentReads(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.get.await_count, 3)
         self.assertEqual([call.args[0] for call in pause.await_args_list], [0.1, 0.2])
 
+    async def test_backoff_releases_only_slot(self):
+        seen = []
+        other_done = asyncio.Event()
+
+        async def pause(seconds):
+            self.assertEqual(seconds, 0.1)
+            await other_done.wait()
+
+        async def respond(request):
+            seen.append(request.url.path)
+            if seen == ["/orders"]:
+                raise httpx.ReadTimeout("第一次读取超时")
+            if request.url.path == "/stock":
+                other_done.set()
+            return httpx.Response(200, json={"result": request.url.path})
+
+        rows = await read_all(httpx.MockTransport(respond), ["orders", "stock"], limit=1, pause=pause)
+        self.assertEqual(seen, ["/orders", "/stock", "/orders"])
+        self.assertEqual(rows, ["/orders", "/stock"])
+
     async def test_concurrency_and_order(self):
         joined = asyncio.Event()
         active = maximum = 0

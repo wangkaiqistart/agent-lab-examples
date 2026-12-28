@@ -93,3 +93,23 @@ class Client(unittest.TestCase):
             rows = list(decode([c.get(f"/runs/{key}/events").content]))
             self.assertEqual(rows[-1]["kind"], "run.failed")
             self.assertEqual(rows[-1]["data"]["partial_text"], "甲")
+
+    def test_text_end_cannot_be_replaced_or_extended(self):
+        for start, tail in [
+            ("length", {"finish_reason": "stop"}),
+            ("stop", {"text": "不应出现"}),
+            ("stop", {"tool_calls": ["不应执行"]}),
+        ]:
+            with self.subTest(start=start, tail=tail):
+
+                async def model(reason=start, extra=tail):
+                    yield {"text": "已发", "finish_reason": reason}
+                    yield extra
+
+                with TestClient(build(model)) as c:
+                    key = c.post("/runs").json()["run_id"]
+                    rows = list(decode([c.get(f"/runs/{key}/events").content]))
+                self.assertEqual(
+                    [r["kind"] for r in rows], ["run.started", "text.delta", "run.failed"]
+                )
+                self.assertEqual(rows[-1]["data"]["partial_text"], "已发")

@@ -37,7 +37,7 @@ python -m unittest discover -v
 
 ## 如何核对结果
 
-演示的标准输出如下。上面的测试命令在本目录共收集 5 项，关键用例见 [`test_release.py`](test_release.py)。
+演示的标准输出如下。上面的测试命令在本目录共收集 6 项，关键用例见 [`test_release.py`](test_release.py)。
 
 ```text
 新请求 A A

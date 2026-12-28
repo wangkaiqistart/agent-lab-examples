@@ -105,3 +105,17 @@ class CompactTests(unittest.TestCase):
 
         # 改成别的返回值，以免把写死的 144 当成真实回填。
         self.assertEqual(loop(scripted, {"multiply": lambda a, b: 21}, "试算"), "21")
+
+
+class TextStreamTests(unittest.TestCase):
+    def test_native_actions_cannot_be_flattened_into_text(self):
+        from types import SimpleNamespace as Item
+
+        for key in ("refusal", "tool_calls", "function_call"):
+            with self.subTest(key=key):
+                delta = Item(content="有正文", **{key: "指令或拒答"})
+                chunk = Item(choices=[Item(delta=delta, finish_reason="stop")])
+                shown = []
+                with self.assertRaisesRegex(ValueError, "unexpected_reply"):
+                    agent.extract_response_text([chunk], shown.append)
+                self.assertEqual(shown, [])
