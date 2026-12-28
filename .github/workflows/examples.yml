@@ -82,6 +82,17 @@ jobs:
           assert request("GET", path, source="cache") == expected
           print("缓存中断及 API 重启后，草稿均为周六 v2。")
           PY
+      - name: Verify the lesson API with PostgreSQL 16 and Redis
+        working-directory: lessons/compose/example
+        env:
+          COMPOSE_PROJECT_NAME: lesson_agents
+          API_PORT: '8768'
+        run: |
+          python init_env.py
+          docker compose config --quiet
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 90
+          python check_http.py "$API_PORT"
       - name: Stop the temporary services
         if: always()
         run: |
