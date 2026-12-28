@@ -14,11 +14,28 @@ def affected(source, links):
             todo.append(page)
     return seen - {source}
 
+def audience(page, links, acl, path=frozenset()):
+    if page in path:
+        return set()
+    if page not in links:
+        return set(acl.get(page, ()))
+    sources = links[page]
+    if not sources:
+        return set()
+    return set.intersection(*(audience(s, links, acl, path | {page}) for s in sources))
+
 assert affected("登录策略", parents) == {"会话说明", "验收页"}
 assert affected("使用说明", parents) == {"导航页"}
-assert affected("A", {"A": ["B"], "B": ["A"]}) == {"B"}
+cycle = {"A": ["B"], "B": ["A"]}
+assert affected("A", cycle) == {"B"}
 readers = {"登录策略": {"甲", "乙"}, "测试规范": {"乙", "丙"}}
-for page in ["会话说明", "验收页"]:
-    readers[page] = set.intersection(*(readers[p] for p in parents[page]))
-assert readers["验收页"] == {"乙"}
+assert not audience("A", cycle, readers)
+assert not audience("缺失", parents, readers)
+assert not audience("未登记", {"未登记": []}, readers)
+before = audience("验收页", parents, readers)
+readers["登录策略"].remove("乙")
+after = audience("验收页", parents, readers)
+assert before == {"乙"} and not after
+assert audience("会话说明", parents, readers) == {"甲"}
+print("验收页读者", sorted(before), "→", sorted(after))
 print("需复核 会话说明、验收页，仅共享读者可见")

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { subscribe, type Cursor } from './browser.ts';
 
-const base = 'http://127.0.0.1:8000/v1/runs';
+const port = Number(process.env.PORT ?? 8000);
+assert(Number.isInteger(port) && port > 0 && port <= 65535, 'PORT 需要是 1 到 65535 的端口号');
+const base = `http://127.0.0.1:${port}/v1/runs`;
 const response = await fetch(base, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },

@@ -9,17 +9,20 @@ class ToolOutcome:
     blocked: str | None = None
 
 def tool_result_block(tool_use_id: str, outcome: ToolOutcome) -> dict:
-    return {"type": "tool_result", "tool_use_id": tool_use_id,
-            "content": outcome.result_text, "is_error": outcome.is_error}
+
+    block = {"type": "tool_result", "tool_use_id": tool_use_id}
+    block.update(content=outcome.result_text, is_error=outcome.is_error)
+    return block
+
 
 def outcome_events(tool: str, tool_use_id: str, outcome: ToolOutcome):
     for event in deepcopy(outcome.events):
         if event["type"] == "ui":
             event["stream_id"] = tool_use_id
         yield event
-    yield {"type": "tool_result", "tool": tool, "id": tool_use_id,
-           "content": outcome.result_text, "is_error": outcome.is_error,
-           "blocked": outcome.blocked}
+    yield dict(type="tool_result", tool=tool, id=tool_use_id,
+               content=outcome.result_text, is_error=outcome.is_error,
+               blocked=outcome.blocked)
 
 def close_open_tool_uses(messages: list[dict], settled: dict[str, ToolOutcome]) -> int:
     if not messages or messages[-1]["role"] != "assistant":

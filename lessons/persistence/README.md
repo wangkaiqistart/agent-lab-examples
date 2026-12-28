@@ -4,7 +4,7 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/persiste
 
 先读 [实现提示词](prompt.txt)，再对照 [conversation_cache.py](conversation_cache.py)。
 
-运行 `python3 conversation_cache.py`
+在本目录用 Python 3.12+ 运行 `python3 conversation_cache.py`。
 
 预期最后一行输出
 
@@ -14,15 +14,15 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/persiste
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
+在 `example/` 的独立环境安装依赖。`python3 tools_sql.py` 演示临时表查询，`python3 test_api.py` 检查写入、更新、读回和删除，无需启动 Redis。
 
-运行 `python3 test_api.py`，在临时数据库中验证新增、唯一性冲突、修改、读回和删除。`python3 -m uvicorn main:app` 会在当前目录创建 `agent.db`。
-
+- `example/tools_sql.py`
 - `example/database.py`
 - `example/models.py`
 - `example/schemas.py`
 - `example/main.py`
-- `example/requirements.txt`
 - `example/test_api.py`
+- `example/redis_demo.py`
+- `example/requirements.txt`

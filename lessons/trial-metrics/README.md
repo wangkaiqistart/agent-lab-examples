@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [score.py](score.py)。
 
-运行 `python3 score.py`
+在本目录用 Python 3.12+ 运行 `python3 score.py`。
 
 预期最后一行输出
 
@@ -16,9 +16,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-解压本篇练习包，进入 `example/`。运行 `python3 -m unittest -v` 检查评分器，再运行 `python3 compare.py`。在新生成的 `reports-*/` 目录里对照 `duplicate-v1.json` 与 `duplicate-v2.json`。
+在 `example/` 目录中操作。
 
 - `example/README.md`
 - `example/inventory.py`

@@ -1,19 +1,24 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from model_call import ModelRequest, call_with_policy
 from protocols import FakeDeepSeek, FakeOpenAIResponses, chat, responses
 
+Queue = Literal["account", "payment", "technical"]
+Priority = Literal["low", "normal", "high"]
+Reason = Annotated[str, StringConstraints(min_length=5, max_length=120)]
+
 
 class TicketRoute(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", strict=True)
-    queue: Literal["account", "payment", "technical"]
-    priority: Literal["low", "normal", "high"]
-    reason: str = Field(min_length=5, max_length=120)
+    queue: Queue
+    priority: Priority
+    reason: Reason
 
 
 def parse_route(raw: str) -> TicketRoute:
+    """离线检查一条已有回复，不再发请求。"""
     return TicketRoute.model_validate_json(raw)
 
 def route_ticket(provider, ticket, *, incident_confirmed=False, **policy):

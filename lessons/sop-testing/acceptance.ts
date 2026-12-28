@@ -8,6 +8,8 @@ function complete(e: Evidence) {
 const written = "artifacts/login-flow.md"
 assert.equal(complete({read: ["login.ts"], written}), false)
 assert.equal(complete({read: ["login.ts", "auth.ts"]}), false)
+assert.equal(complete({read: ["login.ts", "login.ts"], written}), false)
+assert.equal(complete({read: ["login.ts", "auth.ts"], written: "other.md"}), false)
 assert.equal(complete({read: ["login.ts", "auth.ts"], written}), true)
 
 let called = 0

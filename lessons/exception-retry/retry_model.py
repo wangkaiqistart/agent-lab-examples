@@ -20,6 +20,7 @@ events = []
 assert call_llm_with_fallback(fake, ["hi"], events) == "ok"
 attempts = [model for action, model in events if action == "start"]
 assert attempts == ["primary", "primary", "backup"]
+assert events == [(action, model) for model in attempts for action in ("start", "close")]
 for messages, error_type, count in [([], ValueError, 1), (["slow"], RuntimeError, 3)]:
     trace = []
     try:
@@ -29,5 +30,6 @@ for messages, error_type, count in [([], ValueError, 1), (["slow"], RuntimeError
             assert isinstance(exc.__cause__, TimeoutError)
     else:
         raise AssertionError("异常被吞掉")
-    assert len(trace) == count * 2 and trace[-1][0] == "close"
+    assert trace == [(action, model) for model in attempts[:count]
+                     for action in ("start", "close")]
 print(" → ".join(attempts), end="｜参数错误只尝试一次\n")

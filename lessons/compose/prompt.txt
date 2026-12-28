@@ -1,4 +1,2 @@
-用 Python 标准库表达一套 Compose 依赖。API 等待 PostgreSQL 与 Redis 健康，管理界面只依赖数据库。
-模拟启动、可用、缓存失效和循环依赖，输出可接收请求的服务。
-
-使用 Python 3.12 标准库，交付单文件 compose_ready.py。用本地样本和断言验证，不访问外部服务。
+用 Python 3.12 标准库写 compose_ready.py。ready(graph, healthy) 接收服务到强依赖集合的映射，以及当前自身检查通过的服务名集合。按 graphlib 拓扑顺序求出自身健康且所有强依赖都可用的服务。未知依赖报 ValueError，环路保留 CycleError。
+定义 db、redis、api、adminer。api 依赖 db 和 redis，adminer 只依赖 db。断言全部未就绪、全部就绪、缓存失效、数据库失效。再把缓存改为可绕过，核对缺缓存时 api 可用，原图保持不变。测试未知服务和环。运行 python3 compose_ready.py，最后输出“数据库就绪可开管理页｜强依赖缓存时 API 继续等”。不连 Docker。

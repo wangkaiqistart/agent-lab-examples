@@ -21,5 +21,11 @@ assert prepare("login", "v3", allowed | {("login", "policy@v3")}, 100) is None
 assert prepare("login", "v2", allowed, 10) is None
 assert prepare("billing", "v2", allowed, 100) is None
 billing = {("billing", "test-guide"), ("billing", "policy@v2")}
+
+assert prepare("login", "v2", allowed, len(second)) == second
+assert prepare("login", "v2", allowed, len(second) - 1) is None
+print(first)
+print(second)
+
 assert "按月结算" in prepare("billing", "v2", billing, 100)
 print("测试命令可复用，第二次只引用 policy@v2")

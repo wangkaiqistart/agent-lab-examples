@@ -11,10 +11,12 @@ def route(tenant, run):
 def citation(tenant, run):
     return index[route(tenant, run)[2]]
 
-assert citation("A", "a") == "v2"
-assert citation("B", "a") == "v1"
+assert route("A", "a") == candidate and citation("A", "a") == "v2"
+assert route("B", "a") == stable and citation("B", "a") == "v1"
 pilots.clear()
-assert citation("A", "a") == "v2"
-assert citation("A", "b") == "v1"
-assert route("A", "b") == stable
-print("在途任务保留 v2，新任务恢复 v1")
+pending = citation("A", "a")
+fresh = citation("A", "b")
+assert route("A", "a") == candidate and pending == "v2"
+assert route("A", "b") == stable and fresh == "v1"
+assert len(bound) == 3
+print(f"在途任务保留 {pending}，新任务恢复 {fresh}")

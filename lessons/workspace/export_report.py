@@ -37,5 +37,10 @@ with TemporaryDirectory() as path:
         assert export(base, name) is None
     report.write_text('{"passed":4,"failed":0,"extra":"ignore"}')
     assert export(base, name) == {"passed": 4, "failed": 0}
+    failed = '{"passed":0,"failed":1}'.ljust(1024)
+    report.write_text(failed, encoding="utf-8")
+    counts = export(base, name)
+    assert counts == {"passed": 0, "failed": 1}
+    print("统计已导出，失败", counts["failed"], "项")
 assert not base.exists()
-print("导出 1 份，拒绝 4 份，临时目录已回收")
+print("导出 2 份，拒绝 4 份，临时目录已回收")

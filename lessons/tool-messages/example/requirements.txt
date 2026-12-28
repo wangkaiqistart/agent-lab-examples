@@ -1,1 +1,1 @@
-tiktoken>=0.7,<1
+tiktoken==0.14.0

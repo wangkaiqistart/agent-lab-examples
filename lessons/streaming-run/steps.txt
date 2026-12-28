@@ -1,7 +1,8 @@
 ## 1. 分步实现提示词
 
-从空目录用 Python 3.12、FastAPI、pytest 和 Node.js 24 写离线 Streaming Gateway。交付依赖清单、服务端 app.py、model_adapter.py、loop.py、events.py、run_store.py 和 TypeScript 客户端 browser.ts。
-创建 Run、订阅 SSE、主动取消分为三个入口。每个 Run 只有一个后台生成任务，订阅断开不取消任务，重新订阅不启动第二个任务。
-适配器把本地分块映射为文本、结束原因和用量。首次超时且三者均未出现时最多重试一次。先保存再发送，按 run_id 从 seq=0 编号，每次加 1。记录首个可见文本耗时、用量和唯一终态。
-客户端增量解码 UTF-8，按空行分帧。游标初值 −1，重复事件跳过，缺号时报错，保留最后成功处理的序号。由调用方携带 Last-Event-ID 重新订阅同一个 Run，不能直接跳过缺口。
-用 python3 -m pytest -q 测空片段、超时、取消与自然结束竞争。用 node test_client.ts 检查中文拆包、粘包、重复和缺号。提供 demo.ts 演示收到编号 1 后断开，再从 2 补发，核对一次创建、两次订阅和无重复正文。
+在空目录创建本机订单问答工程。使用 Python 3.12、FastAPI、pytest 和 Node.js 24，补齐 requirements.txt、package.json 和运行说明。仅监听 127.0.0.1，不调用外部模型。
+1. 在 model_adapter.py 用异步生成器依次模拟空块、正文“收到”“问题”“：”和用户问题、stop、仅有用量的尾块。先测正文和用量都能取到。events.py 编码 UTF-8 SSE，字段 id、event 与 JSON data 中的 seq、type 一致，data 还含 run_id、schema_version、created_at 和事件数据。心跳只发注释。
+2. run_store.py 每个 Run 一份内存日志，seq 从 0 连续增加，先存再通知。loop.py 只允许一个写者。记录首个非空文本的耗时，保留末尾用量，写入唯一终态。缺 stop 记失败。只在没有正文、结束原因和用量时因超时重试一次。中途失败或取消保留部分文字。
+3. app.py 用 POST /v1/runs 接收 prompt，返回 201 和 run_id。GET /v1/runs/{run_id}/events 从 Last-Event-ID 后订阅，默认 -1。POST /v1/runs/{run_id}/cancel 通知任务退出。重复订阅不再启动任务，断线不自动取消。
+4. browser.ts 用 fetch 增量解码 UTF-8，兼容 LF 与 CRLF。核对任务、序号和事件类型，重复帧跳过，缺号抛错并保留最后成功游标。subscribe 每次只订阅一次，由调用方携带原游标重连。
+5. 在 tests/ 用 python3 -m pytest -q 测空增量、两种超时、取消竞争、重放次数。用 node test_client.ts 逐字节切分中文和粘连事件，验证缺号后能从旧游标补齐。启动 uvicorn 后用 node demo.ts 发送“订单到哪了？”，读完编号 1 断开，再订阅得到 2 到 5，末尾是 run.completed。核对一次创建、两次订阅和完整正文“收到问题：订单到哪了？”。

@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [deadline.ts](deadline.ts)。
 
-运行 `node deadline.ts`
+在本目录用 Node.js 24 运行 `node deadline.ts`。
 
 预期最后一行输出
 

@@ -1,4 +1,3 @@
-在独立的 host.py 中用两个内存 Server 替身模拟 tools/list 和 tools/call，两个服务都发布 get_order。Host 为它们生成不同的模型可见名称，保存到服务名和原工具名的路由。
-调用前检查本地权限。区分本地拒绝、远端业务错误和成功回执，保留模型调用编号。逐项断言远端调用次数。
-
-使用 Python 3.12 标准库，交付单文件 host.py。用本地样本和断言验证，不访问外部服务。
+用 Python 3.12 标准库在空目录写 host.py。只用内存对象，不连接网络。east 和 west 两个 Server 都发布 get_order，east 的 A 已发货，west 无此订单。
+让 Host 调用 list_tools 生成 east__get_order、west__get_order，保留服务与原名映射。实现 invoke(cid, visible, order, allowed)，未授权或未登记返回 (cid, "LOCAL_DENIED")。通过后只用原名调用对应服务。找不到订单返回 (cid, "NOT_FOUND")。
+运行 python3 host.py。先拒绝无权限的 east 查询，再让 east 和 west 分别查 A。断言每次编号和返回值，拒绝时远端零次，最终两个服务各执行一次。

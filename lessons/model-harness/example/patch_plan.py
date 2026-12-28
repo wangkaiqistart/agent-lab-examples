@@ -1,5 +1,5 @@
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
@@ -7,13 +7,14 @@ from model_call import ModelRequest, call_with_policy
 from protocols import FakeDeepSeek, FakeOpenAIResponses, chat, responses
 
 FILES = ("src/login.py", "tests/test_login.py")
+PlanReason = Annotated[str, Field(min_length=1, max_length=500)]
 
 
 class PatchPlan(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", strict=True)
     action: Literal["edit", "ask_user", "finish"]
     file_path: str | None = Field(default=None, validate_default=True)
-    reason: str = Field(min_length=1, max_length=500)
+    reason: PlanReason
     risk: Literal["low", "medium", "high"]
 
     @field_validator("file_path")

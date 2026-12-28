@@ -1,4 +1,5 @@
 ## 1. 分步实现提示词
 
-用 FastAPI 为内存工具表实现 GET /tools、GET /tools/{name}、POST /tools、DELETE /tools/{name}。区分 201、404、409 和 422。
-给出等价的 curl 与 httpx 调用。区分路径、查询、请求头和 JSON 正文，保留响应状态码和请求编号。用 TestClient 演示注册、重复注册、查询、删除后重查。
+在空目录用 Python 3.12、FastAPI 0.168.4、Pydantic 2.14.4、Uvicorn 0.58.0、httpx2 2.18.2 和 httpx 0.29.0 写 tool_api.py、test_api.py、retry_chat.py。
+1. 内存注册表用 GET /tools 列表，GET 和 DELETE /tools/{name} 查删，POST /tools 注册。名称去空白后只允许小写字母开头，后接小写字母、数字或下划线，最长 40。注册成功 201，重名 409，非法输入 422，资源不存在 404。每次响应带独立 X-Request-ID。
+2. 提供 curl、HTTPX 例子和 TestClient 自动验证。再用本地替身验证文本生成，401 不重试，429 依次退避 1、2、4 秒，500 每次等 2 秒最多重试两次，总请求不超过四次。注入等待函数，检查次数与顺序，不访问外部服务。响应结构错误、未正常结束、空回答、含拒答或工具请求都应抛 ValueError，不重试。

@@ -1,45 +1,75 @@
 import json
 
-def restore(log):
-    state = {"version": 1, "passed": None, "note": ""}
-    for line in log.splitlines():
-        event = json.loads(line)
-        match event:
-            case {"kind": "note", "text": text}:
-                state["note"] = text
-            case {"kind": "write", "ok": True, "version": version}:
-                if type(version) is int and version > state["version"]:
-                    state.update(version=version, passed=None, note="")
-            case {"kind": "test", "version": version, "passed": result}:
-                if type(version) is int and version == state["version"]:
-                    state["passed"] = result if type(result) is bool else None
-    state["next"] = next_step(state)
-    return state
-
 def next_step(state):
+    if state["pending"]:
+        return "核对写入"
+    if state["write_failed"]:
+        return "检查补丁"
     if state["passed"] is True:
         return "可以交付"
     if state["passed"] is False:
         return "准备修改" if state["note"] else "定位失败"
     return "重新测试"
 
+def restore(log):
+    state = dict(version=1, passed=None, note="", pending=None, write_failed=False)
+    seen = set()
+    for line in log.splitlines():
+        event = json.loads(line)
+        match event:
+            case {"kind": "note", "text": str(text)}:
+                state["note"] = text
+            case {"kind": "request", "id": str(key)}:
+                if state["pending"] or not key.strip() or key in seen:
+                    raise ValueError("写入请求无效")
+                seen.add(key)
+                state.update(pending=key, write_failed=False)
+            case {"kind": "write", "id": str(key), "ok": ok}:
+                if state["pending"] != key:
+                    raise ValueError("回执未匹配")
+                version = event.get("version")
+                if ok is False:
+                    state.update(pending=None, write_failed=True)
+                elif ok is True and type(version) is int and version > state["version"]:
+                    state.update(version=version, passed=None, note="", pending=None)
+                # 状态不明或版本未推进，保留原请求，先核对写入结果。
+            case {"kind": "test", "version": version, "passed": result}:
+                if type(version) is int and version == state["version"]:
+                    state["passed"] = result if type(result) is bool else None
+            case _:
+                raise ValueError("未知事件")
+    state["next"] = next_step(state)
+    return state
+
 events = [
     dict(kind="test", version=1, passed=False),
     dict(kind="note", text="拟把 <= 改为 <"),
-    dict(kind="write", ok=True, version=2),
+    dict(kind="request", id="patch"),
+    dict(kind="write", id="patch", ok=True, version=2),
     dict(kind="test", version=1, passed=True),
     dict(kind="test", version=2, passed=True),
 ]
+
+def replay(rows):
+    return restore("\n".join(map(json.dumps, rows)))
+
 def at(n):
-    return restore("\n".join(json.dumps(e) for e in events[:n]))
+    return replay(events[:n])
 
 assert at(2)["passed"] is False and at(2)["version"] == 1
-assert at(4)["passed"] is None and at(4)["version"] == 2
-assert at(5)["passed"] is True
-assert not at(4)["note"]
-assert restore(json.dumps(dict(kind="test", version=1, passed="false")))["next"] == "重新测试"
-failed = events[:2] + [dict(kind="write", version=2, ok=False)]
-assert restore("\n".join(map(json.dumps, failed)))["next"] == "准备修改"
-steps = [at(n)["next"] for n in (2, 4, 5)]
+assert at(3)["next"] == "核对写入"
+assert at(5)["passed"] is None and at(5)["version"] == 2 and not at(5)["note"]
+assert at(6) == replay(events)
+for invalid in ("false", None, 1):
+    assert replay([dict(kind="test", version=1, passed=invalid)])["next"] == "重新测试"
+assert replay(events[:3] + [dict(events[3], ok=False)])["next"] == "检查补丁"
+assert replay(events[:5] + [dict(events[5], passed=False)])["next"] == "定位失败"
+try:
+    replay(events[:3] + [dict(events[3], id="wrong")])
+except ValueError as exc:
+    assert str(exc) == "回执未匹配"
+else:
+    raise AssertionError("错号不能更新版本")
+steps = [at(n)["next"] for n in (2, 5, 6)]
 assert steps == ["准备修改", "重新测试", "可以交付"]
 print(" → ".join(steps))

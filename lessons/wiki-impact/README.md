@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [wiki.py](wiki.py)。
 
-运行 `python3 wiki.py`
+在本目录用 Python 3.12+ 运行 `python3 wiki.py`。
 
 预期最后一行输出
 
@@ -16,7 +16,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录中操作。
 
 - `example/README.md`
 - `example/corpus/docs/session-rules.md`

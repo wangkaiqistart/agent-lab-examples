@@ -1,3 +1,8 @@
+from itertools import count
+
+ids = count(17)
+
+
 def discover(servers):
     table = {}
     for server, tools in servers:
@@ -8,8 +13,6 @@ def discover(servers):
             table[key] = (server, tool)
     return table
 
-from itertools import count
-ids = count(17)
 
 def request(table, key, arguments):
     server, remote = table[key]
@@ -18,6 +21,8 @@ def request(table, key, arguments):
 
 def accept(sent, reply):
     # 先确认回的是这次请求，再看工具有没有报告错误。
+    if not isinstance(reply, dict):
+        return False
     result = reply.get("result")
     return (reply.get("jsonrpc") == "2.0" and type(reply.get("id")) is int
             and sent["id"] == reply["id"] and "error" not in reply
@@ -32,6 +37,8 @@ _, other = request(table, "orders.search", {"query": "超时"})
 response = {"jsonrpc": "2.0", "id": other["id"], "result": {"content": []}}
 assert accept(other, response) and not accept(sent, response)
 assert accept(sent, dict(response, id=sent["id"]))
+assert not accept(other, dict(response, error={"code": -32602, "message": "参数错误"}))
+assert not accept(other, dict(response, result={"content": [], "isError": "false"}))
 assert not accept(other, dict(response, result={"content": [], "isError": True}))
 for check in [lambda: discover([("docs", ["search", "search"])]),
               lambda: request(table, "missing.search", {})]:

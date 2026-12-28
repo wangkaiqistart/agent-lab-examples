@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from review import can_read, impact, review
+from review import PARENTS, can_read, impact, review
 
 
 class ReviewTests(unittest.TestCase):
@@ -13,6 +14,12 @@ class ReviewTests(unittest.TestCase):
 
     def test_cycle_terminates(self):
         self.assertEqual(impact("a", {"a": {"b"}, "b": {"a"}}), {"b"})
+
+    def test_empty_or_circular_sources_cannot_grant_access(self):
+        with patch.dict(PARENTS, {"空页": set(), "摘要": {"空页"}, "甲页": {"乙页"}, "乙页": {"甲页"}}):
+            for name in ("空页", "摘要", "甲页", "乙页"):
+                with self.subTest(name=name):
+                    self.assertFalse(can_read(name, "甲", {name: {"甲"}}))
 
     def test_revocation_reaches_derived_answer(self):
         access = {key: {"甲", "乙"} for key in ("登录规则", "源码", "测试说明")}

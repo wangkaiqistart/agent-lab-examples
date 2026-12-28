@@ -1,119 +1,75 @@
-from pydantic import BaseModel, Field, ConfigDict, field_validator
-from datetime import datetime
-from typing import Optional
+from datetime import datetime, timezone
 from enum import Enum
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field
 
-# ===== 枚举类型 =====
-class AgentStatus(str, Enum):
-    """Agent 运行状态"""
-    IDLE = "idle"
-    THINKING = "thinking"
-    EXECUTING = "executing"
-    WAITING_USER = "waiting_user"
-    COMPLETED = "completed"
-    ERROR = "error"
+def now():
+    return datetime.now(timezone.utc)
+
+SessionId = Annotated[str, Field(pattern=r"^sess-[A-Za-z0-9]{8}$")]
+Text = Annotated[str, Field(min_length=1, max_length=10000)]
+AgentName = Annotated[str, Field(min_length=1, max_length=50)]
 
 class MessageRole(str, Enum):
-    """消息角色"""
-    SYSTEM = "system"
     USER = "user"
     ASSISTANT = "assistant"
+    SYSTEM = "system"
     TOOL = "tool"
 
-# ===== 请求模型 =====
-class CreateSessionRequest(BaseModel):
-    """创建 Agent 会话请求"""
-    model_config = ConfigDict(extra="forbid")
+class AgentStatus(str, Enum):
+    IDLE = "idle"
+    WAITING_USER = "waiting_user"
+    THINKING = "thinking"
+    EXECUTING = "executing"
+    ERROR = "error"
+    COMPLETED = "completed"
 
-    user_message: str = Field(
-        ...,
-        min_length=1,
-        max_length=10000,
-        description="用户的初始消息",
-    )
-    agent_name: str = Field(
-        ...,
-        min_length=1,
-        max_length=50,
-        description="Agent 名称",
-    )
-    model: str = Field(
-        default="gpt-4o",
-        pattern=r"^(gpt-4o|gpt-3.5-turbo|claude-3|deepseek-v3)$",
-        description="使用的模型",
-    )
-    temperature: float = Field(
-        default=0.7,
-        ge=0.0,
-        le=2.0,
-    )
-    system_prompt: Optional[str] = Field(
-        default=None,
-        max_length=8000,
-        description="自定义系统提示（可选）",
-    )
+class Input(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    @field_validator("user_message")
-    @classmethod
-    def message_not_empty(cls, v: str) -> str:
-        if v.strip() == "":
-            raise ValueError("消息不能全是空白字符")
-        return v.strip()
+class CreateSessionRequest(Input):
+    agent_name: AgentName
+    user_message: Text
+    model: Literal["gpt-4o", "gpt-3.5-turbo", "claude-3", "deepseek-v3"] = "gpt-4o"
+    system_prompt: str | None = Field(default=None, max_length=8000)
+    temperature: float = Field(default=0.7, ge=0, le=2)
 
-class SendMessageRequest(BaseModel):
-    """发送消息到已有会话"""
-    model_config = ConfigDict(extra="forbid")
+class SendMessageRequest(Input):
+    message: Text
+    session_id: SessionId
 
-    session_id: str = Field(
-        ...,
-        pattern=r"^sess-[a-zA-Z0-9]{8}$",
-        description="会话 ID",
-    )
-    message: str = Field(
-        ...,
-        min_length=1,
-        max_length=10000,
-        description="用户消息",
-    )
-
-# ===== 响应模型 =====
 class MessageResponse(BaseModel):
-    """单条消息响应"""
+    timestamp: datetime = Field(default_factory=now)
+    content: Text
     role: MessageRole
-    content: str
-    timestamp: datetime = Field(default_factory=datetime.now)
 
 class ToolCallResponse(BaseModel):
-    """工具调用记录"""
+    timestamp: datetime = Field(default_factory=now)
     tool_name: str
+    success: bool
+    duration_ms: float = Field(ge=0, allow_inf_nan=False)
     params: dict = Field(default_factory=dict)
-    result: Optional[str] = None
-    success: bool = False
-    duration_ms: float = 0.0
-    timestamp: datetime = Field(default_factory=datetime.now)
+    result: str | None = None
 
 class SessionResponse(BaseModel):
-    """会话详情响应"""
-    session_id: str
-    agent_name: str
-    model: str
-    status: AgentStatus
-    messages: list[MessageResponse] = Field(default_factory=list)
-    tool_calls: list[ToolCallResponse] = Field(default_factory=list)
+    session_id: SessionId
     created_at: datetime
-    updated_at: datetime = Field(default_factory=datetime.now)
-    token_usage: int = Field(default=0, description="累计 token 消耗")
+    updated_at: datetime = Field(default_factory=now)
+    status: AgentStatus
+    agent_name: AgentName
+    model: str
+    token_usage: int | None = Field(default=None, ge=0, strict=True)
+    messages: list[MessageResponse] = Field(default_factory=list, description="按发送顺序保存的消息")
+    tool_calls: list[ToolCallResponse] = Field(default_factory=list, description="工具调用记录")
 
 class SessionListResponse(BaseModel):
-    """会话列表响应"""
-    total: int
     sessions: list[SessionResponse]
-    page: int = 1
-    page_size: int = 20
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
+    total: int = Field(ge=0)
 
 class ErrorResponse(BaseModel):
-    """统一错误响应"""
-    error_code: str
+    timestamp: datetime = Field(default_factory=now)
     message: str
-    detail: Optional[str] = None
-    timestamp: datetime = Field(default_factory=datetime.now)
+    error_code: str
+    detail: str | None = None

@@ -1,29 +1,10 @@
-# Dockerfile
-FROM python:3.12-slim
-
-WORKDIR /app
-
-# 安装系统依赖
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# 复制依赖文件
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# 复制项目代码
-COPY app/ ./app/
-COPY test_chat.html .
-
-# 创建非 root 用户（安全最佳实践）
-RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
-USER appuser
-
+FROM python:3.12-slim-bookworm
+WORKDIR /service
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY test_chat.html ./
+COPY app ./app
+USER 10001:10001
 EXPOSE 8000
-
-# 健康检查
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health/live || exit 1
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --interval=10s --timeout=4s --retries=4 CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

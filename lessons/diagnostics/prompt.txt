@@ -1,4 +1,2 @@
-为聊天服务实现配置检查、结构化日志和存活、就绪两个探针。缺依赖时仍存活但不能接收流量。
-按字段白名单写入请求编号、环境、结果和耗时，检查正文和密钥不会出现在日志中。
-
-使用 Python 3.12 标准库，交付单文件 probe_service.py。用本地样本和断言验证，不访问外部服务。
+用 Python 3.12 标准库写 probe_service.py。probe(config, dependencies) 只接受 development、staging、production，其他环境抛 ValueError。model_key 必须为非空白字符串，db、model 状态都必须是布尔 True。始终返回 live=200，准备好时 ready=200，其他情况 ready=503。
+log(request, config, result) 只序列化内部编号、环境、就绪状态和毫秒耗时，字段名 request_id、env、outcome、elapsed_ms。用中文正文和模拟密钥检查没有泄露。覆盖状态缺项、False、None、1、字符串 false 和 error、错误环境、空白配置及恢复。执行 python3 probe_service.py，末行输出“存活 200｜未就绪 503｜恢复 200｜日志无原文”。不访问外部服务。

@@ -1,28 +1,55 @@
-"""FastAPI 结构化日志配置"""
-import structlog
+import hashlib
 import logging
+import time
+from uuid import uuid4
+import structlog
+from starlette.datastructures import Headers, MutableHeaders
 
-def setup_structlog(level: str = "INFO"):
-    """配置结构化日志"""
+# 只保留这个服务自己定义的字段，不展开请求、完整异常或配置。
+ALLOWED = {"event", "request_id", "external_ref", "environment", "method",
+           "status", "elapsed_ms", "sent", "level", "timestamp"}
 
-    # 配置底层标准库 logging
-    logging.basicConfig(
-        level=getattr(logging, level.upper()),
-        format="%(message)s",   # structlog 负责格式化，标准库只负责输出
-    )
+def keep_fields(logger, method, fields):
+    return {k: v for k, v in fields.items() if k in ALLOWED}
 
-    # 配置 structlog
-    structlog.configure(
-        processors=[
-            structlog.contextvars.merge_contextvars,
-            structlog.stdlib.add_log_level,           # 添加日志级别
-            structlog.stdlib.add_logger_name,         # 添加 logger 名称
-            structlog.processors.TimeStamper(fmt="iso"),  # 添加 ISO 时间戳
-            structlog.dev.ConsoleRenderer() if level == "DEBUG"
-            else structlog.processors.JSONRenderer(), # 生产环境输出 JSON
-        ],
-        wrapper_class=structlog.stdlib.BoundLogger,
-        context_class=dict,
-        logger_factory=structlog.stdlib.LoggerFactory(),
-        cache_logger_on_first_use=True,
-    )
+def build_log(settings, stream=None):
+    output = logging.Logger("agent.events", level=settings.log_level)
+    output.addHandler(logging.StreamHandler(stream))
+    renderer = (structlog.dev.ConsoleRenderer(colors=False)
+                if settings.environment == "development" else structlog.processors.JSONRenderer())
+    return structlog.wrap_logger(
+        output, wrapper_class=structlog.stdlib.BoundLogger,
+        processors=[structlog.stdlib.add_log_level, structlog.processors.TimeStamper(fmt="iso"),
+                    keep_fields, renderer],
+    ).bind(environment=settings.environment)
+
+class RequestLog:
+    def __init__(self, app, log):
+        self.app = app
+        self.log = log
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = time.perf_counter()
+        local_id = uuid4().hex
+        log = self.log.bind(request_id=local_id)
+        upstream = Headers(scope=scope).get("x-request-id", "")
+        if 0 < len(upstream) <= 128:
+            digest = hashlib.sha256(upstream.encode()).hexdigest()[:16]
+            log = log.bind(external_ref=digest)
+
+        def record(event, priority="info", **fields):
+            elapsed = (time.perf_counter() - started) * 1000
+            getattr(log, priority)(event, elapsed_ms=round(elapsed, 3), **fields)
+
+        scope.setdefault("state", {})["record"] = record
+        record("request.received", method=scope["method"])
+
+        async def send_response(message):
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["X-Request-ID"] = local_id
+                record("response.headers_ready", status=message["status"])
+            await send(message)
+
+        await self.app(scope, receive, send_response)

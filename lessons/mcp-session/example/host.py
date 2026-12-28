@@ -3,29 +3,32 @@ import asyncio
 import json
 import os
 import sys
-from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import jsonschema
 from mcp import Client, StdioServerParameters, stdio_client
 from openai import AsyncOpenAI
 
 
-@dataclass(frozen=True)
-class ToolCall:
+class ToolCall(NamedTuple):
+    """模型对话中的一次动作。"""
+
     id: str
     name: str
     arguments: dict
 
 
-@dataclass(frozen=True)
-class ModelReply:
+class ModelReply(NamedTuple):
+    """最终文本和请求互斥，由适配器检查。"""
+
     text: str | None = None
     tool_call: ToolCall | None = None
 
 
-@dataclass(frozen=True)
-class Route:
+class Route(NamedTuple):
+    """服务内的原名与本轮输入协议。"""
+
     remote: str
     schema: dict
     description: str
@@ -79,23 +82,30 @@ class ToolRuntime:
 
 
 def parse_reply(response):
-    if len(response.choices) != 1:
+    if not isinstance(getattr(response, "choices", None), list) or len(response.choices) != 1:
         raise RuntimeError("EXPECTED_ONE_REPLY")
     choice = response.choices[0]
-    msg = choice.message
-    if getattr(msg, "refusal", None):
+    msg = getattr(choice, "message", None)
+    if msg is None or getattr(msg, "refusal", None):
         raise RuntimeError("MODEL_REFUSAL")
 
-    calls = msg.tool_calls or []
-    if choice.finish_reason == "stop" and not calls:
-        if isinstance(msg.content, str) and msg.content.strip():
+    calls = getattr(msg, "tool_calls", None)
+    if calls is None:
+        calls = []
+    if not isinstance(calls, list):
+        raise RuntimeError("INVALID_CALL_LIST")
+    reason = getattr(choice, "finish_reason", None)
+    if reason == "stop" and not calls:
+        if isinstance(getattr(msg, "content", None), str) and msg.content.strip():
             return ModelReply(text=msg.content)
         raise RuntimeError("EMPTY_REPLY")
 
     # 残片即使能解析成 JSON，也要先确认模型完整输出了调用。
-    if choice.finish_reason != "tool_calls" or len(calls) != 1:
+    if reason != "tool_calls" or len(calls) != 1:
         raise RuntimeError("INCOMPLETE_OR_AMBIGUOUS_CALL")
     raw = calls[0]
+    if getattr(raw, "type", "function") != "function":
+        raise RuntimeError("UNSUPPORTED_CALL")
     fn = getattr(raw, "function", None)
     cid = getattr(raw, "id", None)
     name = getattr(fn, "name", None)
@@ -147,16 +157,24 @@ async def run_agent(provider, runtime, tools, user_input, max_rounds=4):
                 return reply.text
             raise RuntimeError("MISSING_ANSWER")
         call = reply.tool_call
+        if not all(isinstance(x, str) and x.strip() for x in (call.id, call.name)):
+            raise RuntimeError("MISSING_ID_OR_NAME")
+        if type(call.arguments) is not dict:
+            raise RuntimeError("EXPECTED_OBJECT")
         if reply.text is not None or call.id in seen:
             raise RuntimeError("AMBIGUOUS_REPLY")
         seen.add(call.id)
 
         # 保存模型原名和原编号，只有执行时才换成内部名称。
-        item = function(call.name, arguments=json.dumps(call.arguments))
+        item = function(call.name, arguments=json.dumps(call.arguments, ensure_ascii=False))
         item["id"] = call.id
         history.append({"role": "assistant", "content": None, "tool_calls": [item]})
-        target = aliases.get(call.name, call.name)
-        data = await runtime.execute(ToolCall(call.id, target, call.arguments), tools)
+        target = aliases.get(call.name)
+        if target is None:
+            # 内部名称也不能绕过本轮向模型公布的别名清单。
+            data = {"ok": False, "code": "TOOL_NOT_FOUND"}
+        else:
+            data = await runtime.execute(ToolCall(call.id, target, call.arguments), tools)
         history.append({"role": "tool", "tool_call_id": call.id,
                         "content": json.dumps(data, ensure_ascii=False)})
     raise RuntimeError("MAX_ROUNDS_EXCEEDED")

@@ -9,9 +9,10 @@ def execute(user, proposal):
     if proposal["name"] != "查单" or proposal["id"] not in {"u1": {"A17"}}.get(user, set()):
         return "拒绝"
     calls.append(proposal["id"])
-    return "待同步"
+    return {"A17": "待同步"}[proposal["id"]]
 
 assert execute("u2", action) == "拒绝" and not calls
+assert execute("u1", dict(action, name="改址")) == "拒绝" and not calls
 answer = execute("u1", action)
 assert calls == ["A17"]
 print(f"规则 {rule}｜专家 {expert}｜模型 {prediction['intent']}｜动作 {action['name']}｜结果 {answer}")

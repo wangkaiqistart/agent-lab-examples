@@ -41,7 +41,9 @@ def can_read(page, user, acl, visiting=frozenset()):
         return False
     if page not in PARENTS:
         return user in acl.get(page, set())
-    return all(can_read(link, user, acl, visiting | {page}) for link in PARENTS[page])
+    parents = PARENTS[page]
+    # all([]) 为真，但来源清单为空时无法确定派生页的可见范围。
+    return bool(parents) and all(can_read(link, user, acl, visiting | {page}) for link in parents)
 
 
 def review():

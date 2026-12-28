@@ -14,7 +14,7 @@ def reply(finish="stop", *, calls=None, text=None, refusal=None):
 
 
 def call(arguments='{"order_id":"ord_1001"}'):
-    return NS(id="c7", function=NS(name="orders.get_order", arguments=arguments))
+    return NS(id="c7", function=NS(name="orders__get_order", arguments=arguments))
 
 
 def provider(*responses):
@@ -26,6 +26,25 @@ def provider(*responses):
 
 
 class HostTests(IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.orders = {"orders.get_order": Route("get_order", {"type": "object"}, "查单")}
+
+    async def test_only_advertised_alias_can_be_dispatched(self):
+        for name in ("orders.get_order", "get_order", "orders_get_order", "orders__create_ticket"):
+            with self.subTest(name=name):
+                proposal = call()
+                proposal.function.name = name
+                model = provider(reply("tool_calls", calls=[proposal]), reply(text="无法查询"))
+                runtime = ToolRuntime(AsyncMock())
+                await run_agent(model, runtime, self.orders, "查单")
+                runtime.client.call_tool.assert_not_awaited()
+                self.assertEqual(runtime.sent, 0)
+                request = model.client.chat.completions.create.await_args.kwargs
+                self.assertEqual([t["function"]["name"] for t in request["tools"]], ["orders__get_order"])
+                last = request["messages"][-1]
+                self.assertEqual(last["tool_call_id"], "c7")
+                self.assertEqual(json.loads(last["content"])["code"], "TOOL_NOT_FOUND")
+
     async def test_incomplete_call_never_reaches_runtime(self):
         for raw in [
             reply("length", calls=[call()]),
@@ -54,9 +73,9 @@ class HostTests(IsolatedAsyncioTestCase):
         model = provider(reply("tool_calls", calls=[call()]), reply(text="已发货"))
         runtime = AsyncMock()
         runtime.execute.return_value = {"status": "shipped"}
-        self.assertEqual(await run_agent(model, runtime, {}, "查单"), "已发货")
+        self.assertEqual(await run_agent(model, runtime, self.orders, "查单"), "已发货")
         runtime.execute.assert_awaited_once_with(
-            ToolCall("c7", "orders.get_order", {"order_id": "ord_1001"}), {}
+            ToolCall("c7", "orders.get_order", {"order_id": "ord_1001"}), self.orders
         )
         messages = model.client.chat.completions.create.await_args.kwargs["messages"]
         self.assertEqual([m["role"] for m in messages], ["user", "assistant", "tool"])
@@ -77,7 +96,6 @@ class HostTests(IsolatedAsyncioTestCase):
             self.assertEqual(reply1["code"], "INVALID_ARGUMENT")
         session.call_tool.assert_not_called()
         remote = call()
-        remote.function.name = "orders__get_order"
         model = provider(reply("tool_calls", calls=[remote]), reply(text="待处理"))
         self.assertEqual("待处理", await run_agent(model, runtime, routes, "查单"))
         session.call_tool.assert_awaited_once_with("get_order", {"order_id": "ord_1001"})
@@ -88,10 +106,10 @@ class HostTests(IsolatedAsyncioTestCase):
         runtime = AsyncMock()
         runtime.execute.return_value = {"status": "shipped"}
         with self.assertRaisesRegex(RuntimeError, "AMBIGUOUS_REPLY"):
-            await run_agent(provider(step, step), runtime, {}, "查单")
+            await run_agent(provider(step, step), runtime, self.orders, "查单")
         runtime.execute.assert_awaited_once()
         with self.assertRaisesRegex(RuntimeError, "MAX_ROUNDS_EXCEEDED"):
-            await run_agent(provider(step), runtime, {}, "查单", max_rounds=1)
+            await run_agent(provider(step), runtime, self.orders, "查单", max_rounds=1)
 
     def test_result_is_structured_and_bounded(self):
         for data, code in [(None, "INVALID_OUTPUT"), ({"message": "a" * 2001}, "RESULT_TOO_LARGE")]:

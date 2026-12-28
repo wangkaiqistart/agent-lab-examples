@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [events.py](events.py)。
 
-运行 `python3 events.py`
+在本目录用 Python 3.12+ 运行 `python3 events.py`。
 
 预期最后一行输出
 
@@ -16,11 +16,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-下载本篇练习包，进入 `example/` 并按 `README.md` 安装依赖。运行 `python3 -m pytest -q` 和 `node test_client.ts`。用 `python3 -m uvicorn app:app --host 127.0.0.1 --port 8000` 启动服务，另开终端在同一目录执行 `node demo.ts`。
+在 `example/` 按 `README.md` 安装依赖。运行 `python3 -m pytest -q` 和 `node test_client.ts`。用 `python3 -m uvicorn app:app --host 127.0.0.1 --port 8000` 启动服务，另开终端在同一目录执行 `node demo.ts`。若端口已占用，服务端改用 `--port 8767`，客户端同步改为 `PORT=8767 node demo.ts`。
 
 - `example/README.md`
 - `example/requirements.txt`

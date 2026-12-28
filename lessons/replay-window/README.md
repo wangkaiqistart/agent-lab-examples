@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [resume_report.py](resume_report.py)。
 
-运行 `python3 resume_report.py`
+在本目录用 Python 3.12+ 运行 `python3 resume_report.py`。
 
 预期最后一行输出
 

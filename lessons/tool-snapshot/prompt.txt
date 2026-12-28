@@ -1,4 +1,3 @@
-实现 ToolRegistry 的冻结快照和唯一的 invoke 入口。工具 create_ticket 只接收非空 title，写权限来自调用上下文。
-模拟快照生成后替换注册表实现。验证本轮仍调用旧实现，非法参数和缺少权限的请求都不进入 handler。每次成功或失败都要保留原始 tool_call_id。
-
-使用 Python 3.12 标准库，交付单文件 tickets.py。用本地样本和断言验证，不访问外部服务。
+使用 Python 3.12 标准库，在空目录交付 tickets.py。用字典模拟工具注册表，复制并冻结本轮路由后，把 create_ticket 从返回 ticket-1 的 v1 切到返回 ticket-2 的 v2。不要连接外部服务。
+实现 invoke(cid, name, args, permissions)。只允许 title 这一个字符串字段，去掉首尾空白后必须非空。写权限 ticket:write 从可信的权限集合读取。只在通过校验后用快照调用处理函数。
+用 python3 tickets.py 验证。断言成功返回原 tool_call_id 和 id=ticket-1，未知工具、额外字段、空白标题、无写权限分别带原编号和 UNKNOWN_TOOL、INVALID_INPUT、INVALID_TITLE、DENIED。记录实际写入次数，只有首次成功写入一次。

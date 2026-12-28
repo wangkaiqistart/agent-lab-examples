@@ -4,7 +4,7 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/chat-mess
 
 先读 [实现提示词](prompt.txt)，再对照 [register_tools.py](register_tools.py)。
 
-运行 `python3 register_tools.py`
+在本目录用 Python 3.12+ 运行 `python3 register_tools.py`。
 
 预期最后一行输出
 

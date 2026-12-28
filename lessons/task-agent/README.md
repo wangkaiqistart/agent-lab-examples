@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [review_trace.py](review_trace.py)。
 
-运行 `python3 review_trace.py`
+在本目录用 Python 3.12+ 运行 `python3 review_trace.py`。
 
 预期最后一行输出
 
@@ -14,11 +14,9 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-`python3 test_planner.py` 使用预设回复，无需密钥。`python3 actions.py` 在内存中读取、汇总和保存销售数据。`basic_loop.py` 和 `planner_loop.py` 使用文本标记约定，前者主入口会访问外部接口，后者可注入模型替身。联网前需配置 `DEEPSEEK_API_KEY`。
+解压后进入 `example/`。运行 `python3 actions.py` 检查销售额合计和通知授权，再运行 `python3 basic_loop.py` 查看两次调用的轨迹。`python3 test_planner.py` 验证规划版的成功与失败路径。这三条命令都无需模型密钥。
 
 - `example/actions.py`
 - `example/command.py`

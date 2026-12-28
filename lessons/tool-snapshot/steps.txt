@@ -1,8 +1,8 @@
 ## 1. 分步实现提示词
 
 用 Python 3.12 和 Pydantic 2 在空目录创建 tool_runtime_demo.py。默认离线，内存函数代替工单服务。
-1. 按名称和版本注册 create_ticket，禁止重复登记。对外只给名称、说明和参数结构。title 去空白后 3~80 字，description 为 1~500 字，priority 取 low、medium、high。拒绝其他字段。
+1. 按名称和版本注册 create_ticket，禁止重复登记。对外只给名称、说明和参数结构。title 和 description 均去掉首尾空白，再分别限制为 3 到 80 字和 1 到 500 字。priority 取 low、medium、high，默认 medium。拒绝其他字段。
 2. 本轮快照保留当时的路由。更新默认版本后，旧调用仍用旧处理函数。每次写入前重新检查开关、权限、依赖和按调用编号记录的审批。把身份和权限放在宿主上下文。
-3. 给处理函数设超时。超时和异常都不重试。成功时校验回执，任何结果都带调用编号。审计只记录必要元数据。
+3. 用 asyncio.timeout 限制等待时间。超时返回 TIMEOUT，普通异常返回 INTERNAL_ERROR，均不重试。让取消继续传播。只接受 status 为 created、ticket_id 为 T- 加数字的回执。每条结果含 tool_call_id、code 和 data。审计记录编号、工具名、版本、用户和结果码。
 4. 依次输入空白标题、无权限、未审批、合法工单、处理异常、停用工具。断言四次拒绝、一次成功和一次内部错误，handler 只进入两次，六条结果和审计逐一对应。
-5. 另测重复注册、升级路由、伪造审批、服务不可用、超时和错误回执。给出依赖、运行命令和预期结果。
+5. 在 test_runtime.py 另测重复注册、升级路由、空白描述、伪造审批、依赖不可用、超时和错误回执。交付 requirements.txt。用 python tool_runtime_demo.py 和 python -m unittest -v 验证。

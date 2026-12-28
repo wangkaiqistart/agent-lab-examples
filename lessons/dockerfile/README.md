@@ -4,10 +4,10 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [image_plan.py](image_plan.py)。
 
-运行 `python3 image_plan.py`
+在本目录用 Python 3.12+ 运行 `python3 image_plan.py`。
 
 预期最后一行输出
 
-    8080 → 8000｜输入只读｜数据独立保存
+    8080 → 8000｜规则卷只读｜数据卷可写
 
 [分步提示词](steps.txt) 按正文顺序排列。先确认适用的工程、依赖和操作范围。

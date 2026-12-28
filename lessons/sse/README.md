@@ -4,7 +4,7 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/sse/) ·
 
 先读 [实现提示词](prompt.txt)，再对照 [proxy_sse.py](proxy_sse.py)。
 
-运行 `python3 proxy_sse.py`
+在本目录用 Python 3.12+ 运行 `python3 proxy_sse.py`。
 
 预期最后一行输出
 
@@ -14,13 +14,12 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/sse/) ·
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-运行 `python3 test_stream.py`，通过 MockTransport 分别检查完整响应和提前断流。实际转发需要单独配置上游访问权限。浏览器端的分帧逻辑在 `client.mjs`。服务端用 HTTPX 拆行，浏览器示例与下方单文件练习只处理 LF、CRLF 两种换行。
+在 `example/` 运行 `python3 test_stream.py` 核对正常结束和提前断流。运行 `python3 -m uvicorn main:app --host 127.0.0.1 --port 8000` 后，打开 `http://127.0.0.1:8000/`。默认用本地回声生成器，每隔约 100 毫秒交出一个字符，无需密钥。
 
 - `example/main.py`
 - `example/client.mjs`
+- `example/index.html`
 - `example/requirements.txt`
 - `example/test_stream.py`

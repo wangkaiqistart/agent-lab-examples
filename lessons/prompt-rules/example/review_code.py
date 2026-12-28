@@ -6,13 +6,23 @@ CODE_REVIEW_SYSTEM_PROMPT = """
 只返回 JSON 对象，字段为 status 和 findings。
 status 只能为 ok（没有发现问题）、missing（信息不足）或 issues（有问题）。
 前两类返回空列表。有问题时每条都要写 line、evidence 和 suggestion。
-line 是从 1 开始的整数，evidence 要逐字摘录该行，suggestion 是具体建议。
+line 是从 1 开始的整数，evidence 要摘录原行（可省首尾空白），suggestion 是具体建议。
 正例：{"status":"missing","findings":[]}。反例：只说“代码很好”。
 """
 
 
+def unique_object(pairs):
+    # 默认解码会用后值覆盖前值，状态和行号都可能因此改变。
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("JSON 字段重复")
+    return data
+
+
 def validate_report(raw, code):
-    doc = json.loads(raw)
+    if not isinstance(raw, str):
+        raise ValueError("报告必须是 JSON 文本")
+    doc = json.loads(raw, object_pairs_hook=unique_object)
     if type(doc) is not dict or set(doc) != {"status", "findings"}:
         raise ValueError("顶层字段错误")
     rows = doc["findings"]

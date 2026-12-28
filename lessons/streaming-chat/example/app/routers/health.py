@@ -1,47 +1,30 @@
-# app/routers/health.py
-"""健康检查路由"""
-import time
-from fastapi import APIRouter, Response
-
+from time import monotonic
+from fastapi import APIRouter, Depends, Request, Response
+from app import config
 from app.models.schemas import HealthResponse
-from app.config import get_settings
-from app.services.llm_client import get_llm_client
+from app.services import llm_client
 
-router = APIRouter(tags=["Health"])
+router = APIRouter(prefix="/health")
 
-# 记录服务启动时间
-START_TIME = time.time()
+@router.get("/live")
+async def live():
+    return dict(status="alive")
 
-@router.get("/health", response_model=HealthResponse)
-async def health():
-    """健康检查——返回服务状态和基本信息
+@router.get("/ready")
+async def ready(response: Response, llm=Depends(llm_client.get_llm_client)):
+    count = len(llm.get_available_models())
+    if count:
+        return dict(status="ready", models=count)
+    response.status_code = 503
+    return dict(status="not_ready", reason="没有已配置的模型")
 
-    K8s / Docker Compose 用这个接口判断服务是否正常。
-    """
-    settings = get_settings()
-    llm = get_llm_client()
-    models = llm.get_available_models()
-
+@router.get("")
+async def health(request: Request, llm=Depends(llm_client.get_llm_client)) -> HealthResponse:
+    """这里只检查本地注册表，不用一次收费请求充当探针。"""
+    count = len(llm.get_available_models())
+    settings = config.get_settings()
     return HealthResponse(
-        status="healthy" if models else "degraded",
-        version=settings.app_version,
-        environment=settings.environment,
-        models_available=len(models),
-        uptime_seconds=int(time.time() - START_TIME),
+        environment=settings.environment, version=settings.app_version,
+        uptime_seconds=int(monotonic() - request.app.state.started),
+        models_available=count, status="healthy" if count else "degraded",
     )
-
-@router.get("/health/live")
-async def liveness():
-    """Liveness 检查——服务进程是否存活"""
-    return {"status": "alive"}
-
-@router.get("/health/ready")
-async def readiness(response: Response):
-    """Readiness 检查——服务是否准备好接收请求"""
-    llm = get_llm_client()
-    models = llm.get_available_models()
-
-    if not models:
-        response.status_code = 503
-        return {"status": "not_ready", "reason": "没有可用的模型"}
-    return {"status": "ready", "models": len(models)}

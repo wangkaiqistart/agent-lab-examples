@@ -4,7 +4,7 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/asyncio/)
 
 先读 [实现提示词](prompt.txt)，再对照 [async_pool.py](async_pool.py)。
 
-运行 `python3 async_pool.py`
+在本目录用 Python 3.12+ 运行 `python3 async_pool.py`。
 
 预期最后一行输出
 
@@ -14,11 +14,10 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/asyncio/)
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-`python3 llm_pool.py` 用 HTTPX 的 MockTransport 返回一次限流和两次成功，确认两个任务共发出三次请求。
+进入 `example/`，安装依赖后运行 `python3 llm_pool.py`，请求顺序为 A、B、A，返回列表是 A 完成、B 完成。`python3 test_pool.py` 测到并发峰值为 2，连续三次 429 只等两次，取消占用单个名额的任务后还能再次调用。
 
 - `example/llm_pool.py`
+- `example/test_pool.py`
 - `example/requirements.txt`

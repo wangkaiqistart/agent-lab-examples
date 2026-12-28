@@ -1,28 +1,8 @@
 ## 1. 分步实现提示词
 
-继续完善 planning_agent_demo，以当前安装的 pi 版本为准。
-
-先阅读：
-agent-runner.ts、pi-tools.ts、runtime.ts、loop-guard.ts、
-completion-contract.ts、cli.ts，以及相关现有测试。
-
-保留现有 runAgentLoop / runAgentLoopContinue、计划、任务状态、
-审批与 Checkpoint。先列出现有实现和实际缺口，再修改对应模块。
-
-本次重点：
-1. 测试证据关联实际受测内容；相关文件变化后，旧证据失效。
-2. 各验证范围使用最新有效结果，避免“曾经通过”掩盖后续失败。
-3. 取消信号覆盖实际执行路径，核实进程退出并记录已发生的修改。
-4. 恢复先核对现场；暂停、取消、等待审批保持各自语义。
-5. 将真实错误与具体完成缺项反馈给下一轮。
-
-保持现有 Gateway 配置与 沙箱执行边界，不增加绕过 Runtime 的入口。
-
-验收覆盖：
-- 三组测试通过后修改相关文件，任务不能直接完成。
-- 同一内容、同一验证范围先通过后失败，任务不能完成。
-- 待批期间修改目标文件，旧批准不能直接执行旧补丁。
-- 取消运行中的测试，确认相关进程退出并保存实际进度。
-- 模型输出“已完成”，不能绕过缺失或失败的验证。
-
-交付最小改动、实际执行的检查、未执行项和仍存在的限制。
+用 Node.js 24、TypeScript、pi 0.84.4 和 Vitest。完整改造的起点是 week03/3-3/planning_agent_demo/，已有计划、审批、检查点、会话及恢复。完整参考为 week03/3-5/harness_agent/。需要另备相应项目与依赖。下载的 acceptance-gate.zip 包含三个独立练习。根目录用 node verify.ts 查摘要，example/ 下用 python3 test_turn.py 查消息配对、python3 -m unittest -v test_change 查调价批准。这三项都可离线运行，无需完整 pi 工程。
+目标为修复会话过期边界，交付 artifacts/login-fix.md。先查 package.json、已安装 pi 类型与现有测试，运行 npm test 记录基线。保留网关、权限、工作区及现有 runAgentLoop 和 runAgentLoopContinue，不另开工具入口。
+在 src/runtime.ts 给每次实际尝试绑定范围、调用 ID、版本、测前与测后内容摘要和实际结果。在 src/completion-contract.ts 对目标、边界、回归逐一取最后一次尝试，再验证成功标志、退出码、版本与当前摘要。另查当前补丁和报告。
+检查 src/pi-tools.ts 的取消传播，确认测试进程已退出，保留已落盘改动。让 src/loop-guard.ts 把具体缺项与错误交给下一轮。从 src/cli.ts、src/agent-runner.ts 确认先查现场再续跑。暂停可续，取消是终态，等待审批不写入。
+先为三项通过后改文件、同版先通过后失败、待批文件被改、执行时取消、模型提前结束五种情况写反例。逐项检查状态、模型实际收到的消息、文件差异和进程是否退出。
+按模块交付最少改动、npm test 与 npm run build 的结果、尚未覆盖的情况。固定回复与真实模型运行分开记录，不靠模型自述判成功。

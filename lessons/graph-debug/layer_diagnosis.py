@@ -2,7 +2,7 @@ import json
 
 def inspect(run):
     problems = []
-    if not run["format_instruction"]:
+    if not run["format_instruction"].strip():
         problems.append("Prompt")
     if "当前政策" not in run["evidence"]:
         problems.append("Context")
@@ -24,9 +24,10 @@ cases = [dict(format_instruction=""), dict(evidence=[]), dict(enabled={"退款"}
          dict(calls=["search"] * 3), dict(edges=[])]
 assert not inspect(base)
 assert inspect(base | {"output": "没问题"}) == ["Harness"]
+assert all(len(inspect(base | patch)) == 1 for patch in cases)
 assert [inspect(base | patch)[0] for patch in cases] == [
     "Prompt", "Context", "Harness", "Loop", "Graph"]
 both = inspect(base | cases[1] | cases[3])
-assert len(both) == 2
+assert both == ["Context", "Loop"]
 assert len(inspect(base | {key: value for patch in cases for key, value in patch.items()})) == 5
 print("五层各命中一次｜组合故障 " + "、".join(both))

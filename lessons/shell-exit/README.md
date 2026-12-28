@@ -4,7 +4,7 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/shell-exi
 
 先读 [实现提示词](prompt.txt)，再对照 [scaffold.sh](scaffold.sh)。
 
-运行 `bash scaffold.sh`
+在本目录用 Bash 运行 `bash scaffold.sh`。
 
 预期最后一行输出
 

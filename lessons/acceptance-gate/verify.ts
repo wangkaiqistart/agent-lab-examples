@@ -30,6 +30,12 @@ run("regression")
 assert.equal(ready(), false)
 run("boundary")
 assert.equal(ready(), true)
+
+run("boundary", "failed")
+assert.equal(ready(), false)
+run("boundary")
+assert.equal(ready(), true)
+
 run("boundary", "cancelled")
 assert.equal(ready(), false)
 run("boundary")

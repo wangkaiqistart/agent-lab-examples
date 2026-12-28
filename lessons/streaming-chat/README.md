@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [chat_limit.py](chat_limit.py)。
 
-运行 `python3 chat_limit.py`
+在本目录用 Python 3.12+ 运行 `python3 chat_limit.py`。
 
 预期最后一行输出
 
@@ -16,31 +16,27 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-在默认模拟模式下运行 `CHAT_DEMO=true python3 -m pytest -q`。36 项测试中，有一组向客户端注入事件，让 SDK 解析正常、截断和缺少终态的回复。运行 `CHAT_DEMO=true python3 -m uvicorn app.main:app`，打开 `/demo`，比较普通回答和分段拼接的内容。文末的 Mini Chat 是另一份独立实验。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，用 `python3 -m pip install -r requirements.txt` 安装依赖，再运行 `CHAT_DEMO=true python3 -m pytest -q`。用 `CHAT_DEMO=true python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log` 启动，再打开 `/demo`。取消“逐段显示”，对照两种响应和请求编号。默认模式无需密钥，首次装依赖需要访问软件源。
 
 - `example/app/config.py`
-- `example/.env.example`
-- `example/app/__init__.py`
+- `example/app/routers/models.py`
 - `example/app/models/schemas.py`
 - `example/app/services/llm_client.py`
 - `example/app/routers/chat.py`
-- `example/app/routers/models.py`
+- `example/app/__init__.py`
 - `example/app/routers/health.py`
 - `example/app/core/logging_config.py`
 - `example/app/main.py`
 - `example/tests/conftest.py`
-- `example/tests/test_health.py`
 - `example/tests/test_chat.py`
 - `example/tests/test_models.py`
-- `example/Dockerfile`
+- `example/tests/test_health.py`
+- `example/test_chat.html`
 - `example/requirements.txt`
-- `example/compose.yaml`
+- `example/.env.example`
 - `example/.gitignore`
 - `example/.dockerignore`
-- `example/test_chat.html`
+- `example/Dockerfile`
+- `example/compose.yaml`
 - `example/README.md`
 - `example/tests/test_sdk_stream.py`

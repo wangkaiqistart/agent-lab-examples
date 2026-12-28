@@ -10,4 +10,7 @@ with TestClient(app) as client:
     assert client.get("/tools").json() == [body]
     assert client.delete("/tools/find").json() == body
     assert client.get("/tools/find").status_code == 404
+    assert client.delete("/tools/find").status_code == 404
+    for name in ("find/x", " ", 1, None):
+        assert client.post("/tools", json={"name": name}).status_code == 422
     print("工具注册、查询、冲突与删除通过")

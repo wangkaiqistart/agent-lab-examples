@@ -25,6 +25,11 @@ write = {"ticket:write"}
 args = {"title": "物流异常"}
 assert invoke("a", "create_ticket", args, write) == {"tool_call_id": "a", "id": "ticket-1"}
 assert invoke("b", "create_ticket", args, set()) == {"tool_call_id": "b", "error": "DENIED"}
-assert invoke("c", "create_ticket", args | {"approved": True}, write)["error"] == "INVALID_INPUT"
+for cid, name, payload, code in [
+    ("c", "create_ticket", args | {"approved": True}, "INVALID_INPUT"),
+    ("d", "create_ticket", {"title": "   "}, "INVALID_TITLE"),
+    ("e", "unknown", args, "UNKNOWN_TOOL"),
+]:
+    assert invoke(cid, name, payload, write) == {"tool_call_id": cid, "error": code}
 assert writes == ["物流异常"]
 print("旧版执行 1 次，越权和非法参数执行 0 次")

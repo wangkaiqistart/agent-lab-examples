@@ -49,3 +49,30 @@ with patch.dict(os.environ, OPENAI_API_KEY=secrets.token_urlsafe()), httpx.Clien
         assert wrapper.masked_key == "已配置"
     else:
         raise AssertionError("超时需要交给上层处理")
+
+def reply(request):
+    reason = "length" if json.loads(request.content)["model"] == "short" else "stop"
+    return httpx.Response(200, json={"choices": [
+        {"finish_reason": reason, "message": {"content": "测试"}}
+    ]})
+
+with httpx.Client(base_url="https://example.invalid", transport=httpx.MockTransport(reply)) as http:
+    settings = Settings(openai_api_key=secrets.token_urlsafe(), _env_file=None)
+    wrapper = ChatClient(http, settings)
+    assert wrapper.chat("hi", "demo") == "测试"
+    try:
+        wrapper.chat("hi", "short")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("截断的回答被误收")
+
+for invalid in ([], {"choices": [None]}, {"choices": [{"finish_reason": "stop", "message": 1}]}):
+    responses = iter([invalid])
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=next(responses)))
+    with httpx.Client(base_url="https://example.invalid", transport=transport) as http:
+        try:
+            ChatClient(http, settings).chat("hi", "demo")
+        except ValueError:
+            continue
+        raise AssertionError("意外接受了损坏的响应")

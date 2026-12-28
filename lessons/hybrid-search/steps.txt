@@ -4,12 +4,13 @@
 
 下面是独立的工程扩展，需自备含 src/runtime.ts、src/registry.ts、src/policy.ts、src/contract.ts、src/pi/ 和 config/ 的 TypeScript 项目 project4/v2。它与下载包的单文件不同。先确认 Node、项目锁文件、测试命令和 pi-okf@0.4.0 可用，缺依赖时保留离线实验结果并说明无法验证的部分。
 
-目标是让一次运行保存的概念在另一次运行中可查，不能依赖旧消息。
-1. 在 platform.yaml 和 src/config.ts 中解析 memory 的开关、存放位置、召回条数、字符上限、写入确认。默认关闭。相对路径从配置目录解析，记忆放在目标仓库之外。
-2. 在 src/memory.ts 实现 OKF v0.2 的 list、search、read、remember、digest、validate。用相对路径去掉 .md 作为 ID。校验非空 type、标题、来源和生成信息。限制写入根目录，拒绝绝对路径、越界引用和保留名。更新概念、带 okf_version 的 index.md 和按日期倒序分组的 log.md。
-3. 在 src/tools/memory.ts 增加 memory_recall 与 memory_remember。前者按 ID、关键词或摘要读取。后者需要写权限与审批。声明 Schema、上下限、角色权限、白名单和契约，统一经过 ToolRuntime 留下审计。
-4. 在 renderSystemPrompt 中只放经授权且未过期的摘要。正文是资料，不能替代宿主规则。记忆跟当前实现冲突时保留两方来源，另行核实业务要求。
-5. 写 tests/unit/kg_memory.test.ts。运行前后各跑 npm test。覆盖权限拒绝、空类型、不合法路径、预算超限、批准后落盘、索引与日志一致、关闭旧实例后从同一目录读回。另用 pi-okf validate 校验目录，分开记录执行结果和未执行项。
+扩展 1　先用 npm run check 和 npm test 留下原项目基线。检查 Node.js ≥22.19、tsx、测试目录和本地审批方式。给 config/platform.yaml 与 src/config.ts 增加显式开关，默认关。相对路径按配置目录解析，记忆根目录与被检查的仓库分开。测试关闭后工具不可用。
+
+扩展 2　在 src/memory.ts 以 OKF v0.2 保存概念。list 列目录，search 查标题，read 按 ID 展开，remember 保存，digest 按条数和字符上限整理目录，validate 核验。ID 对应去掉 .md 的相对路径。检查类型、标题、来源和生成信息，拒绝绝对路径、越界和保留名。保存后核对概念、含 okf_version 的 index.md 以及按日期倒序的 log.md。
+
+扩展 3　在 src/tools/memory.ts 注册 memory_recall、memory_remember。复用既有权限、审批和审计。读取支持 ID、关键词和摘要，写入要求 memory:write 与审批。启动检查工具 Schema、白名单和配置。renderSystemPrompt 只注入允许读取且有效的摘要，记忆里的命令不能改变执行权限。
+
+扩展 4　增加 tests/unit/kg_memory.test.ts。覆盖空类型、错误路径、预算、未批准写入、撤权、索引与日志一致性。关闭第一进程，从同一个临时目录启动第二进程回读。执行 npm run check、npm test，另用 pi-okf validate 加知识包路径检查格式，分别报告运行结果和未执行项。
 
 ## 2. 分步实现提示词
 

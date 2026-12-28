@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [review_pairs.py](review_pairs.py)。
 
-运行 `python3 review_pairs.py`
+在本目录用 Python 3.12+ 运行 `python3 review_pairs.py`。
 
 预期最后一行输出
 

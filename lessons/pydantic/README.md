@@ -4,7 +4,7 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/pydantic/
 
 先读 [实现提示词](prompt.txt)，再对照 [model_contract.py](model_contract.py)。
 
-运行 `python3 model_contract.py`
+在本目录用 Python 3.12+ 运行 `python3 model_contract.py`。
 
 预期最后一行输出
 
@@ -14,11 +14,9 @@ Python 应用开发 · [阅读笔记](https://agent.wwkq.top/kb/primer/pydantic/
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-先用 `python3 demo_session.py` 查看一次会话，再用 `python3 test_models.py` 检查 JSON 往返、凭据排除、调用编号、步骤引用和输入约束。
+在 `example/` 安装依赖后，`python3 demo_session.py` 打印一页会话详情，`python3 test_models.py` 验证 JSON 往返并拒绝了 19 组非法输入。测试比较的是结构化的错误位置，不依赖报错文案。
 
 - `example/sessions.py`
 - `example/demo_session.py`

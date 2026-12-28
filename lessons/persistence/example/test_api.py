@@ -15,6 +15,16 @@ with TemporaryDirectory() as folder, chdir(folder):
         url = "/agents/" + str(response.json()["id"])
         assert client.patch(url, json={"name": "editor"}).status_code == 200
         assert client.get(url).json()["name"] == "editor"
+        assert client.post("/agents", json={"name": "other"}).status_code == 201
+        assert client.patch(url, json={"name": "other"}).status_code == 409
+        assert client.get(url).json()["name"] == "editor"
+        for invalid in ({"name": None}, {"name": " "}, {"max_tokens": True}, {"fake": 3}):
+            assert client.patch(url, json=invalid).status_code == 422
+        assert client.patch(url, json={"system_prompt": "核对", "is_active": False}).is_success
+        changed = client.patch(url, json={"system_prompt": None}).json()
+        assert changed["system_prompt"] is None and changed["is_active"] is False
+        assert client.get("/agents?is_active=false&limit=1").json() == [changed]
+        assert client.get("/agents?limit=0").status_code == 422
         assert client.delete(url).status_code == 204
         assert client.get(url).status_code == 404
     engine.dispose()

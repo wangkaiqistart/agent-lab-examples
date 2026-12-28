@@ -23,4 +23,10 @@ for i in range(len(body) + 1):
     assert [int(r["id"]) for r in rows] == [2, 3]
     assert rows[-1]["event"] == "done" and "订" + rows[0]["data"] == "订单"
 assert send(3) == b""
+try:
+    list(receive([body[:-1]]))
+except ValueError:
+    pass
+else:
+    raise AssertionError("残缺的 done 不能结束任务")
 print("补发 [2, 3]，合并得到 订单")

@@ -17,4 +17,14 @@ context.append({"role": "tool", "tool_call_id": "c1", "content": json.dumps(repo
 assert context[-1]["tool_call_id"] == context[-2]["id"]
 result = json.loads(context[-1]["content"])
 assert result == {"previous": 1, "latest": 2}
-print(f"前七天 {result['previous']}｜近七天 {result['latest']}｜新增数量上升")
+
+
+def trend(previous, latest):
+    if latest == previous:
+        return "持平"
+    return "上升" if latest > previous else "下降"
+
+
+assert trend(2, 2) == "持平" and trend(3, 2) == "下降"
+change = trend(result["previous"], result["latest"])
+print(f"前七天 {result['previous']}｜近七天 {result['latest']}｜新增数量{change}")

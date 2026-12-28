@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [template_regression.py](template_regression.py)。
 
-运行 `python3 template_regression.py`
+在本目录用 Python 3.12+ 运行 `python3 template_regression.py`。
 
 预期最后一行输出
 
@@ -14,8 +14,6 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-`example/prompt_template_demo.py` 检查模板和授权。文末的 `template_regression.py` 只比较四个输入对应的消息与允许动作。
+在 `example/` 运行 `python3 prompt_template_demo.py`，验证四组渲染输入和模拟创建处理器的调用次数。文末 `template_regression.py` 只看普通投诉有没有单号，假设非空单号已经由宿主核对。它检查消息与允许动作，不查询订单，也没有创建处理器。
 
 - `example/prompt_template_demo.py`

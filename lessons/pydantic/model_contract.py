@@ -22,4 +22,16 @@ for variant in [dict(good, admin=True), {"model": "small", "name": "调度"},
     except ValueError as exc:
         errors.append(str(exc))
 assert errors == ["request", "request", "limits.max_tokens", "limits.max_tokens"]
+for n in (1, 4096):
+    assert validate(dict(good, limits={"max_tokens": n}))[-1] == n
+for data, path in [(dict(good, limits={"max_tokens": 4097}), "limits.max_tokens"),
+                   (dict(good, limits={"max_tokens": 5, "extra": True}), "limits"),
+                   (dict(good, limits={"max_tokens": "5"}), "limits.max_tokens"),
+                   (dict(good, name=" "), "name"), (dict(good, model=" "), "model")]:
+    try:
+        validate(data)
+    except ValueError as exc:
+        assert str(exc) == path
+    else:
+        raise AssertionError(path)
 print(f"合法请求 1｜拒绝 {len(errors)}｜错误路径 {errors[-1]}")

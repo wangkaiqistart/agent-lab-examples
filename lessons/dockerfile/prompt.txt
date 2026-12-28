@@ -1,4 +1,3 @@
-为本地演示镜像 agent-demo:1.0 实现 command(image, listen, container_port, host_port)，返回 docker run 参数列表。三个端口均须为 1 到 65535 的整数，拒绝布尔值、小数和监听端口与映射目标不一致。宿主只绑定 127.0.0.1。
-固定挂载两个命名卷，rules 只读挂到 /rules，state 可写挂到 /data。通过 --env 只传变量名 MODEL_API_KEY，不读环境变量。断言 8080 映射到 8000、挂载方式正确，非法输入抛 ValueError。用 shlex.join 打印，不启动容器。
-
-使用 Python 3.12 标准库，交付单文件 image_plan.py。用本地样本和断言验证，不访问外部服务。
+用 Python 3.12 标准库编写 image_plan.py。实现 command(image, listen, container_port, host_port, *, rules_dir="/rules", data_dir="/data")，返回 docker run --rm 参数列表。镜像名由调用方给出，拒绝空名、空白和以短横线开头的名字。只绑定 127.0.0.1。三个端口必须是 1 到 65535 的普通整数，拒绝布尔、小数、字符串，listen 与 container_port 要相同。
+两个命名卷 rules 和 state 分别只读、可写，目标目录可改。每个目录只允许斜杠加一个以小写字母开头、只含小写字母、数字、短横线和下划线的名字，两个目录不能相同。只传 --env MODEL_API_KEY，不读取变量值。错误抛 ValueError。
+断言 8080 到 8000 的映射、端口边界、错误参数，以及改成 /policies、/records 的结果。用 shlex.join 展示参数，末行打印“8080 → 8000｜规则卷只读｜数据卷可写”。不启动容器。运行 python3 image_plan.py。

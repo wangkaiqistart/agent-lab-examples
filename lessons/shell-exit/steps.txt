@@ -1,5 +1,6 @@
 ## 1. 分步实现提示词
 
-用 Bash 实现 scaffold.sh。必须提供合法项目名，支持 --help 和 --dry-run，不能覆盖已有文件或在工作目录之外创建项目。
-建立至少六个目录，写入含 /health 的 main.py、依赖清单、.gitignore 和只含空占位的 .env.example。输出带级别的日志和目录树。
-在临时目录测试正常创建、缺参、重名、越界、仅预览。检查每条失败路径的退出码和实际文件数量。
+在空目录编写 Bash 3.2 及以上可运行的 scaffold.sh 和 test_scaffold.sh，支持 macOS 和 Linux。脚手架接收一个以英文字母开头，后续只含英文字母、数字、连字符和下划线的名字。另支持 --help 和 --dry-run。
+第一步，帮助以 0 退出，缺参、空值、多个名字、未知选项、绝对路径和 ../name 以 2 退出。同名路径含断开的符号链接以 3 退出。只预览时打印将要生成的路径，不写文件。
+第二步，用一次 mkdir 建新根目录，失败不得继续。在其中建 src、tests、docs、scripts、config、logs，写 README、依赖清单、.gitignore、只含空占位的 .env.example 和 main.py。Python 3.12、FastAPI 0.115 以上 0.x，GET /health 返回 200 和 {"status":"ok"}。不安装包，不接外部服务。
+第三步，交互终端中 INFO、OK、ERROR 分别用蓝、绿、红，重定向后不输出颜色转义码。成功时列出目录树。用 bash test_scaffold.sh 在临时目录检查全部退出码、实际文件列表与内容、同名时原文件保持不变、预览无写入和帮助文本。已安装依赖时另用 TestClient 核验响应，分别报告结果。

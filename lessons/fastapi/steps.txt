@@ -1,5 +1,7 @@
 ## 1. 分步实现提示词
 
-按 models、db、dependencies、routers 和 main 拆分 FastAPI 应用。实现 Agent 创建、分页搜索、详情、部分更新、删除和 /health。用内存存储和可替换的依赖，拒绝额外字段、纯空白名称、空更新和显式 null。遗漏字段保留旧值，温度 0 和空工具列表可写入。
-在此基础上增加任务子路由，区分 Agent 不存在与任务不存在。为跨域、请求计时和可选鉴权各保留一个明确入口。
-用 TestClient 验证 201、422、404、分页总数、局部更新不会清空旧字段、删除后查不到，最后单独测启用鉴权的路径。
+在空目录以 Python 3.12 创建 Agent 配置服务。requirements.txt 固定 fastapi==0.168.4、pydantic==2.14.4、uvicorn==0.58.0、httpx2==2.18.2。只用本地样本，不调用模型。
+第一步写 models.py、db.py、dependencies.py。FakeDB 单进程存储，ID 自增，时间含时区。get_db 可被测试替换。创建必须有去空格后长度 1 到 50 的 name。model 默认 gpt-4o，temperature 允许数字 0 至 2，默认 0.7，tools 是非空工具名的列表，默认 []。description 最长 500，system_prompt 最长 8000。禁止额外字段和空白名称。
+第二步写 routers/__init__.py、routers/agents.py、main.py。GET /health 返回 {"status":"healthy"}。POST /agents/ 创建返回 201，GET /agents/ 支持 page>=1、page_size 为 1 至 100，以及 status 和不区分大小写的 search。搜索名称和描述，先筛选再分页，返回 total 和 items。GET、PATCH、DELETE /agents/{agent_id} 使用正整数编号。PATCH 允许修改创建字段和 status（active、paused、error），缺字段保留，拒绝空对象和显式 null，但 [] 和温度 0 可以写入。删除返回 200 和 {"ok":true}，可附消息。非法输入返回 422，合法请求查不到记录时返回 404。
+第三步写 test_api.py，运行 python3 test_api.py。TestClient 检查每次修改后的 GET、失败不改数据、分页、删除、跨源预检与 X-Elapsed-Ms。允许网页来源 http://localhost:5173。默认 main:app 仅用于本机，不启用鉴权。另测 create_app(protected=True)，要求 /agents 路由验证 X-API-Key，配置由 AGENT_API_KEY 临时注入，缺少或错误返回 401，测试不用真实凭据。提供运行命令和测试结果。
+可选扩展在副本中做，另列测试结果。新增 POST /agents/{agent_id}/tasks 和 GET /agents/{agent_id}/tasks/{task_id}，区分任务和 Agent 两种 404。任务 title 去空格后 1 至 200 字符，priority 为 low、medium 或 high。固定路径 /agents/search?q= 按名称匹配，排在编号路由前。新增 JSON 持久化、同 IP 每 10 秒最多 5 次的限制和写操作日志，验证重启、时间边界和权限检查。保留原工程跑基线测试，副本单独测新的路径与限流规则。

@@ -8,21 +8,21 @@ from uuid import uuid4
 from pydantic import BaseModel, ValidationError
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ModelOptions:
+    """这组范围属于工单练习，切换供应商要复查支持的参数。"""
     temperature: float = 0.1
     top_p: float | None = None
     max_tokens: int = 128
 
     def validate(self):
-        if type(self.temperature) not in (int, float) or not 0 <= self.temperature <= 2:
-            raise ValueError("temperature 超出示例范围")
-        if self.top_p is not None and (
-            type(self.top_p) not in (int, float) or not 0 < self.top_p <= 1
-        ):
-            raise ValueError("top_p 超出示例范围")
-        if type(self.max_tokens) is not int or self.max_tokens <= 0:
+        if type(self.max_tokens) is not int or self.max_tokens < 1:
             raise ValueError("max_tokens 必须是正整数")
+        temp, p = self.temperature, self.top_p
+        if type(temp) not in (float, int) or not 0 <= temp <= 2:
+            raise ValueError("temperature 须在 0 到 2 之间")
+        if p is not None and (type(p) not in (float, int) or not 0 < p <= 1):
+            raise ValueError("top_p 须大于 0 且不超过 1")
 
 @dataclass(frozen=True)
 class ModelRequest:

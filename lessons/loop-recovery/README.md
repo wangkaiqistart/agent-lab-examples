@@ -4,7 +4,7 @@ Agent 循环与编排 · [阅读笔记](https://agent.wwkq.top/kb/lesson/loop-re
 
 先读 [实现提示词](prompt.txt)，再对照 [resume.ts](resume.ts)。
 
-运行 `node resume.ts`
+在本目录用 Node.js 24 运行 `node resume.ts`。
 
 预期最后一行输出
 

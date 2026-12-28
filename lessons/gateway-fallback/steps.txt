@@ -1,7 +1,8 @@
 ## 1. 分步实现提示词
 
-从空目录用 Python 3.12、FastAPI 和 Pydantic 2 写 gateway.py、test_gateway.py 与 requirements.txt。定义 LLMRequest、ModelConfig、Provider、LLMResponse、CallTrace 和 GatewayError，create_app() 接收可注入的本地替身。
-实现 POST /v1/llm、POST /v1/llm/stream 与 GET /v1/traces。只接受已注册的逻辑模型，按模板名和版本渲染消息。缺变量、未知模型和不支持的能力组合在调用前失败。
-普通请求可声明检索词结构，要求 query 为非空文本。非法 JSON 和字段不符分别报 invalid_json 与 schema_validation_failed，不换模型。普通请求对超时和连接失败每个候选最多尝试两次，先主后备。
-流式候选各试一次。首段非空文本前的临时超时可切换，之后只能以失败事件结束。正常结束却无正文也报失败，不切换。每次尝试关联到同一请求编号，用量缺失记为未知。
-用 TestClient 和 unittest 离线验收。运行 python -m unittest discover -v，核对普通主主备、流式主备、流中仅主三条轨迹，并确认非法模板不触发上游。作为扩展可对限流增加总时限内的等待，禁用 SDK 自动重试。
+在空目录用 Python 3.12、FastAPI、Pydantic 2 编写本地网关。交付 gateway.py、test_gateway.py、requirements.txt 和含“出差打车费能报销吗？”的 request.json。不访问外部服务。
+1. 用 create_app(provider, wait) 注入本地替身和等待函数。LLMRequest 接收逻辑模型、非空消息、可选模板和 response_schema。拒绝未知字段。定义统一 LLMResponse、GatewayError 和 CallTrace。响应至少含 request_id、model、content 和可空的 parsed。
+2. 用 ModelConfig 维护 general-primary 与 general-backup 的允许能力。Provider 提供 complete 和 stream。只允许 knowledge_decision v1，变量 product_name 为差旅助手。保证未知模型、未知模板和缺变量分别报 unknown_model、unknown_prompt_template、missing_prompt_variable，上游调用零次。
+3. POST /v1/llm 接受文本请求或要求检索词 query 的对象协议。验证输出只含非空字符串 query。解析或校验失败分别返回 502 invalid_json、schema_validation_failed，禁止换模型。仅在连接失败或超时时，每个候选含首发最多两次，相隔 0.1 秒。能力满足才可切到备用，耗尽返回 503。
+4. POST /v1/llm/stream 拒绝结构化参数。每个候选最多一次，首段非空文字前超时可切换。逐段发送 content.delta，正常结束发 response.completed。首段后超时发 response.failed，原因 interrupted。空流正常结束报 empty，候选用完报 unavailable。失败后不能拼接第二份回答。
+5. GET /v1/traces 最多保留 50 条记录。记录请求号、候选顺序、实际模型、状态和用量。缺用量保留未知。用 TestClient 做离线断言，python -m unittest discover -v 核对普通主主备、流式主备、半句后仅主、空流仅主、错误模板零尝试及非法字段不下传。检查业务调用方无需持有供应商凭据，Trace 不含原始投诉和密钥。

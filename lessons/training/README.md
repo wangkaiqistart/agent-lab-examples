@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [training_signals.py](training_signals.py)。
 
-运行 `python3 training_signals.py`
+在本目录用 Python 3.12+ 运行 `python3 training_signals.py`。
 
 预期最后一行输出
 

@@ -1,96 +1,122 @@
+import asyncio
 from functools import lru_cache
-from openai import AsyncOpenAI, APIError
+from openai import APIError, AsyncOpenAI
 from app.config import get_settings
 
+DEMO = ("你好", "，", "离线示例！")
+
 class LLMClientError(Exception):
-    """上游不可用或响应不完整。"""
+    """只把内部定义的原因码交给路由。"""
+    def __init__(self, reason="upstream"):
+        self.reason = reason
+        super().__init__(reason)
 
 class ModelNotFoundError(LLMClientError):
-    """请求的模型没有配置。"""
+    pass
+
+def text_from(message):
+    if message is None:
+        raise LLMClientError("invalid_message")
+    if getattr(message, "refusal", None):
+        raise LLMClientError("refusal")
+    if getattr(message, "tool_calls", None) or getattr(message, "function_call", None):
+        raise LLMClientError("tool_calls")
+    value = getattr(message, "content", None)
+    if value is None:
+        return ""  # 分段响应可能只携带角色、结束原因或用量。
+    if not isinstance(value, str):
+        raise LLMClientError("invalid_message")
+    return value
+
+def only_choice(choices):
+    if not choices or len(choices) != 1 or getattr(choices[0], "index", 0) != 0:
+        raise LLMClientError("invalid_choice")
+    return choices[0]
+
+def check_end(reason, has_text):
+    if reason != "stop":
+        known = ("length", "content_filter", "tool_calls", "function_call")
+        raise LLMClientError(reason if reason in known else "missing_stop")
+    if not has_text:
+        raise LLMClientError("empty")
 
 class LLMClient:
-    def __init__(self):
-        self.settings = get_settings()
-        self.models = {m["id"]: m for m in self.settings.available_models}
+    def __init__(self, settings=None):
+        self.settings = settings or get_settings()
+        self.models = {row["id"]: row for row in self.settings.available_models}
         self.clients = {}
-        for name in self.models:
-            if name != "demo":
-                self.clients[name] = AsyncOpenAI(
-                    api_key=getattr(self.settings, f"{name}_api_key").get_secret_value(),
-                    base_url=getattr(self.settings, f"{name}_base_url"),
+        for alias in self.models:
+            if alias != "demo":
+                secret = getattr(self.settings, alias + "_api_key")
+                self.clients[alias] = AsyncOpenAI(
+                    api_key=secret.get_secret_value().strip(),
+                    base_url=getattr(self.settings, alias + "_base_url").strip(),
                     timeout=self.settings.request_timeout, max_retries=1,
                 )
 
+    @property
+    def default(self):
+        return next(iter(self.models), "none")
+
     def get_available_models(self):
-        return list(self.models.values())
+        return [row.copy() for row in self.models.values()]
 
     def get_client(self, model_id):
-        if model_id is None:
-            model_id = next(iter(self.models), None)
-        if model_id not in self.models:
-            raise ModelNotFoundError("模型未配置，请先检查 /models")
-        return self.clients.get(model_id), self.models[model_id]["name"]
+        alias = self.default if model_id is None else model_id
+        if alias not in self.models or (alias != "demo" and alias not in self.clients):
+            raise ModelNotFoundError("unknown_model")
+        return self.clients.get(alias), self.models[alias]["name"]
 
     def arguments(self, request, model):
-        return {"model": model,
-                "messages": [item.model_dump() for item in request.messages],
-                "temperature": request.temperature, "max_tokens": request.max_tokens}
+        alias = self.default if request.model is None else request.model
+        budget = "max_completion_tokens" if alias == "openai" else "max_tokens"
+        return {"model": model, "messages": [m.model_dump() for m in request.messages],
+                budget: request.max_tokens, "temperature": request.temperature}
 
     async def chat(self, request):
-        client, name = self.get_client(request.model)
+        client, model = self.get_client(request.model)
         if client is None:
-            return {"model": name, "content": "你好，离线示例！", "usage": {}}
+            return dict(model=model, content="".join(DEMO), usage={})
         try:
-            answer = await client.chat.completions.create(**self.arguments(request, name))
-            choice = answer.choices[0] if answer.choices else None
-            if not choice or choice.finish_reason != "stop":
-                raise LLMClientError("模型没有正常结束")
-            text = self._text(choice.message)
-            if not text.strip():
-                raise LLMClientError("模型没有返回文本")
-            return {"model": answer.model, "content": text,
-                    "usage": answer.usage.model_dump() if answer.usage else {}}
-        except APIError as exc:
-            raise LLMClientError("模型服务调用失败") from exc
-
-    @staticmethod
-    def _text(message):
-        # 本接口只传递普通文本，拒绝信息和工具请求不能当作回答。
-        if getattr(message, "refusal", None) or getattr(message, "tool_calls", None):
-            raise LLMClientError("上游返回了非文本消息")
-        text = getattr(message, "content", None)
-        if text is not None and not isinstance(text, str):
-            raise LLMClientError("上游没有返回文本")
-        return text or ""
+            result = await client.chat.completions.create(**self.arguments(request, model))
+            choice = only_choice(result.choices)
+            text = text_from(choice.message)
+            check_end(choice.finish_reason, bool(text.strip()))
+            usage = result.usage.model_dump() if result.usage else {}
+            return dict(content=text, model=result.model, usage=usage)
+        except (APIError, ValueError, AttributeError, TypeError) as exc:
+            raise LLMClientError("upstream") from exc
 
     async def chat_stream(self, request):
-        client, name = self.get_client(request.model)
+        """只有合法终态和有效正文同时出现，才让路由正常结束迭代。"""
+        client, model = self.get_client(request.model)
         if client is None:
-            for text in ("你好", "，", "离线示例！"):
-                yield text
+            for part in DEMO:
+                await asyncio.sleep(0.08)  # 只方便观察增量，不代表推理速度。
+                yield part
             return
+        end, has_text = None, False
         try:
-            stream = await client.chat.completions.create(
-                **self.arguments(request, name), stream=True
-            )
-            stopped = has_text = False
-            async with stream:
-                async for chunk in stream:
-                    if not chunk.choices:
-                        continue  # 例如只带用量的尾帧。
-                    choice = chunk.choices[0]
-                    if stopped or choice.finish_reason not in (None, "stop"):
-                        raise LLMClientError("上游回复不完整")
-                    text = self._text(choice.delta)
-                    if text:
-                        has_text = has_text or bool(text.strip())
-                        yield text
-                    stopped = choice.finish_reason == "stop"
-            # 连接关闭只能证明没有更多字节，不能证明模型答完了。
-            if not stopped or not has_text:
-                raise LLMClientError("回复为空或缺少结束帧")
-        except APIError as exc:
-            raise LLMClientError("上游传输中断") from exc
+            source = await client.chat.completions.create(**self.arguments(request, model), stream=True)
+            async with source:
+                async for chunk in source:
+                    if chunk.choices == []:
+                        continue  # 例如只有用量的尾帧，不用它代替 stop。
+                    if end is not None:
+                        raise LLMClientError("after_stop")
+                    choice = only_choice(chunk.choices)
+                    end = choice.finish_reason
+                    if end not in (None, "stop", "length"):
+                        check_end(end, has_text)
+                    part = text_from(choice.delta)
+                    if part:
+                        has_text = has_text or bool(part.strip())
+                        yield part
+                    if end == "length":
+                        raise LLMClientError("length")
+            check_end(end, has_text)
+        except (APIError, ValueError, AttributeError, TypeError) as exc:
+            raise LLMClientError("upstream") from exc
 
     async def close(self):
         for client in self.clients.values():

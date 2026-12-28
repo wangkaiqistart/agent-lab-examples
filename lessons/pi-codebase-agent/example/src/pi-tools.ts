@@ -32,7 +32,10 @@ export function reading(runtime: Runtime, required: string[]) {
     execute: async (id, args, signal) => {
       const receipt = await runtime.execute(id, name, args, signal);
       if (!receipt.ok) throw new Error(receipt.code);
-      return { content: [{ type: 'text', text: receipt.text }], details: { id, path: receipt.path } };
+      return {
+        content: [{ type: 'text', text: receipt.text }],
+        details: { id, code: receipt.code, path: receipt.path },
+      };
     },
   }));
   const task: Task = {

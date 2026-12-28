@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [cart_handoff.py](cart_handoff.py)。
 
-运行 `python3 cart_handoff.py`
+在本目录用 Python 3.12+ 运行 `python3 cart_handoff.py`。
 
 预期最后一行输出
 

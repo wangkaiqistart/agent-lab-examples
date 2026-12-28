@@ -1,54 +1,47 @@
 import asyncio
 import time
-import redis.asyncio as redis
-from fastapi import APIRouter, Response
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
-from app.core.config import get_settings
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import select
 
-router = APIRouter(tags=["Health"])
-settings = get_settings()
-engine = create_async_engine(settings.database_url.get_secret_value())
-started = time.monotonic()
+router = APIRouter()
 
-async def check_db():
-    async with engine.connect() as connection:
-        await connection.execute(text("SELECT 1"))
+async def check_db(state):
+    async with state.engine.connect() as conn:
+        value = await conn.scalar(select(1))
+        return type(value) is int and value == 1
 
-async def check_redis():
-    async with redis.from_url(settings.redis_url.get_secret_value()) as client:
-        await client.ping()
+async def check_redis(state):
+    return await state.cache.ping() is True
 
-async def probe(check):
+async def probe(check, state):
     try:
-        await asyncio.wait_for(check(), timeout=2)
-        return "ok"
+        answer = await asyncio.wait_for(check(state), timeout=state.settings.probe_timeout)
+        return "ok" if answer is True else "error"
+    except TimeoutError:
+        return "timeout"
     except Exception:
+        # 依赖返回的原始错误可能带地址或凭据。
         return "error"
 
-async def checks(response):
-    db, cache = await asyncio.gather(probe(check_db), probe(check_redis))
-    if db != "ok" or cache != "ok":
-        response.status_code = 503
+async def checks(state, response):
+    db, cache = await asyncio.gather(probe(check_db, state), probe(check_redis, state))
+    response.status_code = 200 if db == cache == "ok" else 503
     return {"database": db, "redis": cache}
 
 @router.get("/health/live")
-async def liveness():
+async def live():
     return {"status": "alive"}
 
 @router.get("/health/ready")
-async def readiness(response: Response):
-    state = await checks(response)
-    status = "not_ready" if response.status_code == 503 else "ready"
-    return {"status": status, "checks": state}
+async def ready(request: Request, response: Response):
+    result = await checks(request.app.state, response)
+    return {"status": "ready" if response.status_code == 200 else "not_ready", "checks": result}
 
 @router.get("/health")
-async def deep_health(response: Response):
-    state = await checks(response)
-    return {
-        "status": "degraded" if response.status_code == 503 else "healthy",
-        "version": settings.app_version,
-        "environment": settings.environment,
-        "uptime_seconds": int(time.monotonic() - started),
-        "checks": state,
-    }
+async def details(request: Request, response: Response):
+    state = request.app.state
+    result = await checks(state, response)
+    return {"status": "healthy" if response.status_code == 200 else "degraded",
+            "checks": result, "environment": state.settings.environment,
+            "version": state.settings.app_version,
+            "uptime_seconds": int(time.monotonic() - state.started)}

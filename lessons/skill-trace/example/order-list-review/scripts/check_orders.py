@@ -33,9 +33,14 @@ if __name__ == "__main__":
     import importlib.util
     cli = argparse.ArgumentParser()
     cli.add_argument("--source", type=Path, required=True)
-    cli.add_argument("--max-selects", type=int, default=2)
+    cli.add_argument("--max-selects", type=int, required=True)
     args = cli.parse_args()
-    if args.source.resolve() != Path("app/orders.py").resolve():
+    if args.max_selects <= 0:
+        cli.error("查询次数上限必须为正")
+    approved = (Path("app/orders.py"), Path("app/orders_unfixed.py"))
+    if args.source not in approved or args.source.is_symlink() or not args.source.is_file():
+        cli.error("请使用随包提供的两个样本之一")
+    if args.source.resolve().parent != Path.cwd().resolve() / "app":
         cli.error("请从已核对的订单样例根目录运行")
     spec = importlib.util.spec_from_file_location("orders", args.source)
     module = importlib.util.module_from_spec(spec)

@@ -1,86 +1,189 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>流式对话测试</title>
 <style>
-  body { margin: 8vh auto; max-width: 38rem; padding: 1rem; font: 1rem/1.65 system-ui; }
-  form { display: grid; gap: .8rem; }
-  textarea, button, select { font: inherit; padding: .5rem; }
-  output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1rem; }
+  :root {
+    color-scheme: light dark;
+    --paper:#fff; --ink:#162337; --quiet:#526274; --rule:#aab7c6;
+    --wash:#f1f6fc; --action:#1658b7; --contrast:#fff; --danger:#a62a1b;
+    font: 1rem/1.65 system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#111821; --ink:#e8eff7; --quiet:#b4c3d2; --rule:#6e8299;
+            --wash:#1b2736; --action:#98c1ff; --contrast:#0a1c36; --danger:#ffac99; }
+  }
+  * { box-sizing:border-box }
+  body { background:var(--paper); color:var(--ink); margin:0 }
+  main { width:min(42rem, 100%); margin:auto; padding:clamp(1.3rem,6vh,4rem) 1.15rem }
+  h1, h2, p { margin:0 }
+  h1 { font-size:clamp(1.5rem,4vw,2rem); line-height:1.3 }
+  h2 { font-size:1.12rem }
+  .hint, #trace { color:var(--quiet); font-size:.9rem; margin-top:.55rem }
+  form { margin:1.5rem 0 1.75rem; display:grid; gap:.85rem }
+  .line { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.7rem }
+  select, button, textarea { border:1px solid var(--rule); border-radius:.45rem; padding:.55rem .8rem;
+                            background:var(--paper); color:inherit; min-height:44px; font:inherit }
+  select { max-width:100%; margin-left:.35rem }
+  textarea { width:100%; display:block; margin-top:.25rem; resize:vertical }
+  button { cursor:pointer; min-width:5.5rem }
+  button[type=submit] { background:var(--action); color:var(--contrast); border-color:var(--action) }
+  button:disabled { cursor:default; opacity:.55 }
+  input { width:1.12rem; height:1.12rem; vertical-align:middle; accent-color:var(--action) }
+  .choice { padding-block:.5rem }
+  .actions { display:flex; gap:.7rem }
+  output { display:block; padding:1rem; background:var(--wash); white-space:pre-wrap;
+           overflow-wrap:anywhere; min-height:5.4rem; border-radius:.45rem; margin-top:.5rem }
+  output:empty::before { content:"发送一条消息后，在这里查看回答。"; color:var(--quiet) }
+  #trace { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+  [role=status] { color:var(--action) }
+  [role=status][data-error=true] { color:var(--danger) }
+  :focus-visible { outline:3px solid var(--action); outline-offset:3px }
+  @media (max-width:380px) { select { margin:0 } .line label:first-child { display:grid } }
 </style>
-<h1>流式对话测试</h1>
-<form>
-  <label>使用模型 <select required id="models"></select></label>
-  <textarea required aria-label="消息" rows="3">你好</textarea>
-  <label><input type="checkbox" checked> 逐段显示</label>
-  <button type="submit">发送</button>
-  <button type="button" disabled>停止</button>
-</form>
-<output aria-live="polite"></output>
-<p role="status"></p>
+</head>
+<body>
+<main>
+  <h1>流式对话测试</h1>
+  <p class="hint" id="hint">正在读取模型列表…</p>
+  <form>
+    <div class="line">
+      <label>使用模型 <select id="models" required></select></label>
+      <label class="choice"><input id="stream" type="checkbox" checked> 逐段显示</label>
+    </div>
+    <label>消息<textarea id="question" required rows="3">你好</textarea></label>
+    <div class="actions">
+      <button type="submit" disabled>发送</button>
+      <button type="button" disabled>停止</button>
+    </div>
+  </form>
+  <div class="line"><h2>回答</h2><p role="status"></p></div>
+  <output aria-live="polite"></output>
+  <p id="trace"></p>
+</main>
 <script type="module">
-const $ = selector => document.querySelector(selector);
-const out = $("output"), status = $("p"), form = $("form");
-const send = $("button[type=submit]"), stop = $("button[type=button]");
+const find = selector => document.querySelector(selector);
+const form = find("form"), models = find("select"), question = find("textarea");
+const mode = find("#stream"), status = find("[role=status]"), out = find("output");
+const send = find("[type=submit]"), stop = find("[type=button]"), trace = find("#trace");
 let controller;
-stop.onclick = () => controller?.abort();
-form.onsubmit = async e => {
-    e.preventDefault();
-    const stream = $("input").checked;
-    const model = $("select").value;
-    if (model !== "demo" && !confirm("将请求在线模型，可能产生费用。继续吗？")) return;
-    send.disabled = true;
-    stop.disabled = false;
-    status.textContent = "接收中";
-    controller = new AbortController();
-    out.textContent = "";
-    try {
-        const resp = await fetch(stream ? "/chat/stream" : "/chat", {
-            method: "POST", signal: controller.signal,
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({model, messages: [{role:"user", content:$("textarea").value}]})
-        });
-        if (!resp.ok) throw new Error("请求失败 " + resp.status);
-        if (stream) {
-            const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
-            let buffer = "", finished = false;
-            try {
-                while (!finished) {
-                    const {done, value} = await reader.read();
-                    if (done) throw new Error("连接提前结束");
-                    buffer += value;
-                    const parts = buffer.split(/\r?\n\r?\n/);
-                    buffer = parts.pop();
-                    for (const part of parts) {
-                        if (!part.startsWith("data: ")) continue;
-                        const data = part.slice(6);
-                        if (data === "[DONE]") { finished = true; break; }
-                        const item = JSON.parse(data);
-                        if (item.error) throw new Error(item.error);
-                        if (item.token) out.textContent += item.token;
-                    }
-                }
-            } finally {
-                await reader.cancel();
-            }
-        } else {
-            out.textContent = (await resp.json()).content;
+
+function report(message, error = false) {
+  status.dataset.error = String(error);
+  status.textContent = message;
+}
+
+class Problem extends Error {}
+
+function explain(reason) {
+  if (reason === "length") return "达到生成上限，回答未完成";
+  if (reason === "missing_stop") return "未收到模型结束原因";
+  if (reason === "empty") return "模型没有返回正文";
+  return "未得到完整回答";
+}
+
+// 只解析本服务的单行 data 事件。网络分块、中文字符和事件边界可以各不相同。
+async function consume(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream("utf-8", {fatal:true})).getReader();
+  let rest = "", started = false, finished = false, index = 0;
+  try {
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) {
+        if (finished && rest === "") return;
+        throw new Problem("连接提前结束");
+      }
+      const events = (rest + value).split(/\r?\n\r?\n/);
+      rest = events.pop();
+      for (const frame of events) {
+        if (finished) throw new Problem("结束后收到额外事件");
+        if (!frame.startsWith("data: ")) throw new Problem("事件格式有误");
+        const data = frame.slice(6);
+        if (data === "[DONE]") {
+          if (!started || !index || !out.textContent.trim()) throw new Problem("没有完整正文");
+          finished = true;
+          continue;
         }
-        status.textContent = "完成";
-    } catch (err) {
-        status.textContent = err.name === "AbortError" ? "已停止" : err.message;
-    } finally {
-        send.disabled = false;
-        stop.disabled = true;
+        const item = JSON.parse(data);
+        if (item.error) throw new Problem(explain(item.reason));
+        if (!started && item.status === "started" && typeof item.model === "string") {
+          started = true;
+          continue;
+        }
+        if (!started || item.index !== index + 1 || typeof item.token !== "string")
+          throw new Problem("分段顺序有误");
+        index = item.index;
+        out.textContent += item.token;
+      }
     }
-};
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+stop.addEventListener("click", () => controller?.abort());
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (controller || !models.value) return;
+  if (!question.value.trim()) return report("请填写消息", true);
+  const model = models.value, streaming = mode.checked;
+  if (model !== "demo" && !confirm("将向在线模型发送消息，可能产生费用。继续吗？")) return;
+  controller = new AbortController();
+  send.disabled = models.disabled = mode.disabled = true;
+  stop.disabled = false;
+  out.textContent = trace.textContent = "";
+  report("接收中");
+  try {
+    const result = await fetch(streaming ? "/chat/stream" : "/chat", {
+      method:"POST", signal:controller.signal, headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model, messages:[{role:"user", content:question.value}]})
+    });
+    trace.textContent = "请求编号 " + (result.headers.get("X-Request-ID") || "未返回");
+    if (!result.ok) {
+      const error = await result.json().catch(() => ({}));
+      throw new Problem(result.status === 502 ? explain(error.detail?.error) : "请求失败 " + result.status);
+    }
+    if (streaming) {
+      if (!result.headers.get("Content-Type")?.startsWith("text/event-stream"))
+        throw new Problem("没有收到事件流");
+      await consume(result);
+    } else {
+      // 与流式分支一样拒绝坏字节，避免解码时悄悄替换回答内容。
+      const decoder = new TextDecoder("utf-8", {fatal:true});
+      const {content} = JSON.parse(decoder.decode(await result.arrayBuffer()));
+      if (typeof content !== "string" || !content.trim()) throw new Problem("没有完整正文");
+      out.textContent = content;
+    }
+    report(controller.signal.aborted ? "已停止" : "完成");
+  } catch (error) {
+    if (controller.signal.aborted) report("已停止");
+    else report(error instanceof Problem ? error.message : "连接或响应格式异常", true);
+  } finally {
+    controller = undefined;
+    stop.disabled = true;
+    send.disabled = models.disabled = mode.disabled = false;
+  }
+});
+
 try {
-    const {models} = await (await fetch("/models")).json();
-    for (const m of models) $("select").add(new Option(m.name, m.id));
-    if (!models.length) status.textContent = "没有可用模型";
+  const response = await fetch("/models");
+  if (!response.ok) throw new Problem();
+  const catalog = await response.json();
+  for (const m of catalog.models) models.add(new Option(m.name, m.id));
+  models.value = catalog.default;
+  send.disabled = !models.value;
+  find("#hint").textContent = models.value === "demo"
+    ? "本机演示使用固定回复。取消逐段显示，可对照一次返回的内容。"
+    : models.value ? "在线请求可能产生费用。请使用虚构数据。" : "请检查演示开关或服务端配置。";
+  if (!models.value) report("没有可用模型", true);
 } catch {
-    status.textContent = "无法加载模型列表";
+  find("#hint").textContent = "请确认服务已经启动。";
+  report("无法加载模型列表", true);
 }
 </script>
+</body>
 </html>

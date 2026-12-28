@@ -1,109 +1,63 @@
-# app/models/schemas.py
-"""请求和响应的 Pydantic 模型"""
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from datetime import UTC, datetime
 from typing import Literal
-from datetime import datetime
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 
-# ===== 聊天相关 =====
+class Input(BaseModel):
+    # 不接受拼错的参数名，也不把字符串、布尔值悄悄转成数值。
+    model_config = ConfigDict(extra="forbid", strict=True)
 
-class ChatMessage(BaseModel):
-    """一条聊天消息。保留正文中有意义的缩进，只拒绝全空白。"""
-    model_config = ConfigDict(extra="forbid")
+class ChatMessage(Input):
+    role: Literal["user", "assistant", "system"]
+    content: str = Field(min_length=1)
 
-    @model_validator(mode="after")
-    def require_text(self):
-        if not self.content.strip():
-            raise ValueError("消息不能只有空白")
-        return self
-    role: Literal["system", "user", "assistant"] = Field(
-        ..., description="消息角色"
-    )
-    content: str = Field(..., min_length=1, description="消息内容")
+    @field_validator("content")
+    @classmethod
+    def keep_indentation(cls, value):
+        if not value.strip():
+            raise ValueError("请填写消息正文")
+        return value
 
-class ChatRequest(BaseModel):
-    """POST /chat 的请求体"""
+class ChatRequest(Input):
+    """这两个接口都接受新的用户提问，不续写已有的助手回答。"""
+    messages: list[ChatMessage] = Field(min_length=1, max_length=50)
+    model: str | None = None
+    stream: bool = False
+    max_tokens: int = Field(default=4096, ge=1, le=16384)
+    temperature: float = Field(default=0.7, ge=0, le=2, allow_inf_nan=False)
 
-    model: str | None = Field(
-        default=None,
-        description="模型别名，省略时使用 /models 中的 default"
-    )
-    messages: list[ChatMessage] = Field(
-        ..., min_length=1, max_length=50,
-        description="对话消息列表，至少 1 条，最多 50 条"
-    )
-    temperature: float = Field(
-        default=0.7, ge=0.0, le=2.0,
-        description="本服务接受 0 到 2，实际支持范围取决于所选模型"
-    )
-    max_tokens: int = Field(
-        default=4096, ge=1, le=16384,
-        description="最大返回 Token 数"
-    )
-    stream: bool = Field(
-        default=False,
-        description="是否使用流式输出（SSE）"
-    )
-
-    @model_validator(mode="after")
-    def require_question(self):
-        if self.messages[-1].role != "user":
-            raise ValueError("最后一条必须是用户提问")
-        return self
-
-    model_config = ConfigDict(extra="forbid", json_schema_extra={
-            "example": {
-                "model": "demo",
-                "messages": [
-                    {"role": "system", "content": "你是 Python 编程助手"},
-                    {"role": "user", "content": "写一个冒泡排序"},
-                ],
-                "temperature": 0.7,
-                "max_tokens": 4096,
-                "stream": False,
-            }
-        })
+    @field_validator("messages")
+    @classmethod
+    def last_is_question(cls, history):
+        if history[-1].role != "user":
+            raise ValueError("对话应以用户提问结束")
+        return history
 
 class ChatResponse(BaseModel):
-    """POST /chat 的响应体"""
-    id: str = Field(..., description="响应 ID")
-    model: str = Field(..., description="使用的模型")
-    content: str = Field(..., description="助手的回复内容")
-    usage: dict = Field(
-        default_factory=dict,
-        description="Token 使用情况: {prompt_tokens, completion_tokens, total_tokens}"
-    )
-    created_at: str = Field(
-        default_factory=lambda: datetime.now().isoformat(),
-        description="响应时间"
-    )
+    id: str
+    content: str
+    model: str
+    usage: dict = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 class ChatError(BaseModel):
-    """错误响应体"""
-    error: str = Field(..., description="错误类型")
-    message: str = Field(..., description="错误详情")
-    model: str | None = Field(default=None, description="出错的模型")
-
-# ===== 模型列表相关 =====
-
-class ModelInfo(BaseModel):
-    """单个模型的信息"""
-    id: str
-    name: str
-    provider: str
-    description: str
-
-class ModelListResponse(BaseModel):
-    """GET /models 的响应体"""
-    models: list[ModelInfo]
-    default: str = Field(description="默认使用的模型 ID")
-    total: int = Field(description="可用模型总数")
-
-# ===== 健康检查相关 =====
+    error: str
+    message: str
+    model: str | None = None
 
 class HealthResponse(BaseModel):
-    """GET /health 的响应体"""
-    status: Literal["healthy", "degraded"]
-    version: str
     environment: str
-    models_available: int
     uptime_seconds: int
+    models_available: int
+    status: Literal["degraded", "healthy"]
+    version: str
+
+class ModelInfo(BaseModel):
+    provider: str
+    description: str
+    name: str
+    id: str
+
+class ModelListResponse(BaseModel):
+    default: str
+    total: int
+    models: list[ModelInfo]

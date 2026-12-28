@@ -1,25 +1,31 @@
 from graphlib import CycleError, TopologicalSorter
 
-deps = {"postgres": set(), "redis": set(),
-        "api": {"postgres", "redis"}, "adminer": {"postgres"}}
+deps = {"db": set(), "redis": set(), "api": {"db", "redis"}, "adminer": {"db"}}
 
 def ready(graph, healthy):
-    order = TopologicalSorter(graph).static_order()
-    available = set()
-    for name in order:
-        if name in healthy and graph[name] <= available:
-            available.add(name)
-    return available
+    if any(required - graph.keys() for required in graph.values()):
+        raise ValueError("未知依赖")
+    result = set()
+    for name in TopologicalSorter(graph).static_order():
+        if name in healthy and graph[name] <= result:
+            result.add(name)
+    return result
 
 running = set(deps)
-assert not ready(deps, set())
-without_cache = ready(deps, running - {"redis"})
-assert "adminer" in without_cache and "api" not in without_cache
+assert ready(deps, set()) == set()
 assert ready(deps, running) == running
-try:
-    ready(dict(deps, postgres={"api"}), running)
-except CycleError:
-    pass
-else:
-    raise AssertionError("未识别循环依赖")
-print("数据库就绪可开管理页｜缓存也就绪才可开 API")
+assert ready(deps, running - {"db"}) == {"redis"}
+assert ready(deps, running - {"api"}) == {"db", "redis", "adminer"}
+without_cache = running - {"redis"}
+assert ready(deps, without_cache) == {"db", "adminer"}
+optional = dict(deps, api={"db"})
+assert ready(optional, without_cache) == {"db", "api", "adminer"}
+assert "redis" in deps["api"]
+for graph, error in [(dict(deps, db={"api"}), CycleError), (dict(deps, api={"missing"}), ValueError)]:
+    try:
+        ready(graph, running)
+    except error as exc:
+        assert type(exc) is error
+    else:
+        raise AssertionError("无效依赖被放行")
+print("数据库就绪可开管理页｜强依赖缓存时 API 继续等")

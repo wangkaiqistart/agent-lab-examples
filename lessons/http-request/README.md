@@ -4,7 +4,7 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/http-req
 
 先读 [实现提示词](prompt.txt)，再对照 [http_contract.py](http_contract.py)。
 
-运行 `python3 http_contract.py`
+在本目录用 Python 3.12+ 运行 `python3 http_contract.py`。
 
 预期最后一行输出
 
@@ -14,9 +14,7 @@ HTTP 与数据服务 · [阅读笔记](https://agent.wwkq.top/kb/primer/http-req
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
 执行 `python3 retry_chat.py` 验证重试，再执行 `python3 test_api.py` 验证工具注册服务。也可运行 `python3 -m uvicorn tool_api:app`，打开 `/docs` 依次创建、查询和删除工具。
 

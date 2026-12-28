@@ -1,4 +1,4 @@
-用 TemporaryDirectory 建一个最小项目，order.py 提供 total(price, count)，test_order.py 用 unittest 的 test_total 断言 3 件单价 4 的商品总价为 12。
-用 sys.executable -B -m unittest -v 在项目目录中启动独立进程。先写乘法实现并验证运行过 test_total 且退出 0，再把乘法改成加法重跑，要求失败信息明确指向 test_total 并且退出非零。为进程设超时，退出后自动清理。
+用 TemporaryDirectory 建最小项目。order.py 提供 total(price, count)，test_order.py 用 unittest 的 test_total 检查单价 3、数量 4 的总价为 12。
+用 sys.executable -B -m unittest -v 在项目目录启动独立进程。先写乘法并确认恰好执行 test_total 一项，退出 0。再改为加法，重跑同一测试，要求退出 1、明确指出 test_total 且实际结果为 7。为进程设超时，退出后自动清理。运行 python3 check_project.py，最后输出“正确版本通过｜错误版本被 test_total 拦截”。
 
 使用 Python 3.12 标准库，交付单文件 check_project.py。用本地样本和断言验证，不访问外部服务。

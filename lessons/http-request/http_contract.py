@@ -13,14 +13,20 @@ def call_llm_api(prompt, token, transport):
         if status != 200:
             raise RuntimeError(status)
         try:
-            answer = json.loads(payload)["choices"][0]["message"]["content"]
+            choice = json.loads(payload)["choices"][0]
+            if choice["finish_reason"] != "stop":
+                raise ValueError("unfinished")
+            message = choice["message"]
+            answer = message["content"]
+            if message.get("refusal") or message.get("tool_calls"):
+                raise ValueError("not a text answer")
         except (ValueError, TypeError, IndexError, KeyError) as exc:
             raise ValueError("invalid response") from exc
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("empty answer")
         return answer
 
-responses = iter([(429, ""), (200, '{"choices":[{"message":{"content":"OK"}}]}')])
+responses = iter([(429, ""), (200, '{"choices":[{"message":{"content":"OK"},"finish_reason":"stop"}]}')])
 def fake(req):
     assert req.get_method() == "POST" and req.selector == "/v1/chat/completions"
     assert req.get_header("Authorization") == "Bearer sample"
@@ -30,7 +36,10 @@ def fake(req):
 
 assert call_llm_api("ping", "sample", fake) == "OK"
 for response, error in [((401, ""), RuntimeError), ((200, "{"), ValueError),
-                        ((200, '{"choices":[]}'), ValueError), ((200, '{}'), ValueError)]:
+                        ((200, '{"choices":[{"message":{"content":"拟查询","refusal":"拒答"},"finish_reason":"stop"}]}'), ValueError),
+                        ((200, '{"choices":[{"message":{"content":"拟查询","tool_calls":[{}]},"finish_reason":"stop"}]}'), ValueError),
+                        ((200, '{"choices":[]}'), ValueError), ((200, '{}'), ValueError),
+                        ((200, '{"choices":[{"message":{"content":"半句"},"finish_reason":"length"}]}'), ValueError)]:
     once = iter([response])
     try:
         call_llm_api("ping", "sample", lambda _: next(once))

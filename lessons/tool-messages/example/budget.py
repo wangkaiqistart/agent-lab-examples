@@ -1,73 +1,108 @@
-"""Token 预算中间件——在 Agent Loop 中实时监控和管理 Token"""
+import json
+from inspect import signature
+from strict_json import load_action
+from dataclasses import dataclass
+
 import tiktoken
-from dataclasses import dataclass, field
+
+
+def call_ids(calls, seen):
+    if not isinstance(calls, list) or not calls:
+        raise ValueError("需要一组请求")
+    ids = set()
+    for item in calls:
+        key = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(key, str) or not key.strip() or key in seen or key in ids:
+            raise ValueError("调用编号缺失或重复")
+        ids.add(key)
+    return ids
+
+
+def validate_messages(messages):
+    seen, pending = set(), set()
+    started = False
+    if not messages or messages[0].get("role") != "system":
+        raise ValueError("开头缺少系统规则")
+    for row in messages:
+        role = row.get("role")
+        if "tool_calls" in row and role != "assistant":
+            raise ValueError("工具请求必须来自模型消息")
+        if role == "tool":
+            key = row.get("tool_call_id")
+            if not isinstance(key, str) or key not in pending:
+                raise ValueError("孤立、重复或未知结果")
+            pending.remove(key)
+        elif pending:
+            raise ValueError("本批结果还未收齐")
+        elif role == "user":
+            started = True
+        elif role == "assistant" and started:
+            if "tool_calls" in row:
+                pending = call_ids(row["tool_calls"], seen)
+                seen.update(pending)
+        elif role != "system" or started:
+            raise ValueError("角色或位置错误")
+    if not started or pending:
+        raise ValueError("缺任务或未收齐回执")
 
 @dataclass
 class TokenBudget:
-    """Token 预算管理器——嵌入 Agent Loop 中"""
-    max_tokens: int = 100000        # 硬上限（低于模型标称，留缓冲区）
-    warn_threshold: float = 0.7     # 70% 时警告
-    critical_threshold: float = 0.9 # 90% 时强制压缩
-    enc: tiktoken.Encoding = field(default_factory=lambda: tiktoken.encoding_for_model("gpt-4o"))
+    max_tokens: int = 100000
+    warn_threshold: float = 0.7
+    critical_threshold: float = 0.9
+    enc: tiktoken.Encoding | None = None
 
-    def count(self, messages: list[dict]) -> int:
-        total = 0
-        for m in messages:
-            total += len(self.enc.encode(m.get("content") or ""))
-            # Function Calling: 也计入 tool_calls
-            if m.get("tool_calls"):
-                for tc in m["tool_calls"]:
-                    total += len(self.enc.encode(
-                        tc.get("function", {}).get("arguments", "") or ""
-                    ))
-        return total
+    def __post_init__(self):
+        if type(self.max_tokens) is not int or self.max_tokens < 1:
+            raise ValueError("输入额度必须是正整数")
+        if not 0 <= self.warn_threshold < self.critical_threshold <= 1:
+            raise ValueError("预警线要低于压缩线")
+        # 先验证配置，免得因一个非法额度去加载词表。
+        if self.enc is None:
+            self.enc = tiktoken.encoding_for_model("gpt-4o")
 
-    def check(self, messages: list[dict]) -> dict:
-        """检查当前 messages 的 Token 状态"""
+    def count(self, messages):
+        size = 0
+        for row in messages:
+            size += len(self.enc.encode(row.get("content") or ""))
+            for call in row.get("tool_calls") or []:
+                size += len(self.enc.encode(call["function"]["arguments"]))
+        return size
+
+    def check(self, messages):
         used = self.count(messages)
-        pct = used / self.max_tokens
-
-        return {
-            "used": used,
-            "max": self.max_tokens,
-            "percent": pct,
-            "status": (
-                "critical" if pct >= self.critical_threshold
-                else "warning" if pct >= self.warn_threshold
-                else "ok"
-            ),
-            "remaining": self.max_tokens - used,
-        }
+        percent = used / self.max_tokens
+        status = "ok"
+        if percent >= self.critical_threshold:
+            status = "critical"
+        elif percent >= self.warn_threshold:
+            status = "warning"
+        return {"used": used, "max": self.max_tokens, "percent": percent,
+                "status": status, "remaining": self.max_tokens - used}
 
     def compress(self, messages):
-        """保留开头规则与原任务，按整组保留最近的调用和结果。"""
-        split = next((i + 1 for i, m in enumerate(messages) if m["role"] == "user"), 0)
-        if not split or len(messages) <= split + 6:
+        validate_messages(messages)
+        first = next(i + 1 for i, row in enumerate(messages) if row["role"] == "user")
+        cut = len(messages) - 6
+        while cut > first and messages[cut]["role"] == "tool":
+            cut -= 1
+        if cut <= first:
             return messages
-        boundary = len(messages) - 6
-        while boundary > split and messages[boundary]["role"] == "tool":
-            boundary -= 1
-        if boundary == split:
-            return messages
-        summary = self._summarize(messages[split:boundary])
-        return messages[:split] + [summary] + messages[boundary:]
-
-    def _summarize(self, old):
-        # 仅提取调用名称，演示聚合。实际应用还要保留已确认的事实。
-        names = [tc["function"]["name"] for msg in old for tc in msg.get("tool_calls", [])]
-        return {"role": "assistant", "content": f"已请求 {len(names)} 次工具，最近有 {names[-3:]}"}
+        note = {"role": "assistant", "content": "早期明细已省略，需要时请查原始记录。"}
+        shorter = [*messages[:first], note, *messages[cut:]]
+        validate_messages(shorter)
+        return shorter
 
 class BudgetAwareAgent:
     def __init__(self, llm, tools, max_tokens=100000):
-        self.llm = llm
-        self.tools = tools
         self.budget = TokenBudget(max_tokens=max_tokens)
+        self.llm = llm
+        self.tools = dict(tools)
 
     def run(self, task, max_steps=15):
-        import json
-        messages = [{"role": "system", "content": f"可用工具：{list(self.tools)}"},
+        messages = [{"role": "system", "content": f"可用工具 {list(self.tools)}"},
                     {"role": "user", "content": task}]
-        seen = set()  # 压缩历史时也要保留已执行的编号。
+        seen = set()
         for _ in range(max_steps):
             status = self.budget.check(messages)
             if status["status"] == "critical":
@@ -76,25 +111,39 @@ class BudgetAwareAgent:
                     return "budget_exceeded"
             elif status["status"] == "warning":
                 print("预算预警", status["used"])
-            # 适配器返回一条可序列化的 assistant 消息。
-            reply = self.llm.chat(messages)
-            calls = reply.get("tool_calls")
-            if not calls:
-                return reply.get("content") or "invalid_response"
-            # 先验完整批次，再执行第一条，防止中途发现重复时已有副作用。
-            ids = [item.get("id") for item in calls if isinstance(item, dict)]
-            if (len(ids) != len(calls) or any(not isinstance(i, str) or not i.strip() for i in ids)
-                    or len(set(ids)) != len(ids) or seen.intersection(ids)):
+            reply = self.llm.chat(list(messages))
+            if not isinstance(reply, dict) or reply.get("role") != "assistant":
+                return "invalid_response"
+            if "tool_calls" not in reply:
+                text = reply.get("content")
+                return text.strip() if isinstance(text, str) and text.strip() else "invalid_response"
+
+            calls = reply["tool_calls"]
+            try:
+                ids = call_ids(calls, seen)
+            except ValueError:
                 return "invalid_call_id"
+            pending = []
+            try:
+                for item in calls:
+                    fn = item["function"]
+                    args = load_action(fn["arguments"])
+                    if not isinstance(args, dict):
+                        return "invalid_arguments"
+                    tool = self.tools[fn["name"]]
+                    signature(tool).bind(**args)
+                    pending.append((item["id"], tool, args))
+            except (KeyError, ValueError, TypeError):
+                return "invalid_arguments"
+
             seen.update(ids)
             messages.append(reply)
-            for item in calls:
+            for key, tool, args in pending:
                 try:
-                    fn = item["function"]
-                    args = json.loads(fn["arguments"])
-                    result = self.tools[fn["name"]](**args)
-                except (KeyError, ValueError, TypeError) as exc:
+                    result = tool(**args)
+                except (KeyError, ValueError, TypeError, TimeoutError) as exc:
                     result = {"error": type(exc).__name__}
-                messages.append({"role": "tool", "tool_call_id": item["id"],
+                messages.append({"role": "tool", "tool_call_id": key,
                                  "content": json.dumps(result, ensure_ascii=False)})
+            validate_messages(messages)
         return "max_steps"

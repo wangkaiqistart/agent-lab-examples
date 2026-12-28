@@ -46,13 +46,20 @@ def prepare(user):
 def confirm(user, number, *, approved):
     if user != "小林" or type(number) is not int or number not in pending:
         return "拒绝"
-    quote = pending.pop(number)  # 拒绝和超期也会消耗确认号。
-    if approved is not True or quote != snapshot():
+    quote = pending.pop(number)  # 本人拒绝、报价变化或库存不足，旧号都不能再用。
+    if approved is not True or quote != snapshot() or quantity > product["stock"]:
         return "拒绝"
     handoffs.add((user, quote))
     pending.clear()
     return "已交接"
 
+for key in [" ", None]:
+    try:
+        change("小林", key, "add", 1)
+    except ValueError as exc:
+        assert str(exc) == "请求键为空" and not receipts
+    else:
+        raise AssertionError("未拦住无效请求键")
 old = change("小林", "r1", "add", 1)
 assert change("小林", "r1", "add", 1) == old and quantity == 1
 try:
@@ -68,7 +75,17 @@ assert confirm("小林", old_id, approved=True) == "拒绝"
 cancelled = prepare("小林")
 assert confirm("小林", cancelled, approved=False) == "拒绝" and not handoffs
 assert confirm("小林", cancelled, approved=True) == "拒绝" and not handoffs
+sold_out = prepare("小林")
+product["stock"] = 1
+assert confirm("小林", sold_out, approved=True) == "拒绝" and not handoffs
+product["stock"] = 3
+assert confirm("小林", sold_out, approved=True) == "拒绝"
+repriced = prepare("小林")
+product["price"] += 100
+assert confirm("小林", repriced, approved=True) == "拒绝" and not handoffs
+product["price"] -= 100
 fresh = prepare("小林")
+assert confirm("小周", fresh, approved=True) == "拒绝" and not handoffs
 assert confirm("小林", fresh, approved=True) == "已交接"
 assert confirm("小林", fresh, approved=True) == "拒绝"
 assert change("小林", "r2", "set", 2) == new

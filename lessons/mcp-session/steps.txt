@@ -1,7 +1,8 @@
 ## 1. 分步实现提示词
 
-用 Python 3.12 和 MCP 2.0 实现两个独立文件。server.py 暴露 get_order、create_ticket、一份订单状态规则和一个订单助手提示模板，默认 stdio，另支持只绑定本机的 HTTP 模式。
-host.py 启动子进程并发现能力，保留服务限定名和远端原名。对每次请求先做本地 Schema 校验，调用结果按原编号回填，限制长度与总轮次。
-模型工具名 orders__get_order 映射为内部的 orders.get_order，服务端只收到 get_order。模型只允许查单。先核对模型回复的结束原因。仅 tool_calls 加一条完整调用才允许分派，stop 必须有非空文本。用离线样本断言截断、拒答和空文本不触发工具。
-默认无密钥即可测试正常订单、缺参数和不存在的订单。验证第二种情况远端调用数不变，第三种情况保留稳定业务错误。
-锁定 mcp==2.0.0、jsonschema==4.26.0 和 openai==1.109.1。补齐 unittest 和运行说明。显式开启模型模式后，再让模型先查不存在的订单，收到错误后改查 ord_1002。日志分开标出本地契约和在线决策的结果。
+在独立目录用 Python 3.12 做一个本机订单查询工程。锁定 mcp==2.0.0、openai==1.109.1、jsonschema==4.26.0，写入 requirements.txt。默认离线。
+1. server.py 用 MCPServer 发布 get_order 和模拟的 create_ticket、资源 policy://order-status 与模板 order_assistant。ord_1001 为 shipped、199 元，ord_1002 为 pending、88 元。不存在时报 ORDER_NOT_FOUND。采用结构化字典返回。默认 stdio，可选 --http 只监听回环地址。验证能列出三类能力、读资源和取模板。
+2. host.py 用当前解释器启动同目录服务。发现 get_order 后记录 orders.get_order，模型看到 orders__get_order。模型只能请求本轮公开的别名。换成 orders.get_order 或远端原名，按原调用号回填 TOOL_NOT_FOUND，发送次数为零。执行时再核对已开放工具和参数。用 JSON Schema 拒绝缺少或多余字段，服务收到原名。分别测试 ord_1001、空参数、未知订单，累计发送次数为 1、1、2。异常原因按白名单转换，缺失或序列化后超过 2000 字的结构化结果分别拒绝。
+3. 接入兼容 Chat Completions 的适配器。只分派 tool_calls 正常完成的一条完整调用，拒绝截断、拒答、空编号、重复编号、参数非对象和多调用。stop 且正文非空才能作为最终回答。按原名原编号保存 assistant 和 tool 消息。最多四轮，耗尽时抛 MAX_ROUNDS_EXCEEDED。
+4. test_host.py 用 unittest 和模拟的模型回执检验所有拒绝路径。无效首轮零派发，第二轮检查 user、assistant、tool 三条消息和配对编号。README 写明运行方法。默认 python host.py 末行 LIVE SKIP，python -m unittest -v 能独立通过。
+5. 可选联网，由环境提供 USE_LIVE_MODEL=1、LLM_MODEL 和 DEEPSEEK_API_KEY，可另设 LLM_BASE_URL。只开放查询。另行记录模型是否能先查 ord_missing，读到失败后再查 ord_1002。离线断言不得依赖在线生成结果。

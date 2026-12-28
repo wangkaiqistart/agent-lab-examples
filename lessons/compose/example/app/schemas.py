@@ -1,19 +1,15 @@
-"""请求 / 响应模型"""
-from pydantic import BaseModel, Field
 from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
 
 class CreateAgentRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    model: str = Field(default="gpt-4o")
-    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    model: str = Field(default="demo-model", min_length=1, max_length=50)
+    temperature: float = Field(default=0.7, ge=0, le=2, allow_inf_nan=False)
 
-class AgentResponse(BaseModel):
+class AgentResponse(CreateAgentRequest):
+    model_config = ConfigDict(from_attributes=True)
     id: int
-    name: str
-    model: str
-    temperature: float
     status: str
     created_at: datetime
     updated_at: datetime
-
-    model_config = {"from_attributes": True}

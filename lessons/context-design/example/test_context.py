@@ -56,6 +56,15 @@ except RuntimeError:
     assert context.errors == 3 and context.round == 6
 else:
     raise AssertionError("未取得计数时不能放行")
+for invalid in (True, -1, 2.5, float("nan")):
+    bad_budget = Budget()
+    bad_budget.count = lambda _: invalid
+    try:
+        context.build("继续", history, budget=bad_budget)
+    except ValueError:
+        assert context.errors == 3 and context.round == 6
+    else:
+        raise AssertionError("非法计数不应通过")
 budget.max_tokens = 2000
 retry = context.build("继续", history, budget=budget)
 assert "尝试不同的方法" in str(retry) and context.errors == 0

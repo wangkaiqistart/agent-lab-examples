@@ -1,18 +1,35 @@
 def wait(row):
-    return row["queue_ms"] + row["first_chunk_ms"]
+    parts = row.get("queue_ms"), row.get("first_chunk_ms")
+    if any(type(value) is not int or value < 0 for value in parts):
+        return None
+    return sum(parts)
 
 def check(row, baseline, current):
     reasons = []
-    if wait(row) > wait(baseline) * 1.2:
+    observed, reference = wait(row), wait(baseline)
+    if observed is None or reference is None:
+        reasons.append("等待未知")
+    elif observed * 5 > reference * 6:
         reasons.append("首段慢")
-    if row["rule"] != current:
+    if row.get("rule") != current:
         reasons.append("引用过期")
     return reasons
 
 stable = dict(queue_ms=60, first_chunk_ms=240, speed=40, rule="r2")
 pilot = dict(queue_ms=400, first_chunk_ms=150, speed=65, rule="r1")
-assert pilot["speed"] > stable["speed"] and wait(pilot) == 550
-assert check(pilot, stable, "r2") == ["首段慢", "引用过期"]
+reasons = check(pilot, stable, "r2")
+assert wait(stable) == 300 and wait(pilot) == 550
+assert pilot["speed"] > stable["speed"] and reasons == ["首段慢", "引用过期"]
+edge = dict(pilot, queue_ms=210, rule="r2")
+assert wait(edge) == 360 and not check(edge, stable, "r2")
+assert check(dict(edge, queue_ms=211), stable, "r2") == ["首段慢"]
+assert check(dict(edge, rule="r1"), stable, "r2") == ["引用过期"]
+for broken in ({}, dict(stable, queue_ms=-1), dict(stable, first_chunk_ms=True)):
+    assert "等待未知" in check(broken, stable, "r2")
+    assert "等待未知" in check(stable, broken, "r2")
 after = dict(queue_ms=75, first_chunk_ms=230, speed=42, rule="r2")
-assert not check(after, stable, "r2")
-print("试点生成更快，首段却更晚｜暂停放量｜回切复查通过")
+recheck = check(after, stable, "r2")
+assert wait(after) == 305 and not recheck
+action = "暂停放量" if reasons else "继续放量"
+result = "通过" if not recheck else "未通过"
+print(f"试点生成更快，首段却更晚｜{action}｜回切复查{result}")

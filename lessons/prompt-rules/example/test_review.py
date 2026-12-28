@@ -23,6 +23,7 @@ for status, label in (("ok", "未发现问题"), ("missing", "信息不足")):
 
 for bad in [{"status": "ok"}, report | {"extra": True}, report | {"status": "ok"},
             {"status": "issues", "findings": [row | {"line": 1}]},
+            {"status": "issues", "findings": [row | {"evidence": "x + y"}]},
             {"status": "issues", "findings": [row | {"suggestion": ""}]}]:
     msg.content = json.dumps(bad)
     try:
@@ -30,6 +31,14 @@ for bad in [{"status": "ok"}, report | {"extra": True}, report | {"status": "ok"
     except ValueError:
         continue
     raise AssertionError("不完整的报告进入了渲染")
+for raw in ('{"status":"issues","status":"ok","findings":[]}',
+            '{"status":"issues","findings":[{"line":1,"line":2,"evidence":"return x + y","suggestion":"注释"}]}'):
+    msg.content = raw
+    try:
+        review_code(sample, client, "demo")
+    except ValueError:
+        continue
+    raise AssertionError("报告含重复字段")
 msg.content = json.dumps(report)
 choice.finish_reason = "length"
 try:

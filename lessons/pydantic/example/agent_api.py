@@ -20,7 +20,7 @@ class CreateAgentRequest(Request):
     system_prompt: str = Field(default="", max_length=8000)
     temperature: float = Field(default=0.7, ge=0, le=2, description="采样温度")
 
-    @field_validator("name", mode="before")
+    @field_validator("name", "model", mode="before")
     @classmethod
     def normalize(cls, value):
         return value.strip() if isinstance(value, str) else value
@@ -31,7 +31,7 @@ class Message(BaseModel):
     content: str = Field(min_length=1, max_length=10000)
 
 class ChatRequest(Request):
-    messages: list[Message] = Field(min_length=1)
+    messages: list[Message] = Field(min_length=1, description="最后一条来自用户")
     tools: list[ToolDefinition] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -41,7 +41,7 @@ class ChatRequest(Request):
         return self
 
 class ToolExecuteRequest(Request):
-    call: ToolCall
+    call: ToolCall = Field(description="要执行的工具调用")
 
 class ToolExecuteResponse(BaseModel):
     call: ToolCall
@@ -69,11 +69,13 @@ class AgentListResponse(BaseModel):
     page_size: int = Field(ge=1, le=100)
 
 class PipelineStep(BaseModel):
-    name: str
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1)
     tool: ToolDefinition
     depends_on: list[str] = Field(default_factory=list)
 
 class AgentPipeline(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     steps: list[PipelineStep]
 
     @model_validator(mode="after")

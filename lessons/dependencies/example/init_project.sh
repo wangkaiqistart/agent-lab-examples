@@ -60,8 +60,9 @@ def client():
 
 def test_health(client):
     response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert (response.status_code, response.json()) == (200, {"status": "ok"})
+    defaults = client.get("/agents")
+    assert defaults.status_code == 200 and defaults.json() == {"limit": 10, "items": []}
 
 @pytest.mark.parametrize("limit", [1, 50])
 def test_valid_limit(client, limit):

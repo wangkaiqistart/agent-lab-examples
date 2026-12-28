@@ -4,7 +4,7 @@ Agent 循环与编排 · [阅读笔记](https://agent.wwkq.top/kb/lesson/pi-code
 
 先读 [实现提示词](prompt.txt)，再对照 [assemble.ts](assemble.ts)。
 
-运行 `node assemble.ts`
+在本目录用 Node.js 24 运行 `node assemble.ts`。
 
 预期最后一行输出
 
@@ -16,7 +16,7 @@ Agent 循环与编排 · [阅读笔记](https://agent.wwkq.top/kb/lesson/pi-code
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录中操作。
 
 - `example/package.json`
 - `example/package-lock.json`

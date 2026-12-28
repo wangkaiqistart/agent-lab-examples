@@ -17,5 +17,7 @@ cases = [({"missing": "订单明细"}, "Tool Use"),
          ({"independent": 2}, "Multi-Agent")]
 assert all(choose(state) == expected for state, expected in cases)
 assert choose({}) == "澄清"
+assert choose({"missing": "附件", "draft": "初稿"}) == "Tool Use"
+assert choose({"missing": "接口记录", "draft": "初稿", "depends_on": ["核对版本"]}) == "Tool Use"
 trace = [choose(state) for state, _ in cases[:3]]
 print(" → ".join(trace) + "｜五种模式已覆盖")

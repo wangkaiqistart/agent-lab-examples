@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [memory_scope.py](memory_scope.py)。
 
-运行 `python3 memory_scope.py`
+在本目录用 Python 3.12+ 运行 `python3 memory_scope.py`。
 
 预期最后一行输出
 

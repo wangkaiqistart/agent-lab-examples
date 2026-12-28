@@ -16,6 +16,7 @@ async def main():
         review("source", ("app/orders.py",)),
         review("coverage", ("tests/test_orders.py",)),
     )
+    assert (a["name"], b["name"]) == ("source", "coverage")
     assert a["scope"] != b["scope"] and overlap(a, b)
     assert not overlap({"start": 0, "end": 3}, {"start": 3, "end": 7})
 

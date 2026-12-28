@@ -38,4 +38,11 @@ for parts in ([], [""]):
         assert str(exc) == "空流" and trace == ["A"]
     else:
         raise AssertionError("空流被当成可重试的超时")
+attempts = []
+try:
+    list(stream([(name, lambda: primary("")) for name in ("A", "B")], attempts))
+except RuntimeError as exc:
+    assert str(exc) == "候选耗尽" and attempts == ["A", "B"]
+else:
+    raise AssertionError("全部超时后没有报告失败")
 print("首段前切换，首段后中止")

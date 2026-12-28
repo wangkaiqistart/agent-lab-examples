@@ -4,8 +4,8 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [expiry_evidence.py](expiry_evidence.py)。
 
-运行 `python3 expiry_evidence.py`
+在本目录用 Python 3.12+ 运行 `python3 expiry_evidence.py`。
 
 预期最后一行输出
 
-    制度 60 分钟｜源码 30 分钟｜现场先待核实
+    制度 60 分钟｜源码 30 分钟｜现场 待核实 → 30 分钟 → 待核实

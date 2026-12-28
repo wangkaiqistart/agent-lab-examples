@@ -21,5 +21,8 @@ for order, text, expected in [
 ]:
     v, messages, actions = prepare(order, text)
     assert v == "v2" and text not in messages[0]["content"]
+    assert [row["role"] for row in messages] == ["system", "user"]
+    data = json.loads(messages[1]["content"])
+    assert data == {"order": order.strip() if order is not None else None, "text": text}
     assert actions == {expected} and "create" not in actions
 print("v2 通过 4 个场景，均未授权创建工单")

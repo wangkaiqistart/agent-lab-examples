@@ -1,29 +1,50 @@
 from dataclasses import dataclass
+from datetime import date
+
+client = ("华东", "零售", "标准")
 
 @dataclass(frozen=True)
 class Policy:
     version: int
-    text: str
+    start: date
+    end: date
+    scope: tuple
 
-frozen = (Policy(1, "旧规则"), Policy(2, "现行规则"))
-def replay(candidates, rank, sink=None):
+frozen = (Policy(1, date(2024, 1, 1), date(2025, 1, 1), client),
+          Policy(2, date(2025, 1, 1), date(2026, 1, 1), client))
+
+def replay(candidates, day, scope, *, legacy=False):
     trace = [("检索", candidates)]
-    top = tuple(rank(candidates)[:1])
-    trace += [("重排", top), ("装配", top), ("生成", top)]
-    if sink is not None:
-        sink(top)
-    return trace
+    ranked = candidates if legacy else tuple(
+        p for p in candidates if p.start <= day < p.end and p.scope == scope
+    )
+    top = ranked[:1]
+    # 只记录送入与引用的政策，未连接真实模型。
+    return trace + [("重排", top), ("装配", top), ("生成", top)]
 
 def lost(trace, version):
     return next((step for step, rows in trace
                  if all(row.version != version for row in rows)), None)
 
+def run(day, scope=client, *, sink=None, **options):
+    trace = replay(frozen, day, scope, **options)
+    if sink is not None:
+        sink(trace[-1])
+    return trace
+
 notices = []
-old = replay(frozen, lambda rows: rows)
-new = replay(frozen, lambda rows: sorted(rows, key=lambda x: -x.version))
-assert old[0] == new[0] and lost(old, 2) == "重排"
-assert lost(new, 2) is None and new[-1][1][0].version == 2
+day = date(2025, 1, 1)
+old = run(day, legacy=True)
+new = run(day)
+stage = lost(old, 2)
+assert old[0] == new[0] and stage == "重排"
+assert lost(new, 2) is None and new[-1][1] == (frozen[1],)
+assert run(date(2024, 12, 31))[-1][1] == (frozen[0],)
+assert not run(date(2026, 1, 1))[-1][1]
+assert not run(day, ("华北", "零售", "标准"))[-1][1]
+assert not replay((), day, client)[-1][1]
 assert not notices
-replay(frozen, lambda rows: rows, notices.append)
+count = len(notices)
+run(day, sink=notices.append)
 assert len(notices) == 1
-print("首次丢失在重排，回放引用 v2，通知 0 次")
+print(f"首次丢失在{stage}，回放引用 v{new[-1][1][0].version}，通知 {count} 次")

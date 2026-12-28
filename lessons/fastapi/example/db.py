@@ -1,44 +1,34 @@
-"""模拟数据库 —— 后续工程替换为 SQLAlchemy + PostgreSQL"""
-from datetime import datetime
-import copy
+from copy import deepcopy
+from datetime import datetime, timezone
+from itertools import count
 
 class FakeDB:
     def __init__(self):
-        self._data: dict[int, dict] = {}
-        self._next_id = 1
+        self.rows = {}
+        self.ids = count(1)
 
-    def create(self, item: dict) -> dict:
-        now = datetime.now()
-        item["id"] = self._next_id
-        item["created_at"] = now
-        item["updated_at"] = now
-        item.setdefault("status", "active")
-        self._data[self._next_id] = copy.deepcopy(item)
-        self._next_id += 1
-        return dict(self._data[item["id"]])
+    def create(self, item):
+        key = next(self.ids)
+        now = datetime.now(timezone.utc)
+        row = dict(deepcopy(item), id=key, status="active", created_at=now, updated_at=now)
+        self.rows[key] = row
+        return deepcopy(row)
 
-    def get(self, id_: int) -> dict | None:
-        item = self._data.get(id_)
-        return dict(item) if item else None
+    def get(self, key):
+        return deepcopy(self.rows.get(key))
 
-    def list_all(self) -> list[dict]:
-        return [dict(v) for v in self._data.values()]
+    def list_all(self):
+        return deepcopy(list(self.rows.values()))
 
-    def update(self, id_: int, updates: dict) -> dict | None:
-        item = self._data.get(id_)
-        if item is None:
+    def update(self, key, changes):
+        if key not in self.rows:
             return None
-        for key, value in updates.items():
-            if value is not None:
-                item[key] = value
-        item["updated_at"] = datetime.now()
-        return dict(item)
+        row = self.rows[key]
+        row.update(deepcopy(changes))
+        row["updated_at"] = datetime.now(timezone.utc)
+        return deepcopy(row)
 
-    def delete(self, id_: int) -> bool:
-        if id_ in self._data:
-            del self._data[id_]
-            return True
-        return False
+    def delete(self, key):
+        return self.rows.pop(key, None) is not None
 
-# 全局单例
 agent_db = FakeDB()

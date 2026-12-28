@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [plugins.py](plugins.py)。
 
-运行 `python3 plugins.py`
+在本目录用 Python 3.12+ 运行 `python3 plugins.py`。
 
 预期最后一行输出
 

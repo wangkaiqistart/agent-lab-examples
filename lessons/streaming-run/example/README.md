@@ -20,6 +20,8 @@ python3 -m uvicorn app:app --host 127.0.0.1 --port 8000
 接回同一次运行 5 收到问题：订单到哪了？ run.completed
 ```
 
+若 8000 已占用，把启动命令改为 `--port 8767`，另一个终端运行 `PORT=8767 node demo.ts`。两端使用同一个空闲端口。
+
 观察服务端日志。应有一次 `POST /v1/runs` 和两次针对同一编号的 `GET /v1/runs/{run_id}/events`。结束后在服务端终端按 Ctrl+C。
 
 ## 追踪一个失败

@@ -20,7 +20,7 @@ class LLMPool:
                 self.running -= 1
 
 async def main():
-    for invalid in [0, -1, True]:
+    for invalid in [0, -1, True, 1.5]:
         try:
             LLMPool(invalid)
         except ValueError:
@@ -31,10 +31,11 @@ async def main():
     messages = ["a", "slow", "b", "c"]
     results = await asyncio.gather(*(pool.call(x) for x in messages),
                                    return_exceptions=True)
-    assert isinstance(results[1], TimeoutError)
+    assert isinstance(results[1], TimeoutError) and results[1].args == ("slow",)
     assert [r for r in results if isinstance(r, str)] == ["A", "B", "C"]
     assert pool.running == 0 and pool.peak == 2
-    assert await pool.call("d") == "D"
-    print(f"并发峰值 {pool.peak}｜成功 3 次｜失败 1 次")
+    assert await pool.call("d") == "D" and pool.running == 0
+    successes = sum(isinstance(value, str) for value in results)
+    print(f"并发峰值 {pool.peak}｜成功 {successes} 次｜失败 {len(results) - successes} 次")
 
 asyncio.run(main())

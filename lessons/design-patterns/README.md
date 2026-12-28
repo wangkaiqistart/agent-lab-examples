@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [pattern_selector.py](pattern_selector.py)。
 
-运行 `python3 pattern_selector.py`
+在本目录用 Python 3.12+ 运行 `python3 pattern_selector.py`。
 
 预期最后一行输出
 
@@ -14,11 +14,9 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-`python3 test_react.py` 用预设动作验证重复拦截、空答案、重新规划和步数上限。其余模块可对照反思、函数调用和多智能体协作。联网调用前再配置相应模型。
+进入 `example/`，运行 `python3 test_react.py`。五个模块使用预设回复和本地工具。两种工具调用共用 `strict_json.py` 检查参数。线程池实际运行，测试让一个角色保持等待，把协调者的等待上限设为 0.05 秒，确认它记下缺项并跳过合并。没有请求在线模型或天气服务。
 
 - `example/reflection.py`
 - `example/function_calling.py`
@@ -27,3 +25,4 @@
 - `example/multi_agent.py`
 - `example/requirements.txt`
 - `example/test_react.py`
+- `example/strict_json.py`

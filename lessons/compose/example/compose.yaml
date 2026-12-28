@@ -1,51 +1,38 @@
 services:
-  # ===== PostgreSQL 数据库 =====
   db:
-    image: postgres:16-alpine         # alpine → 镜像更小，体积约 250MB（完整版约 430MB）
+    image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: agent
+      POSTGRES_USER: lab
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-agent}
-    volumes:
-      - pgdata:/var/lib/postgresql/data   # 数据持久化
-    ports:
-      - "127.0.0.1:5432:5432"                        # 方便本地用数据库工具连接
-    healthcheck:                           # 健康检查——"数据库真的准备好了吗？"
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-agent}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  # ===== Redis 缓存 =====
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "agent"]
+      start_period: 8s
+      interval: 3s
+      timeout: 2s
+      retries: 12
   redis:
     image: redis:7-alpine
-    volumes:
-      - redisdata:/data
-    ports:
-      - "127.0.0.1:6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    restart: unless-stopped
-
-  # ===== FastAPI 应用 =====
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 2s
+      retries: 8
   api:
     build: .
-    ports:
-      - "127.0.0.1:8000:8000"
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-    depends_on:                           # 依赖声明
-      db:
-        condition: service_healthy        # ← 等 db 健康检查通过再启动 api！
-      redis:
-        condition: service_healthy        # ← 等 redis 健康检查通过再启动 api！
-    restart: unless-stopped
-
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 8
 volumes:
   pgdata:
-  redisdata:

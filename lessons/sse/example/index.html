@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流式响应与取消</title>
+<style>
+body{max-width:36rem;margin:8vh auto;padding:0 1rem;font:1rem/1.8 system-ui;color-scheme:light dark}
+input,button{font:inherit;padding:.35rem .65rem;max-width:100%;box-sizing:border-box}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<h1>流式响应与取消</h1>
+<form>
+  <label>消息 <input id="question" value="北京" required></label>
+  <button id="start">发送</button>
+  <button type="button" id="cancel" disabled>取消</button>
+</form>
+<pre id="output"></pre>
+<p role="status">等待发送</p>
+<script type="module">
+import {ask} from "./client.mjs";
+const find = selector => document.querySelector(selector);
+const state = find("[role=status]"), start = find("#start"), cancel = find("#cancel");
+find("form").onsubmit = async event => {
+    event.preventDefault();
+    const handle = new AbortController();
+    cancel.onclick = () => handle.abort();
+    start.disabled = true;
+    cancel.disabled = false;
+    state.textContent = "接收中";
+    try {
+        await ask(find("#question").value, "demo", handle.signal);
+        state.textContent = "已完成";
+    } catch (err) {
+        state.textContent = handle.signal.aborted ? "已取消" : "未完成";
+    } finally {
+        start.disabled = false;
+        cancel.disabled = true;
+    }
+};
+</script>
+</html>

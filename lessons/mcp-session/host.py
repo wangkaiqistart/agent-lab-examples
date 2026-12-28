@@ -20,7 +20,7 @@ def invoke(cid, visible, order, allowed):
     key, remote = routes[visible]
     return cid, servers[key].call_tool(remote, order)
 
-assert invoke("a", "east__get_order", "A", set())[1] == "LOCAL_DENIED"
+assert invoke("a", "east__get_order", "A", set()) == ("a", "LOCAL_DENIED")
 assert servers["east"].count == 0
 assert invoke("b", "east__get_order", "A", routes.keys()) == ("b", "已发货")
 assert invoke("c", "west__get_order", "A", routes.keys()) == ("c", "NOT_FOUND")

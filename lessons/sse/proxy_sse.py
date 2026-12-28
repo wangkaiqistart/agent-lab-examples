@@ -8,7 +8,10 @@ def proxy(parts):
         pending += decoder.decode(part)
         while match := re.search(r"\r?\n\r?\n", pending):
             frame, pending = pending[:match.start()], pending[match.end():]
-            lines = [s[5:].removeprefix(" ") for s in frame.splitlines() if s.startswith("data:")]
+            lines = [
+                s[5:].removeprefix(" ")
+                for s in re.split(r"\r?\n", frame) if s.startswith("data:")
+            ]
             if not lines:
                 continue
             value = "\n".join(lines)

@@ -1,53 +1,77 @@
-import uuid
+import asyncio
+import json
+import time
 from contextlib import asynccontextmanager
-import structlog
+import redis.asyncio as redis
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, StrictBool
+from sqlalchemy.ext.asyncio import create_async_engine
 from app.api import health
 from app.core.config import get_settings
-from app.core.logging_config import setup_structlog
+from app.core.logging_config import RequestLog, build_log
 
-def create_app():
-    settings = get_settings()
-    setup_structlog(settings.log_level)
-    log = structlog.get_logger()
+class Reply(BaseModel):
+    text: str = Field(min_length=1, max_length=80)
+    fail: StrictBool = False
+
+def frame(event, **data):
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+async def events(body, record):
+    sent = 0
+    try:
+        sent += 1
+        yield frame("delta", text="收到")
+        await asyncio.sleep(0)
+        if body.fail:
+            raise TimeoutError
+        sent += 1
+        yield frame("delta", text=body.text)
+    except TimeoutError:
+        record("failed", priority="error", sent=sent)
+        yield frame("failed", sent=sent)
+    except (asyncio.CancelledError, GeneratorExit):
+        record("cancelled", priority="warning", sent=sent)
+        raise
+    else:
+        record("done", sent=sent)
+        yield frame("done", sent=sent)
+
+def create_app(settings=None, stream=None):
+    settings = settings or get_settings()
+    log = build_log(settings, stream)
+    dev = settings.environment == "development"
 
     @asynccontextmanager
     async def lifespan(app):
-        log.info("app.startup", environment=settings.environment)
+        state = app.state
+        state.settings = settings
+        state.started = time.monotonic()
+        state.engine = create_async_engine(settings.database_url.get_secret_value(),
+                                           pool_pre_ping=True, hide_parameters=True)
         try:
-            yield
+            async with redis.from_url(settings.redis_url.get_secret_value()) as state.cache:
+                log.info("app.startup")
+                yield
         finally:
-            await health.engine.dispose()
+            await state.engine.dispose()
             log.info("app.shutdown")
 
-    app = FastAPI(title=settings.app_name, version=settings.app_version,
-                  docs_url="/docs" if settings.is_development else None,
-                  lifespan=lifespan)
-    if settings.is_development:
+    app = FastAPI(lifespan=lifespan, debug=settings.debug, version=settings.app_version,
+                  openapi_url="/openapi.json" if dev else None)
+    if dev:
         app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
-                           allow_methods=["*"], allow_headers=["*"])
-
-    @app.middleware("http")
-    async def request_context(request: Request, call_next):
-        from time import perf_counter
-        start = perf_counter()
-        request_id = uuid.uuid4().hex
-        structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(request_id=request_id)
-        try:
-            log.info("request.received", method=request.method)
-            response = await call_next(request)
-            response.headers["X-Request-Id"] = request_id
-            # 这里只等到了响应头。流式正文是否完成，须在生成器里另记终态。
-            log.info("response.headers_ready", status=response.status_code,
-                     elapsed_ms=round((perf_counter() - start) * 1000, 2))
-            return response
-        finally:
-            structlog.contextvars.clear_contextvars()
-
+                           allow_methods=["GET", "POST"], allow_headers=["X-Request-ID"],
+                           expose_headers=["X-Request-ID"])
+    app.add_middleware(RequestLog, log=log)
     app.include_router(health.router)
-    # 接入业务路由时，在此处注册 agents.router。
+
+    @app.post("/reply")
+    async def reply(body: Reply, request: Request):
+        return StreamingResponse(events(body, request.state.record), media_type="text/event-stream")
+
     return app
 
 app = create_app()

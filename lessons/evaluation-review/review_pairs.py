@@ -1,6 +1,10 @@
 def compare(old, new, critical):
     required = {"金额", "地址", "时间"}
-    if old.keys() != required or new.keys() != required or not critical <= required:
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        raise ValueError("需要两份判定字典")
+    if not isinstance(critical, (set, frozenset)) or not {"金额"} <= critical <= required:
+        raise ValueError("关键项应包含金额，且不得超出题目清单")
+    if old.keys() != required or new.keys() != required:
         raise ValueError("样本集不一致")
     if any(type(v) is not bool for v in [*old.values(), *new.values()]):
         raise ValueError("判定不明确")
@@ -13,10 +17,19 @@ b = {"时间": True, "金额": False, "地址": True}
 assert sum(a.values()) == sum(b.values()) == 2
 assert compare(a, b, {"金额"}) == ({"地址"}, {"金额"}, False)
 assert not compare(b, b, {"金额"})[2]
-for old, new in [(a, {"地址": True}), ({}, {}), (a, dict(b, 金额="unknown"))]:
+assert compare(b, a, {"金额"}) == ({"金额"}, {"地址"}, True)
+partial = {"地址": True, "时间": True}
+for old, new in [(a, {"地址": True}), ({}, {}), (partial, partial),
+                 (a, dict(b, 金额="unknown")), (dict(a, 金额=1), b)]:
     try:
         compare(old, new, {"金额"})
     except ValueError:
         continue
     raise AssertionError("不完整的对照被采纳")
+for invalid in [set(), {"金额", "不存在"}, None]:
+    try:
+        compare(b, b, invalid)
+    except ValueError:
+        continue
+    raise AssertionError("关键项范围无效")
 print("同为 2/3｜地址改善｜金额退化，暂停切换")

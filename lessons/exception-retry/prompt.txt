@@ -1,4 +1,4 @@
-实现 call_llm_with_fallback。主模型超时可重试一次，仍超时才切到备用模型。参数错误立即抛出。
-用替身记录每次调用和 finally 清理。验证两次超时后成功、非法请求不重试、全部超时后保留原始异常。
+实现 call_llm_with_fallback(invoke, messages, events)。模拟主模型超时可重试一次，仍超时才切到备用模型。参数错误立即抛出。用 finally 记录每次尝试结束，模拟清理动作。
+用替身验证主模型两次超时后备用成功、非法请求只试一次、全部超时后保留原始异常。每次 start 后有同一模型的 close。执行 python3 retry_model.py，打印“primary → primary → backup｜参数错误只尝试一次”。
 
 使用 Python 3.12 标准库，交付单文件 retry_model.py。用本地样本和断言验证，不访问外部服务。

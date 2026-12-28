@@ -1,6 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Lock
 
+def valid_id(key):
+    # True、1.0 和整数 1 能命中字典里的同一个键，因此先校验再查账。
+    return (type(key) is int and key >= 0) or (type(key) is str and bool(key.strip()))
+
 class Budget:
     def __init__(self):
         self.lock = Lock()
@@ -11,6 +15,8 @@ class Budget:
 
     def reserve(self, request, limit):
         with self.lock:
+            if not valid_id(request):
+                return False
             if self.overruns or request in self.pending or request in self.settled:
                 return False
             if type(limit) is not int or not 0 < limit <= min(1000, self.remaining):
@@ -21,14 +27,16 @@ class Budget:
 
     def settle(self, request, actual):
         with self.lock:
+            if not valid_id(request):
+                raise ValueError("无效请求编号")
+            if request not in self.pending and request not in self.settled:
+                raise ValueError("未知请求编号")
             if actual is None:
                 return False  # 没有最终回执，保持预留。
             if type(actual) is not int or actual < 0:
                 raise ValueError("无效用量")
             if request in self.settled:
                 return self.settled[request] == actual and request not in self.overruns
-            if request not in self.pending:
-                raise ValueError("没有对应预留，请对账")
             limit = self.pending.pop(request)
             self.remaining += limit - actual
             self.settled[request] = actual
@@ -36,6 +44,20 @@ class Budget:
                 self.overruns[request] = actual - limit
                 return False  # 必须保留真实消耗，不能按预留上限截断。
             return True
+
+probe = Budget()
+for key in (0, 1):
+    assert probe.reserve(key, 300)
+for invalid in (False, True, 1.0, 3.0, -1, " ", [], None):
+    assert not probe.reserve(invalid, 100)
+    try:
+        probe.settle(invalid, 80)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("无效编号不能结算其他请求")
+    assert probe.remaining == 1800 and probe.pending == {0: 300, 1: 300}
+    assert not probe.settled and not probe.overruns
 
 b = Budget()
 for i, used in enumerate([700, 800]):

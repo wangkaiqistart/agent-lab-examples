@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [order_tools.py](order_tools.py)。
 
-运行 `python3 order_tools.py`
+在本目录用 Python 3.12+ 运行 `python3 order_tools.py`。
 
 预期最后一行输出
 

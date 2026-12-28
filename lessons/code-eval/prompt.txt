@@ -1,4 +1,3 @@
-实现两个 Codebase Agent 任务契约。理解任务只允许写登录文档，并要有路由、服务的读取记录。修复任务要求源码变更、追加回归用例、修改前失败和修改后全量通过。
-用同一个验收入口分派。拒绝只写结论、改原测试、用旧版通过结果交付，以及版本标识缺失。
-
-使用 Node.js 24 和 TypeScript 内置类型擦除支持，只依赖 Node 内置模块，交付单文件 tasks.ts。用本地样本和断言验证，不访问外部服务。
+使用 Node.js 24 自带的 TypeScript 类型擦除和 node:assert/strict，在 tasks.ts 实现 accept(task, evidence)。只用内置模块，不访问网络和外部仓库。
+evidence.read 和 write 是本次读写清单。explain 至少读取 route、service，只能写一次 artifacts/login.md。repair 必须读取 service，恰好写入 service 和 new.test 各一次。newCaseFailed 和 allPassed 必须严格为 true，分别表示新增用例在旧版失败、修改后全量通过。passedAt 必须和非空、非纯空白的当前版本 current 完全相同。未知任务、证据缺失均拒绝。
+提供两个通过样本，再分别断言无阅读依据、改动 old.test、使用旧版回归、两个版本均为空串时拒绝。运行 node tasks.ts，所有断言通过后输出“两种任务通过，四份不合格交付被拦截”。

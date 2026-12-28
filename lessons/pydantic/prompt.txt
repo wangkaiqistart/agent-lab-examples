@@ -1,4 +1,5 @@
-为创建 Agent 的请求设计严格契约。顶层仅允许 name、model 和 limits，limits 只能有整数 max_tokens，范围 1 到 4096。
-先用标准库显式实现校验并返回具体字段路径，比较正文的嵌套 Pydantic 模型。覆盖布尔值、零、额外字段与缺失对象。
+用 Python 3.12 标准库实现 validate(data)，顶层只允许且必须有 name、model、limits。前两项是去空白后非空的字符串。limits 只能有 max_tokens，取值为 1 至 4096 的整数，拒绝布尔值。成功返回去掉空白的名称、模型和数字组成的元组。
+失败抛 ValueError，顶层结构错误标记 request，名称错误标记 name 或 model，限制对象结构错误标记 limits，数值错误用 limits.max_tokens。对 {"name":" 调度 ","model":"small","limits":{"max_tokens":64}} 做主测试，分别多传 admin、漏传 limits、把数值改成 0 和 true，记录四次错误。另测上下界、越界、空白和嵌套额外字段。
+运行 python3 model_contract.py，最后一行只统计主测试，打印“合法请求 1｜拒绝 4｜错误路径 limits.max_tokens”。
 
 使用 Python 3.12 标准库，交付单文件 model_contract.py。用本地样本和断言验证，不访问外部服务。

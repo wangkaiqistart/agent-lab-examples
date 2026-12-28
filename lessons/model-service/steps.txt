@@ -1,34 +1,42 @@
 ## 1. 分步实现提示词
 
-第 1 步。在空目录建 Python 3.12 工程，依赖写入 requirements.txt，使用 Pydantic 2 和 unittest。contracts.py 定义 ModelRequest(request_id, model, messages)、ModelResponse(request_id, text, usage) 和 GatewayError(code, retryable)，消息有 role、content，用量可缺失。对象拒绝未知字段。
-service.py 定义调用方只依赖的 ModelPort、FakeAdapter.complete 和 GatewayService.invoke。注入返回序列，记录每次上游尝试的 request_id、attempt 和状态。先不重试，不连接外部服务。test_service.py 用 python3 -m unittest discover -v 验证正常、超时和限流，均保留请求编号，每次尝试只记一条。
+第 1 步。在空目录新建 Python 3.12 工程，使用 Pydantic 2 和 unittest。创建 requirements.txt、contracts.py、service.py、test_service.py 和 README.md。暂不使用真实 SDK、数据库或网络。
+在 contracts.py 从零定义 Message(role, content)、ModelRequest(request_id, model, messages)、ModelResponse(request_id, text, usage)。消息列表和文本不能为空，拒绝额外字段。usage 可未知，已知时记录非负整数 input_tokens 和 output_tokens。定义带 code、retryable 和 request_id 的 GatewayError 异常。
+service.py 中定义上层依赖的 ModelPort.invoke(request)，用 GatewayService 实现。注入 FakeAdapter.complete，按给定序列返回文本、超时或限流。每次调用只尝试一次，记录 request_id、attempt、状态，不记录原文。
+在 Python 3.12 虚拟环境安装依赖后运行 python3 -m unittest discover -v。分别测试合法审查请求、空消息、超时和限流。空消息不调用上游，其余每条都只有一条尝试，响应或错误保留原编号。
 
 ## 2. 分步实现提示词
 
-第 2 步。接续第 1 步的 ModelPort。在 adapters.py 实现兼容 Chat 的适配器，注入客户端，按白名单读取端点，凭据只取运行配置。关闭 SDK 自动重试，原始异常映射到 GatewayError，禁止记录认证头与正文。
-在 api.py 用 FastAPI 提供 POST /v1/chat/completions，规范化消息后调用 service.py。补齐依赖。用 TestClient 和模拟客户端测正常响应、未知字段、401、429、503 和超时。运行 python3 -m unittest discover -v，核对输入无效时上游 0 次，成功或上游报错时各 1 次。测试不访问外网。
+第 2 步。接续第 1 步的 ModelPort，新增 adapters.py 和 api.py。在 requirements.txt 加入 FastAPI 和测试客户端依赖。实现兼容 Chat 的适配器，注入客户端和允许的端点配置，将传输异常转换为 GatewayError。禁用 SDK 自动重试，不在代码中保存真实凭据。
+提供 POST /v1/chat/completions 和 POST /v1/responses。前者收 model、messages，后者只接 model 和文本 input。拒绝混用字段和不支持的内容。入口生成 request_id，把请求转成内部模型，成功时分别返回 choices[0].message.content 和 output_text。已分配编号的请求在成功和错误响应头均返回 X-Request-ID。
+用 TestClient、模拟 HTTP 客户端和 python3 -m unittest discover -v 测正常回复、非法输入、401、429、503 和超时。非法输入访问上游 0 次，其他上游错误均为 1 次。验证调用方无需知道供应商地址，返回和日志里没有认证头。
 
 ## 3. 分步实现提示词
 
-第 3 步。在第 2 步的 api.py、service.py 和 adapters.py 加 stream 分支，新增 events.py 归一化增量、用量、完成和错误，按 SSE 发送。首个非空文本出现时记录 TTFT，忽略空串。这里是一条请求对应一条流，客户端断开要向下游传递取消。
-用离线生成器测试空片段、首段后超时、取消与自然结束竞争。运行 python3 -m unittest discover -v，断言已发送正文时不重新生成，后台只记一个终态。客户端已断开时通过后台记录验收取消。
+第 3 步。保留第 2 步的非流式接口，在 contracts.py、api.py、adapters.py 和 service.py 增加布尔 stream 选项，events.py 定义文本增量、用量、完成、失败、取消五类事件。逐条解码并通过 SSE 转发，首个非空文字到达才记 TTFT，结束原因后继续接收用量。
+本项目约定一个请求持有一条流。客户端断开时通知生成协程释放上游，记录后台取消结果。正常空流按失败处理。开始发送正文后不能透明切换来源。
+用本地异步生成器构造空增量、中文跨字节、用量尾包、首段后超时、取消和自然完成竞争。运行 python3 -m unittest discover -v，核对消息顺序、没有重复正文、只有一个终态。断开后不要求向已关闭的客户端补发取消事件。
 
 ## 4. 分步实现提示词
 
-第 4 步。保留第 3 步的流式行为。在 contracts.py 新增 TaskPlan，要求非空目标 goal、1 到 12 项步骤 steps、至少一项 completion_criteria 和布尔值 requires_tools。拒绝多余字段和空白步骤。
-在 adapters.py 区分原生 JSON Schema 和只支持 JSON 对象的两种端点，service.py 统一做本地校验。普通响应仅允许一次格式修复，截断或拒答立即停止。python3 -m unittest discover -v 分别测试两端点首次成功、修复后成功、持续非法和拒答，对照 1、2、2、1 次调用及错误记录。
+第 4 步。基于第 3 步增加普通请求的结构化输出选项，保留原有文本和流式入口。定义 TaskPlan，严格要求非空目标 goal、1 到 12 条非空步骤 steps、至少一条非空 completion_criteria 和布尔值 requires_tools。拒绝多余字段。暂不允许结构化选项与 stream 同时开启。
+在 adapters.py 区分支持 JSON Schema 与只支持 JSON 对象的端点。service.py 统一做本地 Pydantic 校验，通过后才交付计划。只允许对无效候选追加一次字段纠正。拒答、截断立即停止，禁止工具执行。
+运行 python3 -m unittest discover -v。两种端点分别测试首次成功、纠正后成功、两次都非法、拒答，调用次数为 1、2、2、1。检查修复请求仍含原始任务，错误输出没有进入后续步骤。
 
 ## 5. 分步实现提示词
 
-第 5 步。在第 4 步增加 router.py 和第二个离线端点。按请求协议、结构化能力、健康、剩余次数和时间过滤候选，记录 RouteDecision 与排除理由。冻结本次候选顺序，修复和切换共用预算。备用不支持当前协议时禁止调用。
-运行 python3 -m unittest discover -v。固定输入重复运行，核对首段前超时切换、首段后中断不切换、无兼容候选时调用数为 0、候选耗尽返回明确错误。为每次尝试保留独立编号。
+第 5 步。在第 4 步加入 router.py、routes.yaml 和第二个本地替身，补齐 PyYAML 依赖。定义有序候选、公开别名、协议、结构化能力与冷却。主端点支持 Chat 和 Responses，备用只支持 Chat。按兼容能力、当前健康度和剩余预算过滤，RouteDecision 记录每个排除理由，冻结本次候选顺序。
+每次上游调用分配独立尝试号。只有首段正文前的连接失败或超时允许切换。普通请求每个候选最多 2 次，流式每个候选 1 次。默认整个请求最多 4 次上游调用，格式纠正也占总额。无可用端点时直接停止。
+运行 python3 -m unittest discover -v。检查主主备成功、仅 Chat 可切换、首段前切换、首段后中断、空流失败、零候选零调用和预算耗尽。原来的单次尝试测试继续使用单候选且次数为 1 的配置。
 
 ## 6. 分步实现提示词
 
-第 6 步。接续第 5 步，在 prompts.py 和 templates/ 管理 TaskPlan 的旧版与候选版。模板、变量约束、示例、工具声明、输出协议及模型参数组成一个版本。用 Jinja2 的 StrictUndefined 渲染，补齐依赖。缺变量须在调用前报错。
-按稳定的 run_id 分桶选择版本，调用时记录版本与内容指纹。运行 python3 -m unittest discover -v，用同一批样本比较两版，断言运行中更改配置时，重试、切换和修复仍使用原版本。
+第 6 步。在第 5 步的工程中新增 prompts.py 和 templates/，加入 TaskPlan 的旧版和候选版。用 Jinja2 的 StrictUndefined 渲染本地可信模板，更新依赖。把模板、变量约束、示例、工具声明、输出协议、生成参数和默认模型一起计算内容指纹。变量缺失或仅空白时在上游调用前失败。
+增加由宿主提供的 run_id 和 step_id。按稳定的 run_id 分桶选择版本，选中后在运行状态里保留快照。登记和读取都不能让调用方修改注册表里的旧版。记录实际模板和指纹。
+运行 python3 -m unittest discover -v。用同一批输入比较两版。切换默认版本并调整灰度比例，验证旧 Run 的重试、切换、纠正、下一步仍沿用原版，指定不存在的版本不应退回默认值。
 
 ## 7. 分步实现提示词
 
-第 7 步。在第 6 步的 service.py 统一处理截止时间、有限退避、租户请求速率与并发上限、供应商并发上限。新增 ledger.py，用 SQLite 按 run_id、step_id、call_id 和 attempt 区分任务、步骤、调用和尝试。每次尝试保留状态与价格版本，缺用量标为未知，重复回执不重复计费。
-用可控时钟和本地替身测试预算耗尽、限流、并发、迟到和重复回执。重试、切换和修复都占用同一任务预算。运行 python3 -m unittest discover -v，核对数据库行数和调用次数，分别汇总 TTFT、总延迟的 P50/P95、失败率及 429 比例，说明各自分母。保留七步的运行说明与测试结果。
+第 7 步。接续前六步。service.py 统一传播剩余时限和 Run 级次数预算。退避、排队、切换、纠正都扣除相应资源。限制租户速率、租户并发和供应商并发。给慢消费者设置有界队列，任何失败或取消后都释放名额。
+在 ledger.py 用 SQLite 记录 run_id、step_id、call_id、attempt、请求号、端点、模板、价格版本和状态。缺用量保留未知。重复回执按供应商和回执号去重，关联迟到回执，金额以可核对的精度保存。避免明文保存原始任务或凭据。
+用可控时钟、本地替身和临时数据库运行 python3 -m unittest discover -v，验证预算耗尽、限流、取消、并发、迟到和重复回执。逐次对账，比较适配器调用次数与记录数。按租户、模型、模板版本列出已知用量与费用、未知笔数、TTFT 和总耗时的 P50/P95、失败率与 429 比例，说明统计分母。把七步运行命令和实际测试结果写进 README。

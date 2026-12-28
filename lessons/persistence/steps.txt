@@ -1,5 +1,7 @@
 ## 1. 分步实现提示词
 
-先用 SQLAlchemy 2 和 SQLite 建 Agent 表，FastAPI 实现创建、分页、查询、局部更新、删除。把会话注入路由，在重复名称和非法更新时返回明确状态，失败要回滚。
-再加按 session_id 查询的对话表，缓存键包含用户、模型与完整输入。缓存命中无需调用模型，不缓存失败。按用户设 TTL，提供命中率和按用户清理接口。
-针对不同用户、失效和重名更新写测试。另用 Redis List 演示任务入队、按 FIFO 出队和空队列。
+在空目录用 Python 3.12、FastAPI 0.168.4、SQLAlchemy 2.0.59、SQLite、Pydantic 2.14.4、Uvicorn 0.58.0、redis 7.4.1 和 httpx2 2.18.2 实现练习。锁定 requirements.txt，httpx2 供 TestClient 使用。
+1. Agent 表名称唯一，支持 POST /agents、GET /agents 分页及按启用状态筛选、GET/PATCH/DELETE /agents/{id}。重名回滚并返回 409，非法更新 422，删除后再读 404。用 TestClient 在临时文件中验证。
+2. 扩展任务（参考工程未实现）另建会话记录表，用 POST /conversations 新增，GET /conversations?session_id=... 查询，GET/DELETE /conversations/{id} 查删。读写时先核对用户和会话范围。
+3. 缓存按用户、模型、规则版本、完整消息构造键。相同请求才可复用，不缓存失败或空回复。比较两条不同问法与一次原样重复，检查三次中只命中一次。对比不同 TTL。扩展任务（参考工程未实现）按用户或模型主动清理缓存。
+4. 用临时 Redis 验证 FIFO 和十秒内最多放行五次的滑动窗口。把单进程结果和真实 Redis 往返分开记录，禁止连接业务服务。

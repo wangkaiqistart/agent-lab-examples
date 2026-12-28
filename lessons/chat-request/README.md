@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [chat_payload.py](chat_payload.py)。
 
-运行 `python3 chat_payload.py`
+在本目录用 Python 3.12+ 运行 `python3 chat_payload.py`。
 
 预期最后一行输出
 
@@ -14,11 +14,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-先用 `python3 test_client.py` 区分两种情况。缺少用量仍可显示完整回答，输出被截断时只能提示未完成。仅在显式设置 `USE_LIVE_MODEL=1`、`DEEPSEEK_API_KEY` 和 `LLM_MODEL` 后，才用 `python3 llm_client.py` 测试在线调用。
+解压本页的下载包，在 `example/` 用 `python3 -m pip install -r requirements.txt` 安装依赖。先用 `python3 test_client.py` 区分两种情况。缺少用量仍可显示完整回答，输出被截断时只能提示未完成。仅在显式设置 `USE_LIVE_MODEL=1`、`DEEPSEEK_API_KEY` 和 `LLM_MODEL` 后，`python3 llm_client.py` 才会发送两次在线请求。
 
 - `example/llm_client.py`
 - `example/requirements.txt`

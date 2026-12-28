@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [issue_window.py](issue_window.py)。
 
-运行 `python3 issue_window.py`
+在本目录用 Python 3.12+ 运行 `python3 issue_window.py`。
 
 预期最后一行输出
 
@@ -14,12 +14,11 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
 `python3 test_agent.py` 用固定响应验证正常收尾、截断、禁用工具、错误格式和重复动作。对照 `used` 和 `trace`，检查工具是否真的执行过。
 
-- `example/agent.py`
 - `example/requirements.txt`
 - `example/test_agent.py`
+- `example/agent.py`
+- `example/strict_json.py`

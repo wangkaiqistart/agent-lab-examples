@@ -1,7 +1,5 @@
 ## 1. 分步实现提示词
 
-我熟悉 Java，请用 Python 3.12 标准库实现 last_user(messages)。
-输入是按时间排列的字典列表，每项含角色 role 和文本 content。
-倒序查找最后一条非空的 user 消息，去掉两端空白，不修改原列表。找不到返回 None。
-用断言覆盖空列表、多条消息、最后一条是助手回复和只有空格的输入。
-解释 reversed 和 Java 倒序循环的对应关系。
+我熟悉 Java 的倒序下标循环。请用 Python 3.12 标准库实现 last_user(messages)，解释 reversed 和 Java 写法的对应关系。
+输入按时间排列。用 [{"role":"user","content":" 版本号？ "},{"role":"assistant","content":"v2"},{"role":"user","content":"  "}] 做第一组测试。期望返回“版本号？”，不得改动输入。
+找最后一条非空的 user 正文，去掉两端空白。空列表、没有用户提问、仅有空格时返回 None。历史中缺少 content 或正文不是字符串时跳过。再加两条有效提问，确认拿到较晚的一条。给出完整程序和执行命令。

@@ -10,7 +10,19 @@ llm.client.chat.completions.create.return_value = SimpleNamespace(
 )
 answer = llm.chat("问题")
 assert answer.total_tokens is None and answer.content == "ok"
-assert llm.client.chat.completions.create.call_count == 1
+send = llm.client.chat.completions.create
+assert send.call_count == 1 and answer.finish_reason == "stop"
+assert send.call_args.kwargs["model"] == "local"
+history = send.call_args.kwargs["messages"] + [
+    {"role": "assistant", "content": answer.content}, {"role": "user", "content": "再说一次"}
+]
+send.return_value.usage = SimpleNamespace(prompt_tokens=8, completion_tokens=2, total_tokens=10)
+reply = llm.chat_with_history(history, model="alternate", temperature=0)
+assert reply.total_tokens == 10
+assert send.call_args.kwargs == {"model": "alternate", "temperature": 0, "messages": history}
+del send.return_value.usage
+assert llm.chat("第二次提问").total_tokens is None
+
 def choice(reason, content, **extras):
     msg = SimpleNamespace(content=content, **extras)
     return [SimpleNamespace(finish_reason=reason, message=msg)]
@@ -24,7 +36,7 @@ for choices, expected in [
     (choice("tool_calls", None, tool_calls=[{}]), "tool_request"),
 ]:
     llm.client.chat.completions.create.return_value.choices = choices
-    for call in [lambda: llm.chat("问题"), lambda: llm.chat_with_history([])]:
+    for call in [lambda: llm.chat("问题"), lambda: llm.chat_with_history(history)]:
         try:
             call()
         except ReplyError as exc:

@@ -81,14 +81,14 @@
     "url": "https://agent.wwkq.top/kb/primer/dockerfile/",
     "study": "mini-chat",
     "entry": "image_plan.py",
-    "expected": "8080 → 8000｜输入只读｜数据独立保存"
+    "expected": "8080 → 8000｜规则卷只读｜数据卷可写"
   },
   "compose": {
     "title": "用 Compose 编排服务与依赖",
     "url": "https://agent.wwkq.top/kb/primer/compose/",
     "study": "mini-chat",
     "entry": "compose_ready.py",
-    "expected": "数据库就绪可开管理页｜缓存也就绪才可开 API"
+    "expected": "数据库就绪可开管理页｜强依赖缓存时 API 继续等"
   },
   "diagnostics": {
     "title": "用日志、配置和探针定位故障",
@@ -137,7 +137,7 @@
     "url": "https://agent.wwkq.top/kb/primer/prompt-rules/",
     "study": "chat-history",
     "entry": "prompt_rules.py",
-    "expected": "消息 4 条｜学生输入隔离｜拒绝 2 个不合规答复"
+    "expected": "消息 4 条｜学生输入隔离｜拒绝 4 个不合规答复"
   },
   "reasoning": {
     "title": "推理提示与可验证的答案",
@@ -228,7 +228,7 @@
     "url": "https://agent.wwkq.top/kb/primer/tool-risks/",
     "study": "tool-call-gate",
     "entry": "tool_kinds.py",
-    "expected": "感知已放行｜执行待确认｜协作已登记｜真实写入 0"
+    "expected": "查单放行｜改址先等待再放行｜协作已登记｜真实写入 0"
   },
   "mcp-config": {
     "title": "读懂 MCP 配置与调用过程",
@@ -242,7 +242,7 @@
     "url": "https://agent.wwkq.top/kb/primer/protocols/",
     "study": "mcp-session",
     "entry": "protocol_map.py",
-    "expected": "AG-UI → A2A → MCP → AG-UI｜关联任务 T1"
+    "expected": "AG-UI → A2A → MCP → AG-UI｜T9 补齐两台设备后通过"
   },
   "coding-agent": {
     "title": "Coding Agent 的代码理解、修改与验证",
@@ -466,7 +466,7 @@
     "url": "https://agent.wwkq.top/kb/lesson/workspace/",
     "study": "workspace",
     "entry": "export_report.py",
-    "expected": "导出 1 份，拒绝 4 份，临时目录已回收"
+    "expected": "导出 2 份，拒绝 4 份，临时目录已回收"
   },
   "acceptance-gate": {
     "title": "Agent Harness 如何验证一次代码修改",
@@ -494,7 +494,7 @@
     "url": "https://agent.wwkq.top/kb/lesson/orchestration-review/",
     "study": "loop-stop",
     "entry": "release_after_resume.py",
-    "expected": "旧结果不沿用｜取消后需重测｜补齐两项才交付"
+    "expected": "旧结果不沿用｜取消后需重测｜三项通过才交付"
   },
   "context-pack": {
     "title": "Context Engineering · 上下文工程",
@@ -543,7 +543,7 @@
     "url": "https://agent.wwkq.top/kb/lesson/memory-review/",
     "study": "context-pack",
     "entry": "expiry_evidence.py",
-    "expected": "制度 60 分钟｜源码 30 分钟｜现场先待核实"
+    "expected": "制度 60 分钟｜源码 30 分钟｜现场 待核实 → 30 分钟 → 待核实"
   },
   "delegation": {
     "title": "Multi-Agent 与 Subagent",
@@ -557,14 +557,14 @@
     "url": "https://agent.wwkq.top/kb/lesson/review-merge/",
     "study": "review-merge",
     "entry": "contract.py",
-    "expected": "九份退回，一份进入人工复核"
+    "expected": "16 份退回，1 份进入人工复核"
   },
   "skill-trace": {
     "title": "Skill 系统与按需加载",
     "url": "https://agent.wwkq.top/kb/lesson/skill-trace/",
     "study": "skill-trace",
     "entry": "skills.py",
-    "expected": "发现 1 项，加载 1 次，实际读 2 次，写 0 次"
+    "expected": "发现 1 项，加载 1 次，模拟读取 2 次，写入请求被拒"
   },
   "trial-metrics": {
     "title": "Agent Eval 与 Trace",

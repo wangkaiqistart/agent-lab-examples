@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ConfigDict, ValidationError, BaseModel, Field
 
 
 class Ticket(BaseModel):
@@ -117,7 +117,7 @@ async def main():
     registry = Registry()
     registry.register(Definition("v1", create))
     view = registry.snapshot()
-    print("模型可见工具:", view["create_ticket"].schema()["name"])
+    print("本轮开放", view["create_ticket"].schema()["name"], view["create_ticket"].version)
     runtime = Runtime()
     writer = Access("user-7", frozenset({"ticket:write"}), frozenset({"call-4", "call-5"}))
     guest = Access("user-8", frozenset(), frozenset())
@@ -142,12 +142,10 @@ async def main():
         else:
             assert result["data"] is None
         detail = " " + json.dumps(result["data"], sort_keys=True) if result["data"] else ""
-        print(f"{cid} -> {expected}{detail}")
+        print(f"{cid} {expected} 进入处理器累计 {len(entered)} 次{detail}")
 
     assert entered == ["退款失败", "服务异常"] and len(runtime.audit) == 6
-    print("验收通过: 4 条拒绝路径未进入 handler，内部异常也没有泄漏 Python 堆栈")
-    print("验收通过: 成功结果保留 tool_call_id，旧快照中的停用工具仍被拒绝")
-    print("审计记录数:", len(runtime.audit))
+    print(f"审计 {len(runtime.audit)} 条，处理器执行 {len(entered)} 次，成功创建 1 张工单")
 
 
 if __name__ == "__main__":

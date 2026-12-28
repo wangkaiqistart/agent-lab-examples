@@ -1,73 +1,46 @@
-"""Multi-Agent 编排器——并行执行 + 结果合并 + 故障隔离"""
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait
+import json
+from math import isfinite
+
 
 class MultiAgentOrchestrator:
-    """多 Agent 编排器——并行分派任务、合并结果、故障隔离"""
-
-    def __init__(self, agents: dict[str, "Agent"], merge_llm):
-        """
-        agents: {"代码审查": agent_instance, "安全审查": agent_instance, ...}
-        merge_llm: 用于合并多个 Agent 结果的 LLM
-        """
+    def __init__(self, agents, merge_llm):
         self.agents = agents
         self.merge_llm = merge_llm
 
-    def run_parallel(self, task: str, agent_names: list[str] = None) -> dict:
-        """并行执行——各 Agent 独立完成任务，最后合并结果"""
-        names = list(self.agents) if agent_names is None else agent_names
-        if not names or len(set(names)) != len(names):
-            raise ValueError("请指定不重复的参与者")
-        results = {}
-        errors = {}
+    def run_parallel(self, task, agent_names=None, timeout_sec=30):
+        names = list(self.agents if agent_names is None else agent_names)
+        if not names or len(set(names)) != len(names) or set(names) - self.agents.keys():
+            raise ValueError("请列出已登记且不重复的审查角色")
+        if type(timeout_sec) not in (int, float) or not isfinite(timeout_sec) or timeout_sec < 0:
+            raise ValueError("时限必须是非负有限秒数")
 
-        # 并行启动所有 Agent
-        with ThreadPoolExecutor(max_workers=len(names)) as executor:
-            futures = {
-                executor.submit(self.agents[name].run, task): name
-                for name in names
-            }
-
-            # as_completed 只交出已结束的任务。耗时上限由各请求和工具负责。
-            for future in as_completed(futures):
-                name = futures[future]
+        reports, errors = {}, {}
+        pool = ThreadPoolExecutor(max_workers=min(len(names), 4))
+        try:
+            jobs = {pool.submit(self.agents[key].run, task): key for key in names}
+            done, pending = wait(jobs, timeout=timeout_sec)
+            for job in pending:
+                errors[jobs[job]] = "TimeoutError"
+            for job in done:
+                key = jobs[job]
                 try:
-                    result = future.result()
-                    results[name] = result
-                    print(f"  {name} 完成")
-                except Exception as e:
-                    errors[name] = str(e)
-                    print(f"  反例：{name} 失败: {e}")
+                    report = job.result()
+                    if not isinstance(report, str) or not report.strip():
+                        raise ValueError("没有审查意见")
+                    reports[key] = report
+                except Exception as exc:
+                    errors[key] = type(exc).__name__
+        finally:
+            # 取消还没开始的工作。已在运行的调用需要客户端自己限制耗时。
+            pool.shutdown(wait=False, cancel_futures=True)
 
-        # 没有成功回执时无需调用模型补写报告。
-        merged = self._merge_results(task, results, errors) if results else None
-
-        return {
-            "merged": merged,
-            "individual_results": results,
-            "errors": errors,
-        }
-
-    def _merge_results(self, task: str, results: dict, errors: dict) -> str:
-        """让 LLM 合并多个 Agent 的结果为一份统一输出"""
-        summary = "\n\n".join([
-            f"## {name} 的结果\n{output}"
-            for name, output in results.items()
+        partial = {"individual_results": reports, "errors": errors}
+        if not reports:
+            return {**partial, "merged": None}
+        summary = self.merge_llm.chat([
+            {"role": "system", "content": "标出每个结论的来源和冲突，列出未完成的检查。"},
+            {"role": "user", "content": json.dumps({"task": task, **partial},
+                                                    ensure_ascii=False, sort_keys=True)},
         ])
-
-        if errors:
-            summary += "\n\n## 注意：以下 Agent 执行失败\n"
-            for name, err in errors.items():
-                summary += f"- {name}: {err}\n"
-
-        merge_prompt = f"""原始任务: {task}
-
-以下是多个专业 Agent 各自的分析结果:
-{summary}
-
-请合并为一份统一的审查报告:
-1. 归纳共同发现的问题（避免重复）
-2. 按严重程度排序（严重 → 一般 → 建议）
-3. 标注每个问题来自哪个 Agent
-4. 如果有 Agent 失败，说明该维度的审查未完成"""
-
-        return self.merge_llm.chat([{"role": "user", "content": merge_prompt}])
+        return {**partial, "merged": summary}

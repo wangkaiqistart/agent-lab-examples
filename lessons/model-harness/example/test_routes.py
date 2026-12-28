@@ -31,6 +31,23 @@ PLAN = {
 
 
 class CallTests(TestCase):
+    def test_completed_envelope_requires_completed_messages(self):
+        # 即使前一条消息已经能解析出合法工单，也得先检查整份回执。
+        for status in ("completed", "incomplete", "in_progress", None):
+            with self.subTest(status=status):
+                raw = responses(NORMAL)
+                raw["output"].insert(0, {"type": "reasoning"})
+                raw["output"].append({"type": "message", "status": status, "content": []})
+                provider = FakeOpenAIResponses(raw)
+                run = route_ticket(provider, TICKET)
+                self.assertEqual(len(provider.requests), 1)
+                if status == "completed":
+                    self.assertEqual(run.value.model_dump(), NORMAL)
+                else:
+                    self.assertEqual(run.error, "incomplete")
+                    self.assertIsNone(run.value)
+                    self.assertEqual(run.history[0].request_id, "responses-1")
+
     def test_two_shapes_one_decision(self):
         for adapter, reply in ADAPTERS:
             with self.subTest(adapter=adapter.__name__):

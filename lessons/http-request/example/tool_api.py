@@ -1,8 +1,19 @@
-from fastapi import FastAPI, HTTPException
+from threading import Lock
 from uuid import uuid4
 
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Tool(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")
+
+
 app = FastAPI()
-tools = {}
+tools: dict[str, Tool] = {}
+lock = Lock()
+
 
 @app.middleware("http")
 async def trace(request, call_next):
@@ -10,29 +21,33 @@ async def trace(request, call_next):
     response.headers["X-Request-ID"] = uuid4().hex
     return response
 
+
 @app.get("/tools")
 def list_tools():
-    return list(tools.values())
+    with lock:
+        return list(tools.values())
 
-@app.get("/tools/{tool_name}")
-def get_tool(tool_name: str):
-    if tool_name not in tools:
-        raise HTTPException(404, "工具不存在")
-    return tools[tool_name]
+
+@app.get("/tools/{name}")
+def get_tool(name: str):
+    with lock:
+        if name not in tools:
+            raise HTTPException(404, "工具不存在")
+        return tools[name]
+
 
 @app.post("/tools", status_code=201)
-def register_tool(item: dict):
-    name = item.get("name")
-    if not isinstance(name, str) or not name.strip():
-        raise HTTPException(422, "缺少工具名")
-    name = name.strip()
-    item["name"] = name
-    if name in tools:
-        raise HTTPException(409, "工具已存在")
-    tools[name] = item
-    return item
+def register_tool(item: Tool):
+    with lock:
+        if item.name in tools:
+            raise HTTPException(409, "工具已存在")
+        tools[item.name] = item
+        return item
 
-@app.delete("/tools/{tool_name}")
-def delete_tool(tool_name: str):
-    get_tool(tool_name)
-    return tools.pop(tool_name)
+
+@app.delete("/tools/{name}")
+def delete_tool(name: str):
+    with lock:
+        if name not in tools:
+            raise HTTPException(404, "工具不存在")
+        return tools.pop(name)

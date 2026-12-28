@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [gateway.py](gateway.py)。
 
-运行 `python3 gateway.py`
+在本目录用 Python 3.12+ 运行 `python3 gateway.py`。
 
 预期最后一行输出
 
@@ -14,9 +14,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
+进入 `example/`，安装 `requirements.txt` 中的依赖后运行 `python3 test_registry.py`。预期最后一行是“默认版本 v2，当前运行仍用 v1，模板与请求校验通过”。它没有启动 HTTP 服务，没有写数据库。
 
 - `example/contracts.py`
 - `example/requirements.txt`

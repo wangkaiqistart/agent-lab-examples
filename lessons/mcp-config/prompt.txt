@@ -1,4 +1,4 @@
-模拟两个 MCP Server 都提供 search。Host 从发现结果建立服务限定名索引，调用远端时恢复原始名称。
+模拟 docs 和 orders 两个 MCP Server 都提供 search。Host 从发现结果建立服务限定名索引，调用远端时恢复原始名称。
 对两个服务依次生成不同编号的 tools/call 请求，模拟反序回包。分别检查 JSON-RPC 编号和工具错误标记，拒绝重名和未发现的工具。
 
 使用 Python 3.12 标准库，交付单文件 discover_tools.py。用本地样本和断言验证，不访问外部服务。

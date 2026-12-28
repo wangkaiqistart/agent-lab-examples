@@ -1,30 +1,54 @@
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import isfinite
 import time
+
 import httpx
 
 TRANSIENT = {429, 500, 502, 503, 504}
 
 
-def call_llm_api(send, max_retries=3, *, sleep=time.sleep, delay=None):
+def retry_after(value, now):
+    if value is None:
+        return 0
+    value = value.strip()
+    if value.isascii() and value.isdigit():
+        return int(value)
+    until = parsedate_to_datetime(value)
+    if until.tzinfo is None:
+        raise ValueError("日期需要时区")
+    return max(0, (until - now()).total_seconds())
+
+
+def call_llm_api(send, max_retries=3, *, sleep=time.sleep, delay=None,
+                 clock=time.monotonic, budget=60, now=lambda: datetime.now(timezone.utc)):
     if type(max_retries) is not int or max_retries < 0:
         raise ValueError("重试次数应为非负整数")
+    if type(budget) not in (float, int) or not isfinite(budget) or budget <= 0:
+        raise ValueError("预算应为有限正数")
+    deadline = clock() + budget
     for attempt in range(max_retries + 1):
         try:
             response = send()
             response.raise_for_status()
-            return response.json()
         except (httpx.TimeoutException, httpx.ConnectError, httpx.HTTPStatusError) as exc:
-            headers = {}
+            hint = None
             if isinstance(exc, httpx.HTTPStatusError):
                 if exc.response.status_code not in TRANSIENT:
                     raise
-                headers = exc.response.headers
+                hint = exc.response.headers.get("Retry-After")
             if attempt == max_retries:
                 raise RuntimeError(f"请求 {attempt + 1} 次仍未成功") from exc
-            wait = delay(attempt) if delay else 2 ** attempt
-            # 练习约定 Retry-After 以整秒给出。其他形式交给调用方处理。
-            hint = headers.get("Retry-After")
-            if hint is not None:
-                if not hint.isascii() or not hint.isdigit():
-                    raise RuntimeError("需单独解析 Retry-After") from exc
-                wait = max(wait, int(hint))
+            try:
+                minimum = retry_after(hint, now)
+            except (TypeError, ValueError, OverflowError):
+                raise RuntimeError("无法读取 Retry-After") from exc
+            local = delay(attempt) if delay else 2 ** attempt
+            wait = max(minimum, local)
+            if clock() + wait >= deadline:
+                raise RuntimeError("预算不足以再次请求") from exc
             sleep(wait)
+            if clock() >= deadline:
+                raise RuntimeError("等待后已无预算") from exc
+        else:
+            return response.json()

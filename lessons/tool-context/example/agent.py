@@ -1,7 +1,6 @@
-"""Agent 核心循环 —— LLM + Context + Tool 三者的工程整合"""
 import json
-from datetime import datetime
-from openai import OpenAI
+from strict_json import load_action
+
 
 class ToolRegistry:
     def __init__(self):
@@ -20,127 +19,101 @@ class ToolRegistry:
     def execute(self, name, params, allowed):
         if name not in allowed or name not in self.entries or not isinstance(params, dict):
             return {"status": "rejected"}
+        if name == "read":
+            target = params.get("name")
+            if set(params) != {"name"} or not isinstance(target, str) or not target.strip():
+                return {"status": "rejected"}
         try:
             return {"status": "ok", "value": self.entries[name][0](**params)}
-        except (TypeError, ValueError, KeyError) as exc:
+        except (TypeError, ValueError, KeyError, TimeoutError) as exc:
             return {"status": "error", "reason": type(exc).__name__}
 
 class Agent:
-    """一个完整的 Agent 实现，展示 LLM/Context/Tool 的实际协作"""
-
-    def __init__(self, name: str, llm_config: dict, registry: ToolRegistry, client=None):
-        self.name = name
-        self.allowed = set()
+    def __init__(self, name, llm_config, registry, client=None):
         options = dict(llm_config)
-        options.pop("default_model", None)
-        self.llm = client or OpenAI(**options)
-        self.registry = registry
-        self.model = llm_config.get("default_model", "deepseek-chat")
+        self.model = options.pop("default_model", "demo")
+        if client is None:
+            from openai import OpenAI
+            client = OpenAI(**options)
+        self.name, self.llm, self.registry = name, client, registry
+        self.memory = {}
+        self.history = []
+        self.allowed = set()
+        self.rules = ""
 
-        # Context 组件
-        self.system_prompt = ""
-        self.history: list[dict] = []
-        self.memory: dict = {}
+    def configure(self, system_prompt, tools_category=None):
+        menu = self.registry.get_for_llm(tools_category)
+        self.allowed = {tool["name"] for tool in menu}
+        self.rules = (
+            f"{system_prompt}\n可用工具 {json.dumps(menu, ensure_ascii=False)}\n"
+            '每次只返回 {"tool":"read","params":{"name":"guide"}} '
+            '或 {"done":true,"summary":"摘要"}。'
+        )
 
-    def configure(self, system_prompt: str, tools_category: str = None):
-        """配置 Agent——设定行为规则和可用工具"""
-        tool_list = self.registry.get_for_llm(tools_category)
-        self.allowed = {item["name"] for item in tool_list}
-        self.system_prompt = f"""{system_prompt}
-
-## 可用工具
-{json.dumps(tool_list, ensure_ascii=False, indent=2)}
-
-## 调用格式
-需要工具时输出:
-{{"tool":"工具名","params":{{"参数":"值"}}}}
-任务完成时输出：
-{{"done":true,"summary":"完成摘要"}}
-"""
-
-    def run(self, task: str, max_steps: int = 10) -> dict:
-        """执行任务——返回完整的执行轨迹"""
+    def run(self, task, max_steps=10, *, target="guide", char_limit=12000):
         messages = [
-            {"role": "system", "content": self.system_prompt},
-            # 注入记忆
-            {"role": "system", "content": f"[记忆]\n{json.dumps(self.memory, ensure_ascii=False)}"},
+            {"role": "system", "content": self.rules},
+            {"role": "user", "content": "偏好数据 " + json.dumps(self.memory, ensure_ascii=False)},
             {"role": "user", "content": task},
         ]
-
         self.history = messages
-        trace = []  # 记录每一步做了什么——调试用
+        trace = []
+        evidence = None
 
-        for step in range(max_steps):
-            # ===== LLM 推理 =====
-            if self._token_count(messages) > 100000:
-                messages[:] = self._compress_history(messages)
-                if self._token_count(messages) > 100000:
-                    return {"status": "budget_exceeded", "steps": step, "trace": trace}
-            resp = self.llm.chat.completions.create(
-                model=self.model, messages=messages, temperature=0,
+        def stop(status, steps, **extra):
+            return {"status": status, "steps": steps, "trace": trace, **extra}
+
+        for step in range(1, max_steps + 1):
+            # 第一个动作前先检查原始任务，后续只按完整的请求和结果成对裁剪。
+            while sum(len(m["content"]) for m in messages) > char_limit:
+                if len(messages) <= 5:
+                    return stop("budget_exceeded", step - 1)
+                del messages[3:5]
+            response = self.llm.chat.completions.create(
+                model=self.model, messages=list(messages), temperature=0
             )
-            choice = resp.choices[0] if resp.choices else None
-            # 这里约定工具请求也是纯文本 JSON，只有正常结束的文本可以解析。
+            choice = response.choices[0] if response.choices else None
             if (not choice or choice.finish_reason != "stop"
                     or getattr(choice.message, "refusal", None)
                     or getattr(choice.message, "tool_calls", None)):
-                return {"status": "incomplete", "steps": step + 1, "trace": trace}
-            content = choice.message.content or ""
+                return stop("incomplete", step)
 
-            # ===== 尝试解析工具调用或完成信号 =====
-            tool_call = self._parse_response(content)
+            content = choice.message.content
+            action = self._parse_response(content)
+            if action["type"] == "unknown":
+                return stop("invalid_response", step)
+            if action["type"] == "done":
+                if evidence is None:
+                    return stop("unverified", step)
+                return stop("ok", step, result=action["summary"], evidence=evidence)
 
-            if tool_call["type"] == "unknown":
-                return {"status": "invalid_response", "steps": step + 1, "trace": trace}
-            if tool_call["type"] == "done":
-                # 这个练习要求至少一次查询成功。实际验收还要比对目标和返回值。
-                if not any(item.get("status") == "ok" for item in trace):
-                    return {"status": "unverified", "steps": step + 1, "trace": trace}
-                trace.append({"step": step, "action": "done", "result": tool_call["summary"]})
-                return {
-                    "status": "ok",
-                    "result": tool_call["summary"],
-                    "steps": step + 1,
-                    "trace": trace,
-                }
+            name, args = action["name"], action["params"]
+            row = {"step": step, "tool": name, "params": args}
+            if len(trace) >= 2 and all(
+                item["tool"] == name and item["params"] == args for item in trace[-2:]
+            ):
+                trace.append({**row, "status": "skipped"})
+                return stop("repeated", step)
 
-            if tool_call["type"] == "tool":
-                tool_name = tool_call["name"]
-                params = tool_call["params"]
-
-                # 第三次相同请求在执行前拦截，不让工具多跑一次。
-                request = {"step": step, "tool": tool_name, "params": params}
-                if self._is_stuck([*trace, request]):
-                    trace.append({**request, "status": "skipped"})
-                    return {"status": "repeated", "steps": step + 1, "trace": trace}
-
-                # ===== 工具执行（通过 Registry 统一管理） =====
-                result = self.registry.execute(tool_name, params, self.allowed)
-                trace.append({
-                    "step": step, "tool": tool_name,
-                    "params": params, "status": result["status"],
-                })
-
-                # ===== 结果回传（更新 Context） =====
-                messages.append({"role": "assistant", "content": content})
-                messages.append({
-                    "role": "user",
-                    "content": "[工具观察] " + json.dumps(result, ensure_ascii=False),
-                })
-
-                if result["status"] != "ok":
-                    return {"status": result["status"], "steps": step + 1, "trace": trace}
-
-        return {
-            "status": "max_steps_reached",
-            "steps": max_steps,
-            "trace": trace,
-        }
+            result = self.registry.execute(name, args, self.allowed)
+            trace.append({**row, **result})
+            if result["status"] != "ok":
+                return stop(result["status"], step)
+            value = result["value"]
+            if name == "read" and args == {"name": target}:
+                # 这项任务必须读到指定文档，其他查询的成功不能代替它。
+                if not isinstance(value, str) or not value.strip():
+                    return stop("unverified", step)
+                evidence = value
+            messages.extend([
+                {"role": "assistant", "content": content},
+                {"role": "user", "content": "工具观察 " + json.dumps(value, ensure_ascii=False)},
+            ])
+        return stop("max_steps_reached", max_steps)
 
     def _parse_response(self, content: str) -> dict:
-        """解析 LLM 输出——工具调用 or 完成"""
         try:
-            data = json.loads(content)
+            data = load_action(content)
             if not isinstance(data, dict):
                 return {"type": "unknown"}
             if set(data) == {"done", "summary"} and data["done"] is True:
@@ -153,23 +126,3 @@ class Agent:
         except (TypeError, ValueError):
             pass
         return {"type": "unknown", "content": content}
-
-    def _token_count(self, messages: list[dict]) -> int:
-        """粗略 Token 计数"""
-        return sum(len(m["content"]) // 2 for m in messages)
-
-    def _compress_history(self, messages: list[dict]) -> list[dict]:
-        """压缩长对话——保留 System + 最近几轮"""
-        # 固定保留规则、记忆、原任务，再取最近的四组请求和观察。
-        return messages[:3] + messages[3:][-8:]
-
-    def _is_stuck(self, trace: list[dict]) -> bool:
-        """检测是否陷入重复循环"""
-        if len(trace) < 3:
-            return False
-        recent = trace[-3:]
-        return all(
-            t.get("tool") == recent[0].get("tool")
-            and t.get("params") == recent[0].get("params")
-            for t in recent
-        )

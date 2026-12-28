@@ -1,4 +1,4 @@
-实现一个 LLMPool，用 asyncio.Semaphore 限制同时运行的请求数。让固定的异步函数代替 HTTP 服务，混入一次失败。
-限制值必须是正整数。验证并发峰值不超过 2、结果按输入顺序返回、失败后资源被释放，并能继续接收新请求。
+实现 LLMPool(limit)，用 asyncio.Semaphore 限制同时运行的请求数，拒绝零、负数、布尔值和非整数。call(prompt) 等一次 asyncio.sleep(0)，普通输入返回大写，slow 抛 TimeoutError。只用本地函数模拟，不调 HTTP。
+按顺序提交 a、slow、b、c，用 gather 保留每项结果。断言峰值 2、第二项超时，其余依次为 A、B、C，计数归零且还能提交 d。增加单名额和无效上限测试。用 python3 async_pool.py 运行，末行输出“并发峰值 2｜成功 3 次｜失败 1 次”。
 
 使用 Python 3.12 标准库，交付单文件 async_pool.py。用本地样本和断言验证，不访问外部服务。

@@ -10,6 +10,7 @@ observed = [("查看差异", "diff", True, "D1"), ("定位定义", "read", True,
 
 
 def evaluate(rows):
+    rows = list(rows)
     by_task = {task: result for task, *result in rows}
     if len(by_task) != len(rows) or by_task.keys() != gold.keys():
         raise ValueError("题目不全、重复或未知")
@@ -34,16 +35,22 @@ assert evaluate(observed[::-1]) == evaluate(observed)
 same_id = observed.copy()
 same_id[3] = ("核对规则", "read", False, "R4")
 assert evaluate(same_id)[4] == 3  # 引用编号对了，内容依然不能证明结论。
-for bad in (observed[:-1], observed + observed[:1]):
+unknown = [("陌生题", "diff", True, "D1"), *observed[1:]]
+for bad in (observed[:-1], observed + observed[:1], unknown):
     try:
         evaluate(bad)
     except ValueError:
         continue
     raise AssertionError("题集校验失效")
 
+
 def ratio(n, total):
     return f"{n}/{total}" if total else "未知"
 
+
 assert ratio(0, 0) == "未知"
 assert (done, tools, unsupported, claims, correct, citations) == (3, 4, 1, 4, 3, 4)
-print(f"任务 {ratio(done,len(gold))}｜工具 {ratio(tools,len(gold))}｜无依据 {ratio(unsupported,claims)}｜引用 {ratio(correct,citations)}")
+print(
+    f"任务 {ratio(done, len(gold))}｜工具 {ratio(tools, len(gold))}｜"
+    f"无依据 {ratio(unsupported, claims)}｜引用 {ratio(correct, citations)}"
+)

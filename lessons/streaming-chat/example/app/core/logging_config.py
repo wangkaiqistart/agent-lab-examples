@@ -1,37 +1,21 @@
-# app/core/logging_config.py
-"""structlog 日志配置——结构化日志输出"""
-import structlog
 import logging
+import structlog
 
-def setup_logging(level: str = "INFO", is_development: bool = True):
-    """配置结构化日志"""
+def public_fields(logger, method, row):
+    fields = ("event", "level", "timestamp", "request_id", "method", "elapsed_ms",
+              "status", "chunks", "models", "reason")
+    return {key: row[key] for key in fields if key in row}
 
-    # 配置底层标准库
-    logging.basicConfig(
-        level=getattr(logging, level.upper()),
-        format="%(message)s",
-    )
-
-    # 配置 structlog
-    processors = [
-        structlog.contextvars.merge_contextvars,
-        structlog.stdlib.add_log_level,           # 添加日志级别
-        structlog.stdlib.add_logger_name,         # 添加 logger 名
-        structlog.processors.TimeStamper(fmt="iso"),  # 时间戳
-        structlog.processors.format_exc_info,     # 异常信息格式化
-    ]
-
-    if is_development:
-        # 开发环境：人类友好的彩色输出
-        processors.append(structlog.dev.ConsoleRenderer())
-    else:
-        # 生产环境：JSON 格式，方便日志采集系统处理
-        processors.append(structlog.processors.JSONRenderer())
-
+def setup_logging(level, development):
+    logging.basicConfig(format="%(message)s", level=level)
+    # 应用开启 DEBUG 时，不连带开启第三方客户端的请求详情。
+    for name in ("openai", "httpx", "httpx2", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    renderer = structlog.dev.ConsoleRenderer(colors=False) if development else structlog.processors.JSONRenderer()
     structlog.configure(
-        processors=processors,
-        wrapper_class=structlog.stdlib.BoundLogger,
-        context_class=dict,
         logger_factory=structlog.stdlib.LoggerFactory(),
-        cache_logger_on_first_use=True,
+        wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, level)),
+        processors=[structlog.contextvars.merge_contextvars,
+                    structlog.processors.TimeStamper(fmt="iso"),
+                    structlog.processors.add_log_level, public_fields, renderer],
     )

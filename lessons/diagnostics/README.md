@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [probe_service.py](probe_service.py)。
 
-运行 `python3 probe_service.py`
+在本目录用 Python 3.12+ 运行 `python3 probe_service.py`。
 
 预期最后一行输出
 
@@ -14,16 +14,14 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
-
-运行 `python3 test_health.py` 检查依赖故障与恢复。若要启动独立服务，按 `app/core/config.py` 设置 `DATABASE_URL` 与 `REDIS_URL`，再执行 `python3 -m uvicorn app.main:app`。
+在 `example/` 创建 Python 3.12 虚拟环境并安装 `requirements.txt`，运行 `python3 test_health.py`。测试用 SQLite 和缓存替身，不读取真实模型。手动启动时将 `.env.example` 复制为 `.env`，只填本机实验用的异步 SQLAlchemy 地址 `DATABASE_URL` 和缓存地址 `REDIS_URL`，运行 `python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log`。按 Ctrl+C 停止。
 
 - `example/app/core/logging_config.py`
 - `example/app/core/config.py`
+- `example/.env.example`
+- `example/.gitignore`
 - `example/app/api/health.py`
-- `example/app/main.py`
-- `example/app/__init__.py`
 - `example/requirements.txt`
+- `example/app/__init__.py`
+- `example/app/main.py`
 - `example/test_health.py`

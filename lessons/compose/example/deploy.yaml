@@ -1,0 +1,5 @@
+services:
+  api:
+    mem_limit: 512m
+    cpus: "1.0"
+    restart: on-failure

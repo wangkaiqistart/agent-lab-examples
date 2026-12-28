@@ -14,7 +14,8 @@ def resume(source, cursor, saved):
         key = (*source, seq)
         # dict.get 的默认参数会提前求值，命中窗口时不要顺手读取归档。
         entry = events[key] if key in events else saved.get(key)
-        if entry is None:
+        # 练习已知每个序号的预期事件。键存在，也要核对内容。
+        if not isinstance(entry, str) or entry != timeline[seq - 1]:
             return "暂停", result
         result.append(entry)
     return "已接续", result
@@ -36,6 +37,8 @@ for event in recovered:
         rules.add("新规则")
 assert rules == {"新规则"}
 assert resume(identity, 1, {})[0] == "暂停"
+for wrong in ("", " ", 2, "C 新规则有效", "B 旧规则仍有效"):
+    assert resume(identity, 1, {(*identity, 2): wrong}) == ("暂停", [])
 assert resume(identity, 1, {("thread-7", "run-2", 2): "错误来源"})[0] == "暂停"
 assert resume(identity, 2, {}) == ("已接续", ["C 新规则有效", "D 报告草稿"])
 assert resume(identity, 4, {}) == ("已接续", [])

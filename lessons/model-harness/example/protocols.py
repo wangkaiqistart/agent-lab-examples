@@ -140,6 +140,9 @@ class FakeOpenAIResponses(OfflineAdapter):
                 continue
             if item["type"] != "message":
                 return ModelResult(status, error_code="non_text")
+            # 外层已结束的样本也可能混有未完成的消息，不能提交已读到的半份结果。
+            if item.get("status", "completed") != "completed":
+                return ModelResult(status, error_code="incomplete")
             for part in item["content"]:
                 if part["type"] == "refusal":
                     return ModelResult(status, error_code="refusal")

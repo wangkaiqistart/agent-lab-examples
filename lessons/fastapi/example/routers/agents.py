@@ -1,81 +1,52 @@
-from fastapi import APIRouter, HTTPException, Depends, Query
+from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from dependencies import get_db
+from db import FakeDB
 from models import (
-    CreateAgentRequest,
-    UpdateAgentRequest,
-    AgentResponse,
-    AgentListResponse,
+    AgentListResponse, AgentResponse, AgentStatus, CreateAgentRequest, UpdateAgentRequest,
 )
-from dependencies import verify_api_key, get_db
 
-router = APIRouter(prefix="/agents", tags=["Agents"])
+router = APIRouter(prefix="/agents", tags=["配置"])
+Database = Annotated[FakeDB, Depends(get_db)]
+AgentId = Annotated[int, Path(gt=0)]
 
-@router.post("/", response_model=AgentResponse, status_code=201)
-async def create_agent(
-    request: CreateAgentRequest,
-    # 如需鉴权，可给整个 router 设置 dependencies=[Depends(verify_api_key)]。
-    db=Depends(get_db),
-):
-    """创建一个新的 Agent"""
-    return db.create(request.model_dump())
+def require_record(row):
+    if row is None:
+        raise HTTPException(404, detail="指定的 Agent 不存在")
+    return row
 
-@router.get("/", response_model=AgentListResponse)
+@router.post("/", status_code=201, response_model=AgentResponse)
+async def create_agent(body: CreateAgentRequest, db: Database):
+    return db.create(body.model_dump())
+
+@router.get("/", summary="筛选配置并分页", response_model=AgentListResponse)
 async def list_agents(
-    page: int = Query(default=1, ge=1),
+    db: Database, status: AgentStatus | None = None,
+    search: str = Query(default="", max_length=200),
     page_size: int = Query(default=20, ge=1, le=100),
-    status: str | None = Query(default=None),
-    search: str = Query(default=""),
-    db=Depends(get_db),
+    page: int = Query(default=1, ge=1),
 ):
-    """获取 Agent 列表（支持分页、筛选、搜索）"""
-    all_agents = db.list_all()
+    term = search.strip().casefold()
+    matches = [
+        row for row in db.list_all()
+        if (status is None or row["status"] == status)
+        and any(term in row[field].casefold() for field in ("name", "description"))
+    ]
+    first = (page - 1) * page_size
+    return {"items": matches[first:first + page_size], "total": len(matches),
+            "page": page, "page_size": page_size}
 
-    # 筛选
-    if status:
-        all_agents = [a for a in all_agents if a.get("status") == status]
-    if search:
-        all_agents = [
-            a for a in all_agents
-            if search.lower() in a.get("name", "").lower()
-            or search.lower() in a.get("description", "").lower()
-        ]
+@router.get("/{agent_id}", summary="按编号读配置", response_model=AgentResponse)
+async def get_agent(agent_id: AgentId, db: Database):
+    return require_record(db.get(agent_id))
 
-    # 分页
-    total = len(all_agents)
-    start = (page - 1) * page_size
-    end = start + page_size
-    items = all_agents[start:end]
-
-    return AgentListResponse(
-        total=total,
-        page=page,
-        page_size=page_size,
-        items=items,
-    )
-
-@router.get("/{agent_id}", response_model=AgentResponse)
-async def get_agent(agent_id: int, db=Depends(get_db)):
-    """获取单个 Agent"""
-    agent = db.get(agent_id)
-    if agent is None:
-        raise HTTPException(status_code=404, detail=f"Agent {agent_id} 不存在")
-    return agent
-
-@router.patch("/{agent_id}", response_model=AgentResponse)
-async def update_agent(
-    agent_id: int,
-    request: UpdateAgentRequest,
-    db=Depends(get_db),
-):
-    """部分更新 Agent —— 只更新传入的字段"""
-    agent = db.update(agent_id, request.model_dump(exclude_unset=True))
-    # exclude_unset=True → 只序列化"用户传了的"字段，不传的不会被覆盖
-    if agent is None:
-        raise HTTPException(status_code=404, detail=f"Agent {agent_id} 不存在")
-    return agent
+@router.patch("/{agent_id}", summary="只修改传入的字段，不接受 null", response_model=AgentResponse)
+async def update_agent(agent_id: AgentId, body: UpdateAgentRequest, db: Database):
+    changes = body.model_dump(exclude_unset=True, mode="json")
+    return require_record(db.update(agent_id, changes))
 
 @router.delete("/{agent_id}")
-async def delete_agent(agent_id: int, db=Depends(get_db)):
-    """删除 Agent"""
+async def delete_agent(agent_id: AgentId, db: Database):
     if not db.delete(agent_id):
-        raise HTTPException(status_code=404, detail=f"Agent {agent_id} 不存在")
-    return {"ok": True, "message": f"Agent {agent_id} 已删除"}
+        raise HTTPException(404, detail="指定的 Agent 不存在")
+    return {"ok": True, "message": f"已删除 Agent {agent_id}"}

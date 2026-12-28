@@ -1,5 +1,6 @@
 ## 1. 分步实现提示词
 
-用 asyncio 和 httpx 实现可注入客户端的 LLMPool。call 接收一条提示词，call_batch 保留输入顺序。用信号量限制在途请求，最多重试两次。
-429 按 Retry-After 等待，支持秒数和 HTTP 日期。等待时释放名额，其他错误按原状态抛出。客户端由创建者关闭。
-用 MockTransport 验证一次限流后成功、连续失败、返回乱序和并发峰值。不要访问真实模型。
+在新目录用 Python 3.12、asyncio 和 httpx>=0.27,<1 实现 llm_pool.py、test_pool.py 和 requirements.txt。不连接外部服务，用 HTTPX MockTransport 观察 POST /chat 的 JSON {"prompt":"A"}，成功响应 {"reply":"A完成"}。
+先做 LLMPool(client, max_concurrent=5, *, sleep=asyncio.sleep)，客户端由外部关闭。并发上限为正整数，拒绝布尔值。call(prompt) 返回两端去空白后的非空正文，缺失或空白抛 ValueError。call_batch(prompts) 只处理有限的小批量输入，结果按输入顺序。空输入、生成器产出一项后抛错都不得发出请求，输入异常原样传出。批次出错时取消并等待其余任务，再向外抛出原错。
+再限制在途请求。仅 429 最多额外重试两次。Retry-After 支持整秒和带时区的 HTTP 日期，过期按零秒，缺省为一秒。格式无效、重试耗尽和其他 HTTP 错误直接抛 HTTPStatusError。等待时释放信号量，注入等待函数记录秒数，整个测试用 asyncio.wait_for 或 timeout 限时。
+运行 python3 llm_pool.py，验证一个名额下的发出顺序 A、B、A，返回顺序 A、B。运行 python3 test_pool.py，验证两名额峰值、连续三次 429 只等两次、401 和 503 各请求一次、空回复、非法上限、批次失败后清理、取消后名额可复用。输出源文件与实测记录。

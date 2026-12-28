@@ -11,10 +11,11 @@ def signing_key():
 def issue(subject, role, seconds=300):
     # 只有已认证的服务端身份才能进入这一步。
     now = datetime.now(timezone.utc)
-    claims = {"sub": subject, "role": role, "iat": now,
+    claims = {"iss": "local-id", "aud": "orders", "sub": subject, "role": role, "iat": now,
               "exp": now + timedelta(seconds=seconds)}
     return jwt.encode(claims, signing_key(), algorithm="HS256")
 
 def verify(value):
     return jwt.decode(value, signing_key(), algorithms=["HS256"],
-                      options={"require": ["exp", "iat", "sub", "role"]})
+                      issuer="local-id", audience="orders",
+                      options={"require": ["iss", "aud", "exp", "iat", "sub", "role"]})

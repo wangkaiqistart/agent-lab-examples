@@ -4,7 +4,7 @@
 
 先读 [实现提示词](prompt.txt)，再对照 [host.py](host.py)。
 
-运行 `python3 host.py`
+在本目录用 Python 3.12+ 运行 `python3 host.py`。
 
 预期最后一行输出
 
@@ -16,9 +16,7 @@
 
 ## 配套工程
 
-在解压后的 `example/` 目录中操作。
-
-建议新建 Python 3.12 虚拟环境，激活后运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
+在 `example/` 目录下新建并激活 Python 3.12 虚拟环境，运行 `python3 -m pip install -r requirements.txt`。首次安装需访问软件源。
 
 在 `example/` 运行 `python3 host.py`，再运行 `python3 -m unittest -v`。第一条命令通过本机标准输入输出连接另一个进程。第二条用预设回执验证模型接口和调用顺序。两者默认都跳过真实模型。
 

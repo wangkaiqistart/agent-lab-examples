@@ -1,35 +1,36 @@
-from fastapi import FastAPI, Request
+import logging
+from time import perf_counter
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from dependencies import verify_api_key
 from routers import agents_router
-import time
 
-app = FastAPI(
-    title="AI Agent 管理 API",
-    description="一个 CRUD 示例，管理 AI Agent 的创建、查询、更新、删除",
-    version="0.1.0",
-)
+def create_app(*, protected=False):
+    api = FastAPI(title="Agent 配置管理")
+    checks = [Depends(verify_api_key)] if protected else []
+    api.include_router(agents_router, dependencies=checks)
+    api.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173"],
+        allow_headers=["Content-Type", "X-API-Key"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    )
 
-# CORS 配置
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # 本地前端示例
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    @api.middleware("http")
+    async def measure(request: Request, call_next):
+        start = perf_counter()
+        response = await call_next(request)
+        elapsed = (perf_counter() - start) * 1000
+        response.headers["X-Elapsed-Ms"] = f"{elapsed:.3f}"
+        logging.getLogger("uvicorn.error").info(
+            "%s %s %s %.3fms", request.method, request.url.path, response.status_code, elapsed
+        )
+        return response
 
-# 请求日志中间件
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    start = time.perf_counter()
-    response = await call_next(request)
-    elapsed = time.perf_counter() - start
-    print(f"{request.method} {request.url.path} → {response.status_code} ({elapsed:.3f}s)")
-    return response
+    @api.get("/health")
+    async def health():
+        return {"status": "healthy"}
 
-# 挂载路由
-app.include_router(agents_router)
+    return api
 
-@app.get("/health")
-async def health():
-    """健康检查接口（部署时用于检测服务是否存活）"""
-    return {"status": "healthy"}
+app = create_app()

@@ -29,6 +29,8 @@ it('下一轮确实读到同一编号的搜索结果', async () => {
   const driver = recorded([
     reply(call('search_code', { query: 'login' }, { id: 'search-A' })),
     (ctx) => {
+      const result = ctx.messages.find((m) => m.role === 'toolResult' && m.toolCallId === 'search-A');
+      expect(result).toMatchObject({ details: { id: 'search-A', code: 'OK' } });
       received = ctx.messages.some(
         (m) =>
           m.role === 'toolResult' &&

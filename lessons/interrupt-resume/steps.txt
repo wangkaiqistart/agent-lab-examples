@@ -4,12 +4,12 @@
 1. 在 release_pipeline/demos/01_minimal 下分别用 state.py、nodes.py、graph.py、app.py 保存状态、节点、图和命令行。提供 requirements.txt 和 tests/test_minimal.py。
 2. 用 TypedDict 记录 ticket_id、service、version、checks_passed、stages_completed、outcome、report_path。启动时验证工单号只含字母数字、下划线和短横线。用 InMemorySaver 和工单号区分运行。
 3. 在 intake 里模拟构建、单测、安全扫描、依赖审计。通过后顺序连到 deploy_staging、smoke_test、canary_10、canary_50、canary_100、finalize。第一版只用普通边，不加审批和回边。
-4. python app.py 通过 ainvoke 运行一张样例工单，最后落盘 reports/工单号.json。测试检查四项通过、outcome 为 released、报告可读，阶段恰好依次为 staging、smoke、canary_10、canary_50、canary_100。补非法编号测试。报告和注释写清哪些操作属于模拟。
+4. python app.py 用 astream 和 stream_mode="updates" 运行一张样例工单，最后落盘 reports/工单号.json。测试检查四项通过、outcome 为 released、报告可读，阶段恰好依次为 staging、smoke、canary_10、canary_50、canary_100。补非法编号测试。报告和注释写清哪些操作属于模拟。
 后续版本都在 release_pipeline/demos 下各建目录，保留旧版及其测试。每一步提供启动命令、依赖和可独立运行的 pytest 测试。
 
 ## 2. 分步实现提示词
 
-将上一步的实现复制到 02_routing，保留发布和报告部分，只改受理后的路线。
+将 01_minimal 的实现复制到同级 02_routing，保留发布和报告部分，只改受理后的路线。
 用 classify_change 读 patch_diff 并写 change_level。优先在忽略大小写后检查 auth、payment、password、token，命中任何一个就选 H。其余超过 800 个字符选 M，剩下选 L。
 让 route_by_level 返回 Literal["L", "M", "H"]，用 add_conditional_edges 映射到 approval_auto_L、approval_lead_M、approval_dual_H。三条分支分别模拟 0、1、2 人批准，将人数写到 approver_count 后接回 deploy_staging。
 用短变更、800 字、801 字、1200 字和含 auth token 的长变更逐一检查等级、人数和完整阶段。审批只是占位，不在这里假装有人作过决定。
@@ -24,20 +24,20 @@ intake 生成一条含四个不同调用编号的 AIMessage。ToolNode 执行，
 
 ## 4. 分步实现提示词
 
-继承 03_toolnode，创建 04_hitl。用 langgraph-checkpoint-sqlite==3.2.0 的 SqliteSaver 连接本地文件。每次进程退出正常关闭连接。用同一工单的 thread_id 和文件恢复，不能在恢复时重新提交初始输入。
-在 app.py 提供 submit 工单 服务 版本 变更、status 工单、approve 工单 决定 经办人 意见。入口按预置身份表核实经办人权限、当前节点、工单和版本，演示用 alice 对应 tech_lead。不要把传入用户名当成生产认证。
+继承 03_toolnode，创建 04_hitl。用 langgraph-checkpoint-sqlite==3.2.0 的 SqliteSaver 连接本地文件，命令行改用同步 invoke 和 get_state。每次进程退出正常关闭连接。用同一工单的 thread_id 和文件恢复，不能在恢复时重新提交初始输入。
+在 app.py 提供 submit 工单 服务 版本 变更、status 工单、approve 工单 决定 经办人 意见。入口按预置身份表核实经办人权限、当前节点、工单和版本，演示用 alice 对应 tech_lead，sue 对应 security。不要把传入用户名当成生产认证。
 中风险节点 approval_m 发出 INT-1。高风险依次在 approval_h_lead、approval_h_security 发出 INT-2A、INT-2B。每个节点用 interrupt 暂停，Command(resume=...) 传回答复。暂停前不做写操作。低风险仍自动放行。
-只允许 approve、reject。逐票保存角色、版本、审批点和动作，同一版本同一角色不能重复提交。缺票只能等待，任何拒绝都立即终止，拒绝后补一张同意票也不能部署。
-验证独立进程的提交、查看和恢复。检查 get_state().next、interrupts 和票据，覆盖双审、拒绝、越权、错工单和重放。断言未获批时预发调用数为零。
+这个阶段只允许 approve、reject。逐票保存角色、版本、审批点和动作，同一版本同一角色不能重复提交。缺票只能等待，任何拒绝都立即终止，拒绝后补一张同意票也不能部署。
+验证独立进程的提交、查看和恢复。拒绝后尝试再批、同意后再拒，两种顺序都要核实预发次数为零。检查 get_state().next、interrupts 和票据，覆盖双审、拒绝、越权、错工单和重放。断言未获批时预发调用数为零。
 
 ## 5. 分步实现提示词
 
-在 05_loops 继承 04_hitl。模拟 deploy 和 query_metrics，新增审批修订、灰度回滚两条回边。两者分别设置上限和计数，不能共用一个重试次数。
-1. 记录 version、revision_count、role、action。只汇总当前版本、本次修订的必需角色。中风险需要 tech_lead，高风险还需 security。缺票、重复、拒绝、非法动作和旧版本票不得放行，不允许只检查最后一票。
+复制 04_hitl 为 05_loops。允许审批人追加 revise 决定，给 sam 分配 sre 角色。模拟 deploy 和 query_metrics，新增审批修订、灰度回滚两条回边。两者分别设置上限和计数，不能共用一个重试次数。
+1. 记录 version、revision_count、role、action。恢复请求显式带上版本和修订号。只汇总当前版本、本次修订的必需角色。中风险需要 tech_lead，高风险还需 security。缺票、重复、拒绝、非法动作和旧版本票不得放行，不允许只检查最后一票。
 2. revise 时先检查 max_revisions。还有预算就递增 revision_count，清空本轮检查后回到 intake。历史审计保留。预算用尽则 outcome 为 incomplete。
-3. 预发后按 canary_cursor 推进 10%、50%、100%。每次在 canary_step 用 INT-3-阶段 请求 sre 决定 approve 或 abort。批准后才执行部署，恢复重放不能多推进一次。monitor_window 记录指标样本。
-4. 指标异常时 auto_rollback 实际回退并记入 rolled_back:阶段。若本次回退次数仍在 max_rollbacks 内，重新申请同一阶段，否则停止并返回 rolled_back。禁止将未观测判作健康。
-5. 测试修订后再次等待、上限 1 时第二次修订停止、两票先拒后批的零部署、正常三次灰度、第一次指标异常后重试成功、零重试预算时回退一次即停止。输出最终路径、计数和阶段列表。
+3. 预发后先跑冒烟，失败时走有预算的修订路径。成功后按 canary_cursor 推进 10%、50%、100%。每次在 canary_step 用 INT-3-阶段 请求 sre 决定 approve 或 abort。批准后才执行部署，恢复重放不能多推进一次。monitor_window 记录指标样本。
+4. 指标异常时 auto_rollback 实际回退并记入 rolled_back:阶段。追加回滚记录并将 canary_cursor 退回一档。若累计 rollback_count 严格小于 max_rollbacks，重新申请同一阶段，否则停止并返回 rolled_back。禁止将未观测判作健康。
+5. 测试修订后再次等待、上限 1 时第二次修订停止、先拒后批和先批后拒均零部署、修订后提交旧批准仍零部署、正常三次灰度、第一次指标异常后重试成功、零重试预算时回退一次即停止。输出最终路径、计数和阶段列表。
 
 ## 6. 分步实现提示词
 

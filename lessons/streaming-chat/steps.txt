@@ -1,8 +1,8 @@
 ## 1. 分步实现提示词
 
-从空目录用 Python 3.12、FastAPI、Pydantic 2、异步 OpenAI Python 客户端和 structlog 实现一个可本机回放的聊天 API。不需要模型密钥。提供 requirements.txt 并固定实测依赖。
-1. 创建 app/main.py、config.py、models/schemas.py、routers/{chat,models,health}.py、services/llm_client.py、core/logging_config.py 和 tests/，均在 app 下，只有 tests/ 位于项目根目录。先接入配置和 /models、/health/live、/health/ready。CHAT_DEMO=true 时别名 demo 映射到 offline。禁用演示且无可用模型时就绪返回 503。
-2. POST /chat 和 /chat/stream 接收 model、messages、temperature 和 max_tokens。消息 1 到 50 条，仅 system、user、assistant，正文不能全为空白，最后一条必须来自用户。空消息和非法温度返回 422，未知模型返回 400。每个请求使用独立的 X-Request-Id，日志不记录正文和凭据。
-3. 默认回复“你好，离线示例！”。普通接口返回 JSON，SSE 按“你好”“，”“离线示例！”分段，仅成功时发 [DONE]。页面 test_chat.html 通过 /demo 同源访问，支持切换普通和流式、取消和显示错误。
-4. 真实客户端只在关闭演示并明确配置服务地址、模型和凭据后启用。用本地 HTTP 替身验证 SDK 解析，必须有非空正文和 stop。遇到拒答、工具请求、截断、空结果或缺结束原因，普通接口返回 502，流已开启则发 error 并停止。取消不能转成完成。
-5. 交付 .env.example、Dockerfile、compose.yaml 与启动说明。运行 python -m pytest -q，检查上述正常和失败路径、未发送的非法请求、分段拼接及请求编号。报告实测和未测项，禁止请求付费服务。
+在空目录用 Python 3.12、FastAPI 0.168.5、Pydantic 2.14.4、pydantic-settings 2.16.4、openai 3.76.1、httpx 0.29.0 和 structlog 26.1.0 实现本机聊天 API。项目根目录放 tests/、requirements.txt、.env.example、Dockerfile、compose.yaml、test_chat.html 和 README.md。默认 CHAT_DEMO=true，所有验收离线，禁止请求付费模型。
+1. 写 app/config.py、models/schemas.py、services/llm_client.py 和 routers/models.py，后面三个路径也在 app/ 内。GET /models 返回 models、default、total。默认别名 demo 映射 offline。关闭演示后按 deepseek、openai 顺序只注册地址、凭据、模型名齐全的项。用替身验证默认别名和两家输出上限字段。
+2. 在 app/routers/chat.py 接受 model、messages、temperature、max_tokens、stream。消息 1～50 条，角色只能是 system、user、assistant，保留缩进，拒绝空白，末条必须是用户。温度 0～2，输出上限 1～16384，非法参数 422，未知模型 400。POST /chat 返回 id、model、content、usage、created_at，传 stream=true 则提示改用 /chat/stream。
+3. 实现 POST /chat/stream。发一个 started 事件，再发从 1 连续编号的 index、token，正常终态为 data: [DONE] 和空行。演示固定三段“你好”“，”“离线示例！”。在线普通和流式都要有有效正文且 finish_reason 为 stop。拒答、工具请求、length、空流和缺少终态，普通返回 502，流已开启则保留前缀、发 error 和原因，不发完成。取消继续抛出，关闭单次上游响应。
+4. 在 app/main.py 注册路由和独立请求编号，app/core/logging_config.py 保留状态、阶段和耗时，排除正文和密钥。app/routers/health.py 实现 /health/live、/health/ready、/health。未配置时就绪返回 503，存活仍 200。同源 /demo 展示模型、两种响应、请求号、停止和错误。两种回答都严格解码 UTF-8，坏字节不能标记完成。按空行解析跨块事件，检查编号和结束帧。
+5. 提供 pytest 测试和实际命令。用内存 HTTP 传输让真实 SDK 解析正常、提前关闭、截断、错误终态和仅有用量的尾帧。验证输入拒绝在调用之前、取消后响应已释放。用普通和流式对照及失败样本检查浏览器。Docker 默认只发布本机端口，排除私人配置。分别汇报本机、配置解析、容器和未测项。扩展的缓存、模板、限流另练。

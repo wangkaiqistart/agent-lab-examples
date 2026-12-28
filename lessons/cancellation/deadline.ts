@@ -19,16 +19,24 @@ async function runWithDeadline(work: (s: AbortSignal) => Promise<string>, ms: nu
 let calls = 0, writes = 0
 let release!: () => void
 const pending = new Promise<void>(done => { release = done })
-const result = await runWithDeadline(async signal => {
+let finished!: Promise<string>
+const result = await runWithDeadline(signal => {
+  finished = writeLater(signal)
+  return finished
+}, 10)
+
+async function writeLater(signal: AbortSignal) {
   calls++
   await pending
   assert.ok(signal.aborted)
   writes++
   return "WRITTEN"
-}, 10)
+}
+
 assert.equal(result, "UNKNOWN")
 assert.equal(writes, 0)
+console.log("等待结束", result, "写入", writes)
 release()
-await pending
+assert.equal(await finished, "WRITTEN")
 assert.deepEqual([calls, writes], [1, 1])
 console.log("UNKNOWN → 核对到 1 次写入")

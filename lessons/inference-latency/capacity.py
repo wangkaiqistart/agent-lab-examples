@@ -1,27 +1,41 @@
 from math import ceil, isfinite
 
+def valid_delay(value):
+    return (type(value) is int and value >= 0 or
+            type(value) is float and isfinite(value) and value >= 0)
+
 def capacity(samples):
     accepted = []
-    for users, delays, total, oom in samples:
+    for row in samples:
+        if not isinstance(row, (tuple, list)) or len(row) != 4:
+            continue
+        users, delays, total, oom = row
         if any(type(x) is not int or x <= 0 for x in (users, total)):
             continue
-        if type(oom) is not int or oom != 0 or not delays or len(delays) > total:
+        if type(oom) is not int or oom != 0:
             continue
-        if any(type(d) not in (int, float) or not isfinite(d) or d < 0 for d in delays):
+        if not isinstance(delays, list) or not 0 < len(delays) <= total:
+            continue
+        if not all(valid_delay(d) for d in delays):
             continue
         p95 = sorted(delays)[ceil(.95 * len(delays)) - 1]
-        if p95 <= 800 and len(delays) / total >= .99:
+        if p95 <= 800 and len(delays) * 100 >= 99 * total:
             accepted.append(users)
     return max(accepted, default=None)
 
 rows = [(1, [220] * 100, 100, 0),
-        (4, [800] * 95 + [1100] * 4, 100, 0),
+        (4, [1100] * 4 + [800] * 95, 100, 0),
         (8, [810] * 100, 100, 0),
-        (16, [790] * 100, 100, 1)]
-assert capacity(rows) == 4
-assert capacity(rows[2:]) is None
+        (16, [790] * 99, 100, 1)]
+best = capacity(rows)
+assert best == 4 and capacity(rows[2:]) is None
 assert capacity([(2, [200] * 98, 100, 0)]) is None
+assert capacity([(2, [900] * 6 + [200] * 94, 100, 0)]) is None
+assert capacity([(2, [100], 1, 0), (1, [200], 1, 0)]) == 2
 assert capacity([]) is None
-for bad in (-1, True, None, float("nan")):
-    assert capacity([(8, [bad] * 100, 100, 0)]) is None
-print("合格的最高并发为 4")
+for bad in (-1, True, None, "1", float("nan"), float("inf")):
+    assert capacity([(8, [bad] + [10] * 99, 100, 0)]) is None
+for row in [(), (1, None, 1, 0), (1, [], 1, 0), (1, [0, 1], 1, 0),
+            (True, [1], 1, 0), (1, [1], True, 0), (1, [1], 1, False)]:
+    assert capacity([row]) is None
+print(f"合格的最高并发为 {best}")

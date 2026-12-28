@@ -16,6 +16,7 @@ def reconcile(records, expected=(("主模型", "r1"), ("备用", "r1"))):
         return "待核对"
     return sum(usage.values())
 
+
 rows = [("主模型", "r1", 20), ("备用", "r1", 15)]
 assert reconcile(rows + rows) == 35
 assert reconcile(rows[:1]) == "待核对"
@@ -23,10 +24,17 @@ assert reconcile([("主模型", None, 7)] * 2) == "待核对"
 assert reconcile([("主模型", " ", 7)]) == "待核对"
 assert reconcile([("主模型", "r1", None), *rows]) == 35
 assert reconcile(rows + [("备用", "r2", None)]) == "待核对"
-try:
-    reconcile(rows + [("主模型", "r1", 22)])
-except ValueError as error:
-    assert str(error) == "回执冲突"
-else:
-    raise AssertionError("冲突没有被发现")
+pending = [rows[0], ("备用", "r1", None)]
+assert reconcile(pending) == "待核对"
+assert reconcile(pending + [("备用", "r1", 0)]) == 20
+assert reconcile(rows + pending) == 35  # 迟到的未知值不能抹掉已知数值
+assert reconcile([("主模型", "r1", 7), ("主模型", "r2", 7)],
+                 expected=[("主模型", "r1"), ("主模型", "r2")]) == 14
+for bad, expected_error in [(22, "回执冲突"), (-1, "无效用量"), (True, "无效用量")]:
+    try:
+        reconcile(rows + [("主模型", "r1", bad)])
+    except ValueError as error:
+        assert str(error) == expected_error
+    else:
+        raise AssertionError("错误回执没有被发现")
 print("两次请求合计 35｜缺失用量待核对")

@@ -1,82 +1,64 @@
-from dataclasses import dataclass
-
-from jinja2 import Environment, StrictUndefined
-
-env = Environment(
-    undefined=StrictUndefined,
-    autoescape=False,
-    trim_blocks=True,
-    lstrip_blocks=True,
-)
-
-@dataclass(frozen=True)
-class PromptContext:
-    task: str
-    workspace_summary: str
-    constraints: tuple[str, ...]
-
-def render_system_prompt(template_text: str, context: PromptContext) -> str:
-    template = env.from_string(template_text)
-    rendered = template.render(
-        task=context.task,
-        workspace_summary=context.workspace_summary,
-        constraints=context.constraints,
-    )
-
-    if not rendered.strip():
-        raise ValueError("rendered prompt is empty")
-
-    return rendered
-
-import hashlib
+from hashlib import sha256
 import json
-from jsonschema import Draft202012Validator
-from pydantic import BaseModel
-from contracts import Message, GenerationConfig
 
-class PromptBundle(BaseModel):
-    name: str
-    version: str
-    system_template: str
+from jinja2 import StrictUndefined
+from jinja2.sandbox import SandboxedEnvironment
+from jsonschema import Draft202012Validator
+
+from contracts import Contract, GenerationConfig, Label, Message
+
+templates = SandboxedEnvironment(autoescape=False, undefined=StrictUndefined)
+
+
+class PromptBundle(Contract):
+    name: Label
+    version: Label
+    default_model: Label
+    generation: GenerationConfig
+    system_template: Label
+    examples: list[dict]
     input_schema: dict
     output_schema: dict | None
-    examples: list[dict]
-    default_model: str
-    generation: GenerationConfig
+
     @property
-    def content_hash(self) -> str:
-        body = json.dumps(self.model_dump(mode="json"), ensure_ascii=False,
-                          sort_keys=True, separators=(",", ":"), allow_nan=False)
-        return hashlib.sha256(body.encode()).hexdigest()
+    def content_hash(self):
+        data = self.model_dump(mode="json", by_alias=True)
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=False, allow_nan=False)
+        return sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def render_system_prompt(template_text, language):
+    result = templates.from_string(template_text).render(language=language)
+    if not result.strip():
+        raise ValueError("系统指令不能为空")
+    return result
 
 class PromptRegistry:
     def __init__(self):
-        self.versions = {}
-        self.active = {}
+        self._entries = {}
+        self._defaults = {}
 
-    def register(self, bundle: PromptBundle, *, activate=False):
-        key = (bundle.name, bundle.version)
-        if key in self.versions:
-            raise ValueError("版本已经登记")
-        Draft202012Validator.check_schema(bundle.input_schema)
-        if bundle.output_schema is not None:
-            Draft202012Validator.check_schema(bundle.output_schema)
-        self.versions[key] = bundle.model_copy(deep=True)
+    def register(self, bundle, *, activate=False):
+        key = bundle.name, bundle.version
+        if key in self._entries:
+            raise ValueError("不能覆盖已登记的版本")
+        for schema in (bundle.input_schema, bundle.output_schema):
+            if schema is not None:
+                Draft202012Validator.check_schema(schema)
+        self._entries[key] = bundle.model_copy(deep=True)
         if activate:
-            self.active[bundle.name] = bundle.version
+            self._defaults[bundle.name] = bundle.version
 
-    def get(self, name: str, version: str | None = None) -> PromptBundle:
-        selected = self.active[name] if version is None else version
-        return self.versions[name, selected].model_copy(deep=True)
+    def get(self, name, version=None):
+        if version is None:
+            version = self._defaults[name]
+        return self._entries[name, version].model_copy(deep=True)
 
-    def render(self, bundle: PromptBundle, variables: dict) -> list[Message]:
+    def render(self, bundle, variables):
         Draft202012Validator(bundle.input_schema).validate(variables)
-        # 只把约定的渲染字段交给模板，用户原始任务单独放进 user 消息。
-        system = env.from_string(bundle.system_template).render(
-            language=variables["language"]
-        )
-        if not system.strip():
-            raise ValueError("系统提示词为空")
-        examples = [Message.model_validate(row) for row in bundle.examples]
-        return [Message(role="system", content=system), *examples,
-                Message(role="user", content=variables["task"])]
+        instruction = render_system_prompt(bundle.system_template, variables["language"])
+        rows = [Message(role="system", content=instruction)]
+        rows.extend(Message.model_validate(item) for item in bundle.examples)
+        rows.append(Message(role="user", content=variables["task"]))
+        return rows

@@ -1,22 +1,22 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class ToolDefinition(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    name: str
-    description: str
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
     parameters: dict = Field(min_length=1)
 
 class ToolCall(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(pattern=r"^call_[a-f0-9]{8}$")
-    name: str
+    name: str = Field(min_length=1, pattern=r"\S")
     arguments: dict
 
 class ToolResult(BaseModel):
     call_id: str
     output: str = ""
     error: str | None = None
-    duration_ms: float = Field(ge=0)
+    duration_ms: float = Field(ge=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def check_content(self):

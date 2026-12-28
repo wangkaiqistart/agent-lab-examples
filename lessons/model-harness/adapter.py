@@ -4,7 +4,7 @@ def read_text(data):
         if not choices or choices[0].get("finish_reason") != "stop":
             raise ValueError("Chat 未正常结束")
         message = choices[0].get("message", {})
-        if message.get("refusal") or message.get("tool_calls"):
+        if message.get("refusal") or message.get("tool_calls") or message.get("function_call"):
             raise ValueError("拒答或工具请求需单独处理")
         text = message.get("content")
     else:
@@ -14,8 +14,8 @@ def read_text(data):
         for item in data.get("output", []):
             if item.get("type") == "reasoning":
                 continue
-            if item.get("type") != "message":
-                raise ValueError("存在其他输出项")
+            if item.get("type") != "message" or item.get("status", "completed") != "completed":
+                raise ValueError("存在其他输出项或消息未完成")
             for part in item.get("content", []):
                 if part.get("type") != "output_text" or not isinstance(part.get("text"), str):
                     raise ValueError("拒答或缺少正文")
@@ -31,12 +31,18 @@ chat = {"choices": [{"finish_reason": "stop", "message": {"content": answer}}]}
 message = {"type": "message", "content": [{"type": "output_text", "text": answer}]}
 response = {"status": "completed", "output": [message]}
 assert read_text(chat) == read_text(response) == answer
-
+pieces = [{"type": "output_text", "text": part} for part in ("建议转", "账号组")]
+split = [{"type": "reasoning"}, {"type": "message", "content": pieces}]
+assert read_text({"status": "completed", "output": split}) == answer
 chat["choices"][0]["finish_reason"] = "length"
 for bad in (
     chat,
+    {"choices": [{"finish_reason": "stop", "message": {"content": answer, "refusal": "无法回复"}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": answer, "function_call": {"name": "assign"}}}]},
     {"status": "incomplete", "output": [message]},
     {"status": "completed", "output": []},
+    {"status": "completed", "output": [dict(message, status="incomplete")]},
+    {"status": "completed", "output": [message, dict(message, status="in_progress")]},
     {"status": "completed", "output": [message, {"type": "function_call"}]},
     {"status": "completed", "output": [message, {"type": "message", "content": [{"type": "refusal"}]}]},
     {"choices": [{"finish_reason": "stop", "message": {"content": "  "}}]},
