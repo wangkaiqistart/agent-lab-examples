@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -66,6 +66,31 @@ it('提前结束时 Follow-up 指明缺项，同一次运行内补查后才能�
   expect(outcome.trace.filter((e) => e.event === 'tool_execution_end').map((e) => e.id)).toEqual(
     session.runtime.log.map((e) => e.id),
   );
+});
+
+it('读够三份文件仍缺数据访问层时，反馈只列出缺少的必读路径', async () => {
+  const other = 'src/status.ts';
+  await writeFile(join(session.runtime.roots.repo, other), 'export const healthy = true');
+  const pathsRead = [loginSources[0], loginSources[1], other];
+  const target = 'artifacts/login-flow.md';
+  const result = await run(
+    session.task,
+    recorded([
+      reply(pathsRead.map((path, i) => call('read_file', { path }, { id: 'read-' + i }))),
+      reply(call('write_file', { path: target, content: report }, { id: 'write' })),
+      reply('已完成'),
+      reply('仍缺证据'),
+    ]),
+    { limit: 4 },
+  );
+  expect(session.read).toEqual(new Set(pathsRead));
+  expect(session.written).toEqual(new Set([target]));
+  expect(session.task.missing()).toEqual([loginSources[2]]);
+  expect(result.reason).toBe('MAX_TURNS_EXCEEDED');
+  const feedback = result.messages.find(
+    (m) => m.role === 'user' && String(m.content).includes('FINAL_REJECTED'),
+  );
+  expect(feedback).toMatchObject({ content: expect.stringContaining(loginSources[2]) });
 });
 
 it('只收到自然结束消息时，缺项仍然会进入下一轮', async () => {
