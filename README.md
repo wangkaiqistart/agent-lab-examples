@@ -49,7 +49,9 @@ python verify_lessons.py
 
 加上 `--focus` 可跳过演示，每个目录只执行一项关键测试。例如 `python verify.py --focus refund-approval` 会核对并发提交后实际受理了几次。各目录 README 都有独立命令和断言链接。这些测试已经包含在总数中。
 
-`verify_lessons.py` 在临时目录逐篇运行单文件入口，核对退出码与预期输出。Python 先在普通模式执行断言，再用 `-O` 检查关闭断言后演示结果是否一致。只运行一篇可用 `python verify_lessons.py model-harness`。扩展工程需要按各目录 README 单独安装依赖和验收。
+`verify_lessons.py` 在独立临时目录运行每份练习。只运行一篇可用 `python verify_lessons.py model-harness`。Python 先用普通模式，再加 `-O` 复跑，两次都核对退出码和末行。扩展工程按各自的 README 安装依赖并单独验收。
+
+调试时保留普通模式。`-O` 会删掉 `assert` 语句，连写在里面的函数调用也会跳过。限流和用量结算等练习用标准库 `unittest.TestCase` 检查实际请求和账本，两种模式都会执行这些检查。
 
 另有独立的容器检查，见 [GitHub Actions](.github/workflows/examples.yml)。在临时环境启动 [Mini Chat](mini-chat/SERVICE.md) 与[草稿服务](draft-store/SERVICE.md)，核对 SSE 分帧、版本冲突、缓存中断以及重启后读回。另在 [Compose 练习](lessons/compose/) 核对同一请求号的重试与删除。容器检查需要下载镜像，不计入上述离线测试。
 

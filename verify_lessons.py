@@ -29,7 +29,7 @@ def run(slug, lesson):
     runtime = RUNTIMES[source.suffix]
     last = check_output(source, runtime, lesson["expected"])
     if source.suffix == ".py":
-        # -O 会移除 assert。单独检查演示的关键动作和输出不依赖断言。
+        # -O 会移除 assert。另起一个空目录复跑，只对比退出码和预期末行。
         check_output(source, [*runtime, "-O"], lesson["expected"])
     return f"{slug}  {last}"
 
