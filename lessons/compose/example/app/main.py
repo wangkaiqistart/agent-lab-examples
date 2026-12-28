@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import uuid4
 import redis.asyncio as redis
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Response
 from fastapi.responses import JSONResponse
 from pydantic import TypeAdapter
 from redis.exceptions import RedisError
@@ -33,6 +33,8 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 Session = Annotated[AsyncSession, Depends(get_db)]
+# PostgreSQL 主键是 INTEGER，离线测试也用同一范围。
+AgentId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 rows = TypeAdapter(list[AgentResponse])
 
 @app.exception_handler(SQLAlchemyError)
@@ -134,7 +136,7 @@ async def list_agents(response: Response, db: Session) -> list[AgentResponse]:
     return data
 
 @app.get("/agents/{agent_id}")
-async def get_agent(agent_id: int, response: Response, db: Session) -> AgentResponse:
+async def get_agent(agent_id: AgentId, response: Response, db: Session) -> AgentResponse:
     key = await cache_key(db, f"agent:{agent_id}")
     row = await cached(key, AgentResponse.model_validate_json)
     if row is not None:
@@ -149,7 +151,7 @@ async def get_agent(agent_id: int, response: Response, db: Session) -> AgentResp
     return row
 
 @app.delete("/agents/{agent_id}")
-async def delete_agent(agent_id: int, db: Session):
+async def delete_agent(agent_id: AgentId, db: Session):
     agent = await db.get(Agent, agent_id, with_for_update=True)
     if agent is None:
         raise HTTPException(404, "配置不存在")

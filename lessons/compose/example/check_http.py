@@ -27,6 +27,9 @@ def check(port: int):
     key = "demo-" + uuid4().hex
     payload = {"name": key}
     request("POST", "/agents", 422, payload)
+    # 先校验编号能否写进 INTEGER 列。越界的读取不应落到数据库才报错。
+    request("GET", f"/agents/{2**31}", 422)
+    request("GET", f"/agents/{2**63}", 422)
     created = request("POST", "/agents", 201, payload, key)
     if created.get("name") != key or type(created.get("id")) is not int:
         raise RuntimeError("无法核实新建的练习配置，停止操作")

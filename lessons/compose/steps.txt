@@ -1,5 +1,5 @@
 ## 1. 分步实现提示词
 
 编写本机三服务练习。Python 3.12、FastAPI、SQLAlchemy 异步会话、PostgreSQL 16 和 Redis 7。交付 Dockerfile、忽略文件、空值配置模板、仅新建 .env 的脚本、基础 compose.yaml、开发热重载与部署资源限制覆盖文件。只发布本机 API。缺少或清空 POSTGRES_PASSWORD、DATABASE_URL 时配置检查失败，输出不得包含实际配置值。
-db、redis 都健康后再启动 api。GET /health 并行探测数据库和 Redis，出错返回 503。POST /agents 必须带 Idempotency-Key。写配置、回执和缓存版本同一事务，重试返回原编号，同号改内容 409，删除后旧号重试 410。GET /agents、GET /agents/{id} 先查数据库版本，命中时返回 X-Source: cache，回源返回 database。删除事务更新版本，不依赖 Redis。写缓存失败仍保留已提交的 201 并回传 X-Cache: write_failed。
+db、redis 都健康后再启动 api。GET /health 并行探测数据库和 Redis，出错返回 503。POST /agents 必须带 Idempotency-Key。写配置、回执和缓存版本同一事务，重试返回原编号，同号改内容 409，删除后旧号重试 410。GET /agents、GET /agents/{id} 先查数据库版本，命中时返回 X-Source: cache，回源返回 database。删除事务更新版本，不依赖 Redis。查、删接口只接受 1 到 2**31-1 的编号，越界返回 422，范围内找不到记录返回 404。写缓存失败仍保留已提交的 201 并回传 X-Cache: write_failed。
 交付 test_stack.py、check_http.py、依赖清单和命令。check_http.py 显式接收本机端口，仅在自己的练习实例中创建并删除一条随机命名的配置。核对同号重试、改名冲突、删除后读回 404、旧号重放 410。用 SQLite 和 FakeAsyncRedis 验证提交前回滚、提交后丢回执、预热空列表后缓存写失败、恢复后第一次读、删除时断缓存、旧键未清仍不命中、健康 200 到 503 再到 200。另列三份 Compose 配置校验和真实服务验证步骤，未启动的环境单列。只在空项目运行，默认保留卷。

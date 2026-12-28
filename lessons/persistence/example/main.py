@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -22,6 +22,8 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 DB = Annotated[Session, Depends(get_db)]
+MAX_INT = 2**63 - 1
+AgentId = Annotated[int, Path(ge=1, le=MAX_INT)]
 
 
 def save(db, row):
@@ -42,7 +44,7 @@ def create_agent(data: AgentCreate, db: DB):
 
 
 @app.get("/agents", response_model=list[AgentResponse])
-def list_agents(db: DB, skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
+def list_agents(db: DB, skip: int = Query(0, ge=0, le=MAX_INT), limit: int = Query(20, ge=1, le=100),
                 is_active: bool | None = None):
     query = select(Agent).order_by(Agent.created_at.desc(), Agent.id.desc())
     if is_active is not None:
@@ -51,7 +53,7 @@ def list_agents(db: DB, skip: int = Query(0, ge=0), limit: int = Query(20, ge=1,
 
 
 @app.get("/agents/{agent_id}", response_model=AgentResponse)
-def get_agent(agent_id: int, db: DB):
+def get_agent(agent_id: AgentId, db: DB):
     row = db.get(Agent, agent_id)
     if row is None:
         raise HTTPException(404, "未找到 Agent")
@@ -59,7 +61,7 @@ def get_agent(agent_id: int, db: DB):
 
 
 @app.patch("/agents/{agent_id}", response_model=AgentResponse)
-def update_agent(agent_id: int, data: AgentUpdate, db: DB):
+def update_agent(agent_id: AgentId, data: AgentUpdate, db: DB):
     row = get_agent(agent_id, db)
     for name, value in data.model_dump(exclude_unset=True).items():
         setattr(row, name, value)
@@ -67,7 +69,7 @@ def update_agent(agent_id: int, data: AgentUpdate, db: DB):
 
 
 @app.delete("/agents/{agent_id}", status_code=204)
-def delete_agent(agent_id: int, db: DB):
+def delete_agent(agent_id: AgentId, db: DB):
     db.delete(get_agent(agent_id, db))
     db.commit()
 

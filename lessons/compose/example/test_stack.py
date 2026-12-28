@@ -28,6 +28,10 @@ with patch.object(main.redis, "from_url", return_value=cache), TestClient(main.a
     assert c.get("/health").status_code == 200
     assert create(h={}).status_code == 422
     assert create({"name": " "}).status_code == 422
+    for number, expected in [(0, 422), (2**31 - 1, 404), (2**31, 422), (2**63, 422)]:
+        target = f"/agents/{number}"
+        assert c.get(target).status_code == expected
+        assert c.delete(target).status_code == expected
     read("/agents", [], "database")
     read("/agents", [], "cache")
     empty_keys = keys()

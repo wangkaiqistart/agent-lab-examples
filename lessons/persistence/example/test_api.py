@@ -25,6 +25,14 @@ with TemporaryDirectory() as folder, chdir(folder):
         assert changed["system_prompt"] is None and changed["is_active"] is False
         assert client.get("/agents?is_active=false&limit=1").json() == [changed]
         assert client.get("/agents?limit=0").status_code == 422
+        largest = 2**63 - 1
+        assert client.get(f"/agents?skip={largest}").json() == []
+        assert client.get(f"/agents?skip={largest + 1}").status_code == 422
+        for number, expected in [(0, 422), (largest, 404), (largest + 1, 422)]:
+            target = f"/agents/{number}"
+            assert client.get(target).status_code == expected
+            assert client.patch(target, json=body).status_code == expected
+            assert client.delete(target).status_code == expected
         assert client.delete(url).status_code == 204
         assert client.get(url).status_code == 404
     engine.dispose()
