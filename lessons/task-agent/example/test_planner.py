@@ -22,6 +22,10 @@ def run(*turns):
     return agent.run("查配置", max_steps=len(turns))
 
 
+mixed = reply("<tool>search</tool><params>配置</params>")
+mixed.choices[0].message.function_call = {"name": "search"}
+assert "未完成" in run(mixed, action, done)
+read.assert_not_called()
 for bad in [done, reply("<done>未结束"), reply("<tool>read</tool>"),
             reply("<tool>search</tool><params>配置</params>", "length"),
             reply("<tool>write</tool><params>config</params>")]:

@@ -75,7 +75,8 @@ class Agent:
             choice = response.choices[0] if response.choices else None
             if (not choice or choice.finish_reason != "stop"
                     or getattr(choice.message, "refusal", None)
-                    or getattr(choice.message, "tool_calls", None)):
+                    or getattr(choice.message, "tool_calls", None)
+                    or getattr(choice.message, "function_call", None) is not None):
                 return stop("incomplete", step)
 
             content = choice.message.content

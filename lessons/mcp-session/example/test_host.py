@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock
 from host import DeepSeekProvider, ModelReply, Route, ToolCall, ToolRuntime, result_payload, run_agent
 
 
-def reply(finish="stop", *, calls=None, text=None, refusal=None):
-    message = NS(tool_calls=calls, content=text, refusal=refusal)
+def reply(finish="stop", *, calls=None, text=None, refusal=None, legacy=None):
+    message = NS(tool_calls=calls, content=text, refusal=refusal, function_call=legacy)
     return NS(choices=[NS(finish_reason=finish, message=message)])
 
 
@@ -50,6 +50,10 @@ class HostTests(IsolatedAsyncioTestCase):
             reply("length", calls=[call()]),
             reply(calls=[call()]),
             reply("tool_calls", calls=[call()], refusal="拒绝"),
+            reply(text="已经发货", legacy=call().function),
+            reply("tool_calls", calls=[call()], legacy=call().function),
+            reply("tool_calls", calls=[call('{"order_id":"A","order_id":"B"}')]),
+            reply("tool_calls", calls=[call('{"amount":1e500}')]),
             reply("tool_calls", calls=[call(), call()]),
             reply("tool_calls", calls=[call("[]")]),
             reply("tool_calls", calls=[call("{")]),

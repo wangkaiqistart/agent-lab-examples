@@ -466,7 +466,7 @@
     "url": "https://agent.wwkq.top/kb/lesson/workspace/",
     "study": "workspace",
     "entry": "export_report.py",
-    "expected": "导出 2 份，拒绝 4 份，临时目录已回收"
+    "expected": "导出 2 份，拒绝 5 份，临时目录已回收"
   },
   "acceptance-gate": {
     "title": "Agent Harness 如何验证一次代码修改",

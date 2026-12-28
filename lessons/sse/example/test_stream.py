@@ -9,7 +9,7 @@ async def check(tail, done):
     fake = httpx.MockTransport(lambda req: httpx.Response(200, text=raw))
     with patch.dict(os.environ, OPENAI_API_KEY="offline"):
         frames = [x async for x in proxy_llm_stream([], "local", fake)]
-    assert "北京" in frames[0]
+    assert "北京" in frames[0] and all("多出" not in f for f in frames)
     assert all(x.endswith("\n\n") for x in frames)
     if "total_tokens" in tail:
         assert '"total_tokens": 9' in frames[-2]
@@ -23,6 +23,13 @@ for ending in ["\n\n", "\r\n\r\n", "\r\r"]:
 for tail in ['data: {"error": "busy"}\n\ndata: [DONE]\n\n', "", "data: [DONE]", "data: [DONE]\n", "data: [DONE]\r\n",
              'data: {"choices":[{"finish_reason":"length"}]}\n\ndata: [DONE]\n\n']:
     asyncio.run(check(tail, False))
+
+stop = 'data: {"choices":[{"finish_reason":"stop"}]}\n\n'
+end = "data: [DONE]\n\n"
+asyncio.run(check(stop + 'data: {"choices":[],"usage":{"total_tokens":9}}\n\n' + end, True))
+for invalid in [stop + stop, stop + 'data: {"choices":[{"delta":{"content":"多出"}}]}\n\n',
+                'data: {"choices":[{"delta":{"function_call":{}}}]}\n\n']:
+    asyncio.run(check(invalid + end, False))
 
 class Blocks(httpx.AsyncByteStream):
     def __init__(self, chunks):

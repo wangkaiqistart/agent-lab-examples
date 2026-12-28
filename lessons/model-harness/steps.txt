@@ -3,7 +3,7 @@
 从空目录开始，用 Python 3.12 和 Pydantic 2 实现离线工单分流。输入“客户重置密码后仍无法登录”。生成 requirements.txt，记录依赖。
 在 model_call.py 定义 ModelRequest（规则、任务、采样参数和长度）、ModelResult（正文、停止原因、用量、请求编号、错误码）、共用策略 call_with_policy。在 protocols.py 用两种离线适配器分别构造 Chat messages 和 Responses instructions/input，记录请求与剩余秒数。Chat 先检查 finish_reason，Responses 要求外层 status 为 completed。遍历 output 时跳过 reasoning，其他项只接收 message。消息若带 status 也须为 completed，再按顺序拼接各段 output_text。哪怕前面已有完整 JSON，遇到未完成的消息、拒答或工具请求也要停止，不重试、不派单。
 用 ticket_route.py 读取工单，test_routes.py 用 unittest 对照两种适配器。所有回复来自本地样本，不调用外部服务。
-空工单、布尔采样值和无效预算在请求前拒绝。模拟错误回执只接受整数状态码 400 到 599。retry_after 缺省用本地退避，显式提供时只接受非负有限秒数，排除布尔值。元数据错误返回 malformed，不再重试。
+空工单、布尔采样值和无效预算在请求前拒绝。模拟错误回执只接受整数状态码 400 到 599。retry_after 缺省用本地退避，显式提供时只接受浮点数范围内的非负有限秒数，排除布尔值。元数据错误返回 malformed，不再重试。
 调用前检查采样参数和输入预算。窗口 1024，预留输出 128、协议 64、余量 32。教学版用字符数估算，留出计数函数参数。
 总共最多请求 3 次，总时限 2 秒。超时、429、503 使用退避和抖动，遵守服务给出的等待时间。认证失败、拒答、截断和空输出直接停止。
 队列限定为 account、payment、technical，优先级限定为 low、normal、high。理由去掉首尾空白后为 5 到 120 字，拒绝多余字段。

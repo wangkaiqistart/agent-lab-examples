@@ -62,7 +62,7 @@ async def proxy_llm_stream(messages, model, transport=None):
             ) as response:
                 response.raise_for_status()
                 length, usage, data_lines = 0, None, []
-                has_text = False
+                has_text = stopped = False
                 async for line in sse_lines(response):
                     if line:
                         if line.startswith("data:"):
@@ -91,11 +91,15 @@ async def proxy_llm_stream(messages, model, transport=None):
                     if not isinstance(choices, list):
                         raise ValueError("分段格式异常")
                     if choices:
+                        if stopped or len(choices) != 1:
+                            raise ValueError("只接受一条连续的回答")
                         choice = choices[0]
                         delta = choice.get("delta", {})
                         if (choice.get("finish_reason") not in (None, "stop")
-                                or delta.get("refusal") or delta.get("tool_calls")):
+                                or delta.get("refusal") or delta.get("tool_calls")
+                                or delta.get("function_call") is not None):
                             raise ValueError("上游没有交付完整文本")
+                        stopped = choice.get("finish_reason") == "stop"
                         text = delta.get("content")
                         if text is not None and not isinstance(text, str):
                             raise ValueError("增量必须是文本")

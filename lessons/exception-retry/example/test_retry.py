@@ -59,7 +59,7 @@ for invoke in [call_llm_api, call_llm_api_v2, decorated]:
     send = Mock(side_effect=[httpx.ReadTimeout("timeout"), reply(200)])
     assert invoke(send, max_retries=1, sleep=waits.append) == {"answer": "ok"}
     assert send.call_count == 2 and len(waits) == 1
-    for code, hint, budget in [(503, "10", 5), (429, "invalid", 60)]:
+    for code, hint, budget in [(503, "10", 5), (429, "invalid", 60), (429, "9" * 360, 60)]:
         waits = []
         send = Mock(return_value=reply(code, hint))
         exc = fails(RuntimeError, lambda: invoke(send, budget=budget, sleep=waits.append))

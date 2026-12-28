@@ -1,5 +1,5 @@
 from dataclasses import dataclass, replace
-from math import isfinite
+from sys import float_info
 from random import uniform
 from time import monotonic, sleep
 from typing import Protocol
@@ -76,7 +76,7 @@ def call_with_policy(
         raise ValueError("规则和任务都不能为空")
     if type(attempts) is not int or attempts < 1:
         raise ValueError("尝试次数必须是正整数")
-    if type(seconds) not in (int, float) or not isfinite(seconds) or seconds <= 0:
+    if type(seconds) not in (int, float) or not 0 < seconds <= float_info.max:
         raise ValueError("总时限必须是有限正数")
     deadline = clock() + seconds
     run = Outcome(uuid4().hex, [])

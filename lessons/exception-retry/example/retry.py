@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from math import isfinite
+from sys import float_info
 import time
 
 import httpx
@@ -13,7 +13,10 @@ def retry_after(value, now):
         return 0
     value = value.strip()
     if value.isascii() and value.isdigit():
-        return int(value)
+        digits = value.lstrip("0") or "0"
+        if len(digits) > 9:
+            raise ValueError("等待秒数超出示例范围")
+        return int(digits)
     until = parsedate_to_datetime(value)
     if until.tzinfo is None:
         raise ValueError("日期需要时区")
@@ -24,7 +27,7 @@ def call_llm_api(send, max_retries=3, *, sleep=time.sleep, delay=None,
                  clock=time.monotonic, budget=60, now=lambda: datetime.now(timezone.utc)):
     if type(max_retries) is not int or max_retries < 0:
         raise ValueError("重试次数应为非负整数")
-    if type(budget) not in (float, int) or not isfinite(budget) or budget <= 0:
+    if type(budget) not in (float, int) or not 0 < budget <= float_info.max:
         raise ValueError("预算应为有限正数")
     deadline = clock() + budget
     for attempt in range(max_retries + 1):
@@ -45,7 +48,7 @@ def call_llm_api(send, max_retries=3, *, sleep=time.sleep, delay=None,
                 raise RuntimeError("无法读取 Retry-After") from exc
             local = delay(attempt) if delay else 2 ** attempt
             wait = max(minimum, local)
-            if clock() + wait >= deadline:
+            if wait >= deadline - clock():
                 raise RuntimeError("预算不足以再次请求") from exc
             sleep(wait)
             if clock() >= deadline:

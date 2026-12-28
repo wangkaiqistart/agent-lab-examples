@@ -39,7 +39,8 @@ class LLMClient:
             raise ReplyError("refusal", reason)
         if reason == "length":
             raise ReplyError("truncated", reason)
-        if reason == "tool_calls" or getattr(msg, "tool_calls", None):
+        if (reason in ("tool_calls", "function_call") or getattr(msg, "tool_calls", None)
+                or getattr(msg, "function_call", None) is not None):
             raise ReplyError("tool_request", reason)
         if reason != "stop":
             raise ReplyError("incomplete", reason)

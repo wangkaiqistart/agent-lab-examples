@@ -47,7 +47,7 @@ class ToolCallResponse(BaseModel):
     timestamp: datetime = Field(default_factory=now)
     tool_name: str
     success: bool
-    duration_ms: float = Field(ge=0, allow_inf_nan=False)
+    duration_ms: float = Field(strict=True, ge=0, allow_inf_nan=False)
     params: dict = Field(default_factory=dict)
     result: str | None = None
 

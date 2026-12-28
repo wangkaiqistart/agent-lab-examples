@@ -16,7 +16,7 @@ class ToolResult(BaseModel):
     call_id: str
     output: str = ""
     error: str | None = None
-    duration_ms: float = Field(ge=0, allow_inf_nan=False)
+    duration_ms: float = Field(strict=True, ge=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def check_content(self):

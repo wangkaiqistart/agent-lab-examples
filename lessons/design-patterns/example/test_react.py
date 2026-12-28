@@ -75,7 +75,9 @@ client = MagicMock()
 send = client.chat.completions.create
 weather = MagicMock(side_effect={"北京": 15, "杭州": 21}.__getitem__)
 calls = [weather_call("a", "北京"), weather_call("b", "杭州")]
-for bad in [response(calls, "length"), response([calls[0]] * 2, "tool_calls"),
+mixed = response(calls, "tool_calls")
+mixed.choices[0].message.function_call = {"name": "weather"}
+for bad in [mixed, response(calls, "length"), response([calls[0]] * 2, "tool_calls"),
             response([calls[0], weather_call("b", " ")], "tool_calls")]:
     send.side_effect = [bad]
     try:

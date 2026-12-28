@@ -139,3 +139,20 @@ it('拒绝越界和符号链接，错误回执不能补足证据', async () => {
   expect(runtime.calls.size).toBe(0);
   expect(session.task.missing()).toHaveLength(4);
 });
+
+it('同轮两次读取共用编号，整批不执行', async () => {
+  const batch = loginSources.slice(0, 2).map((path) => call('read_file', { path }, { id: 'a' }));
+  const result = await run(session.task, recorded([reply(batch), reply('完成')]), { limit: 2 });
+  expect(result.reason).toBe('MODEL_ERROR');
+  expect(result.turns).toBe(1);
+  expect(session.runtime.log).toHaveLength(0);
+  expect(result.messages.filter((m) => m.role === 'toolResult' && !m.isError)).toHaveLength(0);
+});
+
+it('编号在整个 Run 内不能重复，后一个批次也不能先执行有效项', async () => {
+  const read = (id: string, i: number) => call('read_file', { path: loginSources[i] }, { id });
+  const model = recorded([reply(read('a', 0)), reply([read('b', 1), read('a', 2)])]);
+  const result = await run(session.task, model, { limit: 2 });
+  expect(result.reason).toBe('MODEL_ERROR');
+  expect(session.runtime.log.map((item) => item.id)).toEqual(['a']);
+});

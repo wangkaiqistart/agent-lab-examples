@@ -22,7 +22,8 @@ def agent_with_function_calling(question, client, weather, model="demo"):
     response = send(model=model, messages=list(history), tools=[WEATHER])
     first = response.choices[0] if response.choices else None
     if (not first or first.finish_reason != "tool_calls" or not first.message.tool_calls
-            or getattr(first.message, "refusal", None)):
+            or getattr(first.message, "refusal", None)
+            or getattr(first.message, "function_call", None) is not None):
         raise ValueError("没有完整的查询请求")
 
     batch = {}
@@ -49,6 +50,7 @@ def agent_with_function_calling(question, client, weather, model="demo"):
     last = response.choices[0] if response.choices else None
     if (not last or last.finish_reason != "stop" or getattr(last.message, "tool_calls", None)
             or getattr(last.message, "refusal", None)
+            or getattr(last.message, "function_call", None) is not None
             or not isinstance(last.message.content, str) or not last.message.content.strip()):
         raise ValueError("缺少完整摘要")
     return last.message.content.strip()

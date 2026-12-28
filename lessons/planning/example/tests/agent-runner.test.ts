@@ -106,3 +106,13 @@ test('没有交付证据时先补充任务，预算用完后停止', async () =>
   ).toBe(true);
   expect(session.store.evidence).toHaveLength(0);
 });
+
+test('编号无效时不能创建计划', async () => {
+  for (const ids of [['c', 'c'], ['  ']]) {
+    const batch = ids.map((id) => call('create_plan', {}, { id }));
+    const result = await run(session.task, recorded([reply(batch)]), { limit: 1 });
+    expect(result.reason).toBe('MODEL_ERROR');
+    expect(session.calls.get('create_plan') ?? 0).toBe(0);
+    expect(session.store.version).toBe(0);
+  }
+});

@@ -1,4 +1,4 @@
 用 Python 3.12 标准库写一个独立的 adapter.py。用本地样本模拟两种接口，不请求外部服务。
 Chat 只读 choices 首项，要求 finish_reason 为 stop。Responses 要求 status 为 completed。按 output 顺序跳过 reasoning，其他项只接收 message。消息若带 status，也必须为 completed。把各条 content 中的 output_text.text 按顺序直接拼接。
 两种完整回复都返回“建议转账号组”。在 Responses 前面加一个 reasoning，再把正文分到两段，结果应不变。把 Chat 的 finish_reason 改成 length，或把 Responses 外层、单条消息分别改成 incomplete，都应拒绝。
-实现 read_text(data)，只接收格式已知的字典样本，拒绝时抛 ValueError。两种协议分别测试空正文、拒答和混有工具请求的回复。Chat 也要拒绝非空的旧式 function_call。断言通过后打印“两种回执一致，截断已拒绝”。
+实现 read_text(data)，只接收格式已知的字典样本，拒绝时抛 ValueError。两种协议分别测试空正文、拒答和混有工具请求的回复。Chat 回复中只要旧字段 function_call 不是 null，就拒绝，即使是空对象。断言通过后打印“两种回执一致，截断已拒绝”。

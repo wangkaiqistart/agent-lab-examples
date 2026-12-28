@@ -25,6 +25,8 @@ async def check():
             if name == "hold":
                 entered.set()
                 await release.wait()
+            if name == "too_long":
+                return httpx.Response(429, headers={"Retry-After": "9" * 360})
             if name in {"429", "401", "503"}:
                 return httpx.Response(int(name))
             await asyncio.sleep(0)
@@ -67,6 +69,13 @@ async def check():
             else:
                 raise AssertionError("状态错误没有传给调用方")
             assert requests.count(name) == count and waits == [1] * (count - 1)
+        waits.clear()
+        try:
+            await pool.call("too_long")
+        except httpx.HTTPStatusError as exc:
+            assert exc.response.status_code == 429 and not waits
+        else:
+            raise AssertionError("等待时间超出范围时要保留 429")
         single = LLMPool(client, 1)
         task = asyncio.create_task(single.call("hold"))
         await entered.wait()

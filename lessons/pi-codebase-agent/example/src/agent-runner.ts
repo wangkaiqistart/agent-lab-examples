@@ -38,9 +38,8 @@ export async function run(
       if (!isError) task.observe(toolCall.id, toolCall.name, result.details);
       return undefined;
     },
-    shouldStopAfterTurn: ({ toolResults, message }) => {
+    shouldStopAfterTurn: ({ toolResults }) => {
       if (options.signal?.aborted) guard.stop('ABORTED');
-      if (message.stopReason === 'length') guard.stop('MODEL_ERROR');
       return guard.afterTurn(toolResults.length > 0, () => task.missing());
     },
     getSteeringMessages: async () => [],
@@ -57,9 +56,8 @@ export async function run(
       if (event.type === 'message_update' && event.assistantMessageEvent.type === 'text_delta') {
         options.onText?.(event.assistantMessageEvent.delta);
       }
-      if (event.type === 'turn_end' && event.message.role === 'assistant') {
-        if (event.message.stopReason === 'aborted') guard.stop('ABORTED');
-        if (event.message.stopReason === 'error') guard.stop('MODEL_ERROR');
+      if (event.type === 'message_end' && event.message.role === 'assistant') {
+        guard.checkReply(event.message);
       }
       if (event.type === 'tool_execution_start' || event.type === 'tool_execution_end') {
         trace.push({

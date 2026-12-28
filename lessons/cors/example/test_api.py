@@ -67,7 +67,9 @@ with httpx.Client(base_url="https://example.invalid", transport=httpx.MockTransp
     else:
         raise AssertionError("截断的回答被误收")
 
-for invalid in ([], {"choices": [None]}, {"choices": [{"finish_reason": "stop", "message": 1}]}):
+legacy = {"content": "拟查询", "function_call": {"name": "query"}}
+for invalid in ([], {"choices": [None]}, {"choices": [{"finish_reason": "stop", "message": 1}]},
+                {"choices": [{"finish_reason": "stop", "message": legacy}]}):
     responses = iter([invalid])
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=next(responses)))
     with httpx.Client(base_url="https://example.invalid", transport=transport) as http:

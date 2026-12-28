@@ -9,6 +9,7 @@ from typing import NamedTuple
 import jsonschema
 from mcp import Client, StdioServerParameters, stdio_client
 from openai import AsyncOpenAI
+from strict_json import load_action
 
 
 class ToolCall(NamedTuple):
@@ -88,6 +89,8 @@ def parse_reply(response):
     msg = getattr(choice, "message", None)
     if msg is None or getattr(msg, "refusal", None):
         raise RuntimeError("MODEL_REFUSAL")
+    if getattr(msg, "function_call", None) is not None:
+        raise RuntimeError("UNSUPPORTED_CALL")
 
     calls = getattr(msg, "tool_calls", None)
     if calls is None:
@@ -112,7 +115,7 @@ def parse_reply(response):
     if not all(isinstance(s, str) and s.strip() for s in (cid, name)):
         raise RuntimeError("MISSING_ID_OR_NAME")
     try:
-        args = json.loads(getattr(fn, "arguments", None))
+        args = load_action(getattr(fn, "arguments", None))
     except (ValueError, TypeError) as exc:
         raise RuntimeError("INVALID_TOOL_ARGUMENTS") from exc
     if type(args) is not dict:

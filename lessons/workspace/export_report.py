@@ -2,6 +2,12 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("报告字段重复")
+    return result
+
 def export(base, name):
     if name != "reports/result.json":
         return None
@@ -13,7 +19,7 @@ def export(base, name):
     if len(data) > 1024:
         return None
     try:
-        value = json.loads(data)
+        value = json.loads(data, object_pairs_hook=unique_fields)
     except (ValueError, UnicodeError):
         return None
     fields = ("passed", "failed")
@@ -32,7 +38,8 @@ with TemporaryDirectory() as path:
     report.symlink_to(base / "input")
     assert export(base, name) is None and export(base, "input") is None
     report.unlink()
-    for invalid in (" " * 1025, '{"passed":true,"failed":0}'):
+    for invalid in (" " * 1025, '{"passed":true,"failed":0}',
+                    '{"passed":6,"failed":2,"failed":0}'):
         report.write_text(invalid)
         assert export(base, name) is None
     report.write_text('{"passed":4,"failed":0,"extra":"ignore"}')
@@ -43,4 +50,4 @@ with TemporaryDirectory() as path:
     assert counts == {"passed": 0, "failed": 1}
     print("统计已导出，失败", counts["failed"], "项")
 assert not base.exists()
-print("导出 2 份，拒绝 4 份，临时目录已回收")
+print("导出 2 份，拒绝 5 份，临时目录已回收")

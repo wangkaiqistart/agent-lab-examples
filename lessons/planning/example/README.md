@@ -13,7 +13,7 @@ npm start
 
 - `src/scenario.ts` 预设了初始计划与修订请求。计划从 v1 变到 v2 时，源码仍是 r0。
 - `src/plan-store.ts` 检查依赖、证据和修订版本。把修订后的依赖连回自己，测试应当看到整笔修订回滚。
-- `src/planning.ts` 在执行前检查步骤，在成功执行后绑定证据。`src/agent-runner.ts` 仍调用 pi 的 `runAgentLoop`。
+- `src/planning.ts` 在执行前检查步骤，在成功执行后绑定证据。`src/agent-runner.ts` 仍调用 pi 的 `runAgentLoop`。调用编号在同一 Run 内必须唯一。空白或重复的编号会使本批全部停止，计划不变。
 - `src/workspace.ts` 每次只在新目录生成一处边界缺陷。复现用例先失败，处理函数只允许把 `<=` 换成 `<`，不能接收任意代码或命令。目标、边界和回归测试分别在子进程中运行。
 - `run-*/artifacts/login-fix.md` 是本次报告。默认脚本在只通过目标测试时尝试提前交付，`FINAL_REJECTED` 列出剩余缺项。补齐后第 18 轮返回 `COMPLETED`。
 

@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import replace
-from math import isfinite
+from sys import float_info
 
 from model_call import ModelResult
 
@@ -74,8 +74,7 @@ class OfflineAdapter:
                 type(status) is not int
                 or not 400 <= status < 600
                 or type(delay) not in (int, float)
-                or not isfinite(delay)
-                or delay < 0
+                or not 0 <= delay <= float_info.max
             ):
                 return ModelResult("invalid", error_code="malformed", **info)
             kind = {401: "auth", 429: "rate_limited", 503: "overloaded"}.get(
@@ -109,7 +108,11 @@ class FakeDeepSeek(OfflineAdapter):
         message = choice["message"]
         if message.get("refusal") or stop == "content_filter":
             return ModelResult(stop, error_code="refusal")
-        if stop == "tool_calls" or message.get("tool_calls") or message.get("function_call"):
+        if (
+            stop in ("tool_calls", "function_call")
+            or message.get("tool_calls")
+            or message.get("function_call") is not None
+        ):
             return ModelResult(stop, error_code="tool_call")
         if stop != "stop":
             return ModelResult(

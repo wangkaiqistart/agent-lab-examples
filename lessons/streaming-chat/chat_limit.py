@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+from decimal import Decimal
 from math import ceil
 
 windows = defaultdict(deque)
@@ -10,7 +11,8 @@ def request(path, client, now):
     if path != "/chat":
         return 404, {}
     history = windows[client]
-    # 清理和重试提示用同一个到期时间，避免 60.3 - 60 略小于 0.3。
+    # 按输入的十进制秒数算到期和等待，避免 64.01 - 4.01 略大于 60。
+    now = Decimal(str(now))
     while history and history[0] + 60 <= now:
         history.popleft()
     if len(history) >= 10:
@@ -37,4 +39,9 @@ for _ in range(10):
     assert request("/chat", "C", 0.3)[0] == 200
 assert request("/chat", "C", 60.29) == (429, {"Retry-After": "1"})
 assert request("/chat", "C", 60.3)[0] == 200
+for _ in range(10):
+    assert request("/chat", "D", 4.01)[0] == 200
+for now, wait in [(4.01, "60"), (5.01, "59"), (63.01, "1")]:
+    assert request("/chat", "D", now) == (429, {"Retry-After": wait})
+assert request("/chat", "D", 64.01)[0] == 200
 print("第 11 次 429｜其他客户端 200｜第 60 秒恢复")

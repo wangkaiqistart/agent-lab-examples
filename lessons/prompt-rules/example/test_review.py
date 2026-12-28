@@ -40,6 +40,13 @@ for raw in ('{"status":"issues","status":"ok","findings":[]}',
         continue
     raise AssertionError("报告含重复字段")
 msg.content = json.dumps(report)
+msg.function_call = {"name": "lookup"}
+try:
+    review_code(sample, client, "demo")
+except ValueError:
+    del msg.function_call
+else:
+    raise AssertionError("工具提议不能当成审查报告")
 choice.finish_reason = "length"
 try:
     review_code(sample, client, "demo")

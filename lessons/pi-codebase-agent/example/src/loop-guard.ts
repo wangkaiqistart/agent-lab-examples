@@ -1,4 +1,5 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 
 type Stop = 'COMPLETED' | 'ABORTED' | 'MODEL_ERROR' | 'REPEATED_ACTION' | 'MAX_TURNS_EXCEEDED';
 function canonical(value: unknown): unknown {
@@ -18,6 +19,26 @@ export class LoopGuard {
   reason?: Stop;
   counts = new Map<string, number>();
   pending: AgentMessage[] = [];
+  // pi 先发布完整的助手消息，再逐个执行工具。提前核对整批，避免第一项已经落地。
+  private readonly ids = new Set<string>();
+
+  checkReply(message: AssistantMessage) {
+    if (message.stopReason === 'aborted') this.reason ??= 'ABORTED';
+    if (message.stopReason === 'error' || message.stopReason === 'length') {
+      this.reason ??= 'MODEL_ERROR';
+    }
+    if (this.reason) return;
+    const calls = message.content.filter((part) => part.type === 'toolCall');
+    if (message.stopReason === 'toolUse' && calls.length === 0) this.reason = 'MODEL_ERROR';
+    for (const { id } of calls) {
+      if (typeof id !== 'string' || !id.trim() || this.ids.has(id)) {
+        this.reason = 'MODEL_ERROR';
+        return;
+      }
+      this.ids.add(id);
+    }
+  }
+
   constructor(readonly limit = 12) {
     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('INVALID_LIMIT');
   }

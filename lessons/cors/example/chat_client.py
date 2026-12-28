@@ -33,6 +33,7 @@ class ChatClient:
             raise ValueError("消息结构异常")
         text = message.get("content")
         if (message.get("tool_calls") or message.get("refusal")
+                or message.get("function_call") is not None
                 or not isinstance(text, str) or not text.strip()):
             raise ValueError("没有可交付的文本")
         return text

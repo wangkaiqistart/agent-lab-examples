@@ -60,6 +60,7 @@ def review_code(code, client, model, output="markdown"):
         raise ValueError("报告未完整返回")
     msg = choice.message
     if (getattr(msg, "refusal", None) or getattr(msg, "tool_calls", None)
+            or getattr(msg, "function_call", None) is not None
             or not isinstance(msg.content, str)):
         raise ValueError("未收到可解析的审查报告")
     doc = validate_report(msg.content, code)

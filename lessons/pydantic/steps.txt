@@ -1,7 +1,7 @@
 ## 1. 分步实现提示词
 
 在空目录使用 Python 3.12 和 Pydantic 2 编写 Agent API 的数据模型及离线测试，不接入模型、网络或数据库。requirements.txt 仅需 pydantic>=2,<3。先写 sessions.py，定义 MessageRole（system、user、assistant、tool）和含 error_code、message 的 ErrorResponse。
-在 tool_models.py 定义 ToolDefinition(name,description,parameters)、ToolCall(id,name,arguments) 和 ToolResult(call_id,output,error,duration_ms)。parameters 是非空字典，无实参调用的 arguments 可以是空字典。id 为 call_ 后接八位小写十六进制数字。结果和错误至少一项去空格后非空，耗时必须是有限非负数。
+在 tool_models.py 定义 ToolDefinition(name,description,parameters)、ToolCall(id,name,arguments) 和 ToolResult(call_id,output,error,duration_ms)。parameters 是非空字典，无实参调用的 arguments 可以是空字典。id 为 call_ 后接八位小写十六进制数字。结果和错误至少一项去空格后非空，耗时必须是有限非负数，拒绝布尔值和数字字符串。
 在 agent_api.py 实现 CreateAgentRequest、ChatRequest、ToolExecuteRequest，顶层及嵌套请求模型拒绝额外字段。可选 token 用 SecretStr 和 exclude=True。名称去空格后 1 至 50 字符，model 非空，system_prompt 最长 8000 字符，temperature 从 0 到 2。消息必须有 role 和去空格后 1 至 10000 字符的 content。ChatRequest 含非空 messages 和默认为空列表的 tools，最后一条必须是 user。ToolExecuteRequest 含一项 call。
 实现 AgentStatus（idle、running、waiting、completed、failed）、AgentResponse、AgentListResponse、ChatResponse 和 ToolExecuteResponse。分页从 1 开始，每页 1 至 100 条。工具响应同时包含 call 和 result，调用编号必须对应。AgentPipeline.steps 各有 name、tool 和 depends_on，拒绝重复或缺失的步骤名，不做调度。至少使用一个字段校验器、一个模型校验器和三种嵌套模型，为关键字段添加 description。
 运行 python3 test_models.py。测试请求与响应的 JSON 往返、两种导出都不含 token、调用无实参和结果仅有错误信息的合法情形。逐项断言缺字段、null、空白、末条助手消息、多余字段、参数定义为空、编号格式或对应关系错误、负耗时、步骤名重复与依赖不存在的错误位置。输出完整文件和测试记录。

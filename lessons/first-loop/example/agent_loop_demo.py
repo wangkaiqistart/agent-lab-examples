@@ -123,7 +123,11 @@ def collect(stream, emit):
         row = event.choices[0]
         if stopped or row.finish_reason not in (None, "stop"):
             raise RuntimeError("incomplete_stream")
-        if getattr(row.delta, "refusal", None) or getattr(row.delta, "tool_calls", None):
+        if (
+            getattr(row.delta, "refusal", None)
+            or getattr(row.delta, "tool_calls", None)
+            or getattr(row.delta, "function_call", None) is not None
+        ):
             raise RuntimeError("unexpected_response")
         if row.delta.content:
             parts.append(row.delta.content)
@@ -220,6 +224,13 @@ async def check():
     part = Row(delta=Row(content=request["content"]), finish_reason=None)
     end = Row(delta=Row(content=None), finish_reason="stop")
     assert collect([Row(choices=[part]), Row(choices=[end])], ignore_delta) == request["content"]
+    legacy = Row(delta=Row(content="晴", function_call={"name": "查天气"}), finish_reason="stop")
+    try:
+        collect([Row(choices=[legacy])], ignore_delta)
+    except RuntimeError as error:
+        assert str(error) == "unexpected_response"
+    else:
+        raise AssertionError("不能把原生函数请求当成纯文本")
     for stream in ([], [Row(choices=[part])]):
         try:
             collect(stream, ignore_delta)

@@ -1,6 +1,9 @@
 def pack(required, groups, window, reserve):
     if any(type(n) is not int or n < 0 for n in (window, reserve)):
         raise ValueError("预算无效")
+    # 两轮都要读这些材料。先保存一份，避免校验时把迭代器耗尽。
+    required = list(required)
+    groups = [list(group) for group in groups]
     used = set()
     for group in groups:
         if len(group) == 1 and not group[0].startswith(("call:", "result:")):
@@ -14,7 +17,7 @@ def pack(required, groups, window, reserve):
     left = window - reserve - sum(map(len, required))
     if left < 0:
         raise ValueError("必选信息超限")
-    selected = list(required)
+    selected = required.copy()
     for group in groups:
         cost = sum(map(len, group))
         if cost <= left:
@@ -28,6 +31,7 @@ code = ["now <= expires"]
 more = [test, code, ["日志" * 500]]
 exact = sum(map(len, base + test)) + 20
 assert pack(base, more, exact, 20) == base + test
+assert pack(iter(base), map(iter, more), exact, 20) == base + test
 assert pack(base, more, exact - 1, 20) == base + code
 for groups, window, reserve, reason in [
     (more, 20, 20, "必选信息超限"), (more, 100, -1, "预算无效"),

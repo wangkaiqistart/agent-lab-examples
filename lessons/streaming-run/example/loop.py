@@ -32,6 +32,11 @@ async def generate(run, prompt, provider):
                     async for chunk in upstream:
                         if run.status == "cancelling":
                             raise asyncio.CancelledError
+                        # 结束原因是这一条回答的边界。不能用第二个 stop 把截断改成成功。
+                        if reason is not None and (
+                            chunk.get("choices") or chunk.get("usage") is None
+                        ):
+                            raise ValueError("结束后只接受用量")
                         for kind, value in normalize(chunk):
                             if kind == "text.delta":
                                 timing = {}
@@ -44,6 +49,8 @@ async def generate(run, prompt, provider):
                             elif kind == "model.finished":
                                 reason = value
                             elif kind == "model.usage":
+                                if usage is not None:
+                                    raise ValueError("重复的用量")
                                 usage = value
                 break
             except TimeoutError:
@@ -52,6 +59,8 @@ async def generate(run, prompt, provider):
                 await asyncio.sleep(0.01)
         if run.status == "cancelling":
             raise asyncio.CancelledError
+        if reason == "stop" and not text.strip():
+            reason = "empty_reply"
         if reason == "stop":
             run.emit("run.completed", text=text, usage=usage)
         else:

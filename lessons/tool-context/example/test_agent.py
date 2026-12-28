@@ -19,13 +19,15 @@ agent.configure("read", "read")
 action = '{"tool":"read","params":{"name":"guide"}}'
 done = '{"done":true,"summary":"已完成"}'
 
-def run(*replies, reason="stop", **options):
+def run(*replies, reason="stop", legacy=None, **options):
     model.chat.completions.create.side_effect = [
-        SimpleNamespace(choices=[SimpleNamespace(finish_reason=reason, message=SimpleNamespace(content=raw))])
+        SimpleNamespace(choices=[SimpleNamespace(finish_reason=reason,
+            message=SimpleNamespace(content=raw, function_call=legacy))])
         for raw in replies
     ]
     return agent.run("读取指南", **options)
 
+assert run(action, done, legacy={})["status"] == "incomplete" and not used
 completed = run(action, done)
 assert completed["result"] == "已完成" and completed["evidence"] == "found"
 assert run(action.replace("guide", "other"), done)["status"] == "unverified"

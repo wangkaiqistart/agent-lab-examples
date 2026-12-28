@@ -1,8 +1,11 @@
 log, receipts = [], {}
 
 def submit(team, project, run, question, remaining, *, backup_ok=True):
-    if team != "dev" or project not in {"alpha", "beta"}:
+    if team != "dev" or project not in ("alpha", "beta"):
         return {"status": "denied"}
+    if (not all(isinstance(s, str) and s.strip() for s in (run, question))
+            or type(backup_ok) is not bool):
+        return {"status": "invalid"}
     key = (team, project, run)
     if key in receipts:
         original, saved = receipts[key]
@@ -41,6 +44,13 @@ before = len(log)
 for team, project in [("ops", "alpha"), ("dev", "unknown")]:
     assert submit(team, project, "r1", "发布规范", 7)["status"] == "denied"
 denied_calls = len(log) - before
+for run in ("", " ", 1, True, None, []):
+    assert submit("dev", "alpha", run, "发布规范", 7)["status"] == "invalid"
+for flag in ("failed", 1, 0, None):
+    assert submit("dev", "alpha", "r2", "发布规范", 7, backup_ok=flag)["status"] == "invalid"
+for task in ("  ", [], None):
+    assert submit("dev", "alpha", "r2", task, 7)["status"] == "invalid"
+assert set(receipts) == {first} and len(log) == before
 assert denied_calls == 0
 for amount in (None, 0, 6, True, 7.0):
     assert submit("dev", "alpha", "r2", "发布规范", amount)["status"] == "blocked"

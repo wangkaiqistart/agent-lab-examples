@@ -4,7 +4,8 @@ import re
 def read_text(response):
     choice = response.choices[0] if response.choices else None
     if (not choice or choice.finish_reason != "stop" or getattr(choice.message, "refusal", None)
-            or getattr(choice.message, "tool_calls", None)):
+            or getattr(choice.message, "tool_calls", None)
+            or getattr(choice.message, "function_call", None) is not None):
         raise ValueError("模型回复未正常结束")
     text = choice.message.content
     if not isinstance(text, str) or not text.strip():

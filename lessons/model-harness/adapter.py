@@ -4,7 +4,7 @@ def read_text(data):
         if not choices or choices[0].get("finish_reason") != "stop":
             raise ValueError("Chat 未正常结束")
         message = choices[0].get("message", {})
-        if message.get("refusal") or message.get("tool_calls") or message.get("function_call"):
+        if message.get("refusal") or message.get("tool_calls") or message.get("function_call") is not None:
             raise ValueError("拒答或工具请求需单独处理")
         text = message.get("content")
     else:
@@ -39,6 +39,7 @@ for bad in (
     chat,
     {"choices": [{"finish_reason": "stop", "message": {"content": answer, "refusal": "无法回复"}}]},
     {"choices": [{"finish_reason": "stop", "message": {"content": answer, "function_call": {"name": "assign"}}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": answer, "function_call": {}}}]},
     {"status": "incomplete", "output": [message]},
     {"status": "completed", "output": []},
     {"status": "completed", "output": [dict(message, status="incomplete")]},

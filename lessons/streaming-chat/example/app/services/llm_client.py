@@ -19,7 +19,7 @@ def text_from(message):
         raise LLMClientError("invalid_message")
     if getattr(message, "refusal", None):
         raise LLMClientError("refusal")
-    if getattr(message, "tool_calls", None) or getattr(message, "function_call", None):
+    if getattr(message, "tool_calls", None) or getattr(message, "function_call", None) is not None:
         raise LLMClientError("tool_calls")
     value = getattr(message, "content", None)
     if value is None:

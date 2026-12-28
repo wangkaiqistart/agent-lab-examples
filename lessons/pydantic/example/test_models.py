@@ -4,7 +4,7 @@ from agent_api import (
     AgentPipeline, ChatRequest, CreateAgentRequest, ToolExecuteResponse,
     ToolExecuteRequest, ChatResponse, AgentListResponse,
 )
-from sessions import CreateSessionRequest, SendMessageRequest
+from sessions import CreateSessionRequest, SendMessageRequest, ToolCallResponse
 
 session = CreateSessionRequest(user_message=" 查看 ", agent_name="demo")
 assert session.user_message == "查看"
@@ -47,6 +47,9 @@ cases = [
     (ToolCall, dict(id="bad", name="ping", arguments={}), ("id",)),
     (ToolResult, dict(call_id=call.id, output=" ", error=" ", duration_ms=1), ()),
     (ToolResult, dict(call_id=call.id, output="ok", duration_ms=-1), ("duration_ms",)),
+    (ToolResult, dict(call_id=call.id, output="ok", duration_ms=True), ("duration_ms",)),
+    (ToolResult, dict(call_id=call.id, output="ok", duration_ms="7"), ("duration_ms",)),
+    (ToolCallResponse, dict(tool_name="list", success=True, duration_ms=True), ("duration_ms",)),
     (ToolResult, dict(call_id=call.id, output="ok", duration_ms=float("inf")), ("duration_ms",)),
     (ToolExecuteResponse, dict(call=call, result=dict(result.model_dump(), call_id="call_ffffffff")), ()),
     (AgentPipeline, dict(steps=[dict(step, depends_on=["missing"])]), ()),

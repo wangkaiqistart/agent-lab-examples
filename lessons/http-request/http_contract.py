@@ -18,7 +18,8 @@ def call_llm_api(prompt, token, transport):
                 raise ValueError("unfinished")
             message = choice["message"]
             answer = message["content"]
-            if message.get("refusal") or message.get("tool_calls"):
+            if (message.get("refusal") or message.get("tool_calls")
+                    or message.get("function_call") is not None):
                 raise ValueError("not a text answer")
         except (ValueError, TypeError, IndexError, KeyError) as exc:
             raise ValueError("invalid response") from exc
@@ -38,6 +39,7 @@ assert call_llm_api("ping", "sample", fake) == "OK"
 for response, error in [((401, ""), RuntimeError), ((200, "{"), ValueError),
                         ((200, '{"choices":[{"message":{"content":"拟查询","refusal":"拒答"},"finish_reason":"stop"}]}'), ValueError),
                         ((200, '{"choices":[{"message":{"content":"拟查询","tool_calls":[{}]},"finish_reason":"stop"}]}'), ValueError),
+                        ((200, '{"choices":[{"message":{"content":"拟查询","function_call":{}},"finish_reason":"stop"}]}'), ValueError),
                         ((200, '{"choices":[]}'), ValueError), ((200, '{}'), ValueError),
                         ((200, '{"choices":[{"message":{"content":"半句"},"finish_reason":"length"}]}'), ValueError)]:
     once = iter([response])

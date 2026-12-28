@@ -2,12 +2,14 @@ import assert from "node:assert/strict"
 
 type Proof = {id: string, step: string, version: number, ok: boolean}
 const steps = ["reproduce", "patch", "verify"]
-const facts: Proof[] = []
 let version = 1
+const facts: Proof[] = [{id: "old", step: "verify", version, ok: true}]
 
 function record(id: string, step: string, ok: boolean) {
   if (facts.some(e => e.id === id)) throw Error("证据编号重复")
+  if (steps[0] !== step) return false
   facts.push({id, step, version, ok})
+  return true
 }
 function complete(step: string, id: string) {
   if (steps[0] !== step) return false
@@ -19,11 +21,12 @@ function complete(step: string, id: string) {
   return true
 }
 
-record("write", "patch", true)
-record("old", "verify", true)
-assert.equal(complete("patch", "write"), false)
+assert.equal(record("early", "patch", true), false)
+assert.equal(complete("patch", "early"), false)
 record("bug", "reproduce", true)
 assert.ok(complete("reproduce", "bug"))
+assert.equal(complete("patch", "early"), false)
+assert.ok(record("write", "patch", true))
 assert.ok(complete("patch", "write"))
 assert.equal(complete("verify", "old"), false)
 assert.equal(complete("verify", "missing"), false)

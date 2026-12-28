@@ -135,6 +135,8 @@ class CallTests(TestCase):
         denied["output"][0]["content"].append({"type": "refusal", "refusal": "拒绝"})
         tool = chat(NORMAL)
         tool["choices"][0]["message"]["tool_calls"] = [{"id": "c1"}]
+        legacy = chat(NORMAL)
+        legacy["choices"][0]["message"]["function_call"] = {}
         empty = responses(NORMAL)
         empty["output"] = []
         for provider, expected in [
@@ -142,6 +144,7 @@ class CallTests(TestCase):
             (FakeOpenAIResponses(responses(NORMAL, status="incomplete")), "incomplete"),
             (FakeOpenAIResponses(denied), "refusal"),
             (FakeDeepSeek(tool), "tool_call"),
+            (FakeDeepSeek(legacy), "tool_call"),
             (FakeOpenAIResponses(empty), "empty"),
             (FakeDeepSeek({"choices": []}), "malformed"),
             (FakeDeepSeek(dict(chat(NORMAL), usage="bad")), "malformed"),
@@ -220,7 +223,7 @@ class CallTests(TestCase):
         for ticket in ("", "  ", None, 10):
             with self.assertRaises(ValueError):
                 route_ticket(provider, ticket)
-        for seconds in (True, "1", None, float("inf")):
+        for seconds in (True, "1", None, 10**400, float("inf")):
             with self.assertRaises(ValueError):
                 route_ticket(provider, TICKET, seconds=seconds)
         for options in (
@@ -240,7 +243,7 @@ class CallTests(TestCase):
                 {"http_status": True},
                 *(
                     {"http_status": 429, "retry_after": bad}
-                    for bad in (None, "2", -1, True, float("nan"), float("inf"))
+                    for bad in (None, "2", -1, True, 10**400, float("nan"), float("inf"))
                 ),
                 dict(reply(NORMAL), usage={"total_tokens": -2}),
                 dict(reply(NORMAL), usage={"total_tokens": False}),

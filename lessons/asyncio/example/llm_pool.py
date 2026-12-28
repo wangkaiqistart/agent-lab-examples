@@ -9,7 +9,10 @@ def wait_seconds(value, now=None):
         return 1
     value = value.strip()
     if value.isascii() and value.isdigit():
-        return int(value)
+        digits = value.lstrip("0") or "0"
+        if len(digits) > 9:
+            raise ValueError("等待秒数超出示例范围")
+        return int(digits)
     when = parsedate_to_datetime(value)
     if when.tzinfo is None:
         raise ValueError("等待日期缺少时区")

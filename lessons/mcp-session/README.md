@@ -25,3 +25,4 @@
 - `example/requirements.txt`
 - `example/README.md`
 - `example/test_host.py`
+- `example/strict_json.py`

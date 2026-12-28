@@ -44,3 +44,37 @@ def test_retry_boundary(mode, attempts, status):
             assert run.events[-1].data["partial_text"] == "你好"
 
     asyncio.run(test())
+
+
+@pytest.mark.parametrize(
+    "delta, reason, extra, partial",
+    [
+        ({"content": "前缀"}, "length", {"finish_reason": "stop"}, "前缀"),
+        ({"content": "前缀"}, "stop", {"delta": {"content": "续写"}}, "前缀"),
+        ({"content": "前缀"}, "stop", {"delta": {"role": "assistant"}}, "前缀"),
+        ({"content": "  "}, "stop", None, "  "),
+        ({"refusal": "拒答"}, "stop", None, ""),
+        ({"content": "文字", "tool_calls": ["查单"]}, "stop", None, ""),
+        ({"content": "文字", "function_call": {"name": "查单"}}, "stop", None, ""),
+    ],
+)
+def test_only_usage_may_follow_the_last_choice(delta, reason, extra, partial):
+    async def test():
+        run = Run()
+
+        async def stream(_):
+            yield {"choices": [{"delta": delta, "finish_reason": reason}]}
+            if extra is not None:
+                yield {"choices": [extra]}
+            yield {"choices": [], "usage": {"total_tokens": 9}}
+
+        start(run, "问", stream)
+        await run.worker
+        assert run.status == "failed"
+        assert run.events[-1].data["partial_text"] == partial
+        assert len([e for e in run.events if e.type == "run.failed"]) == 1
+        assert "".join(
+            e.data["delta"] for e in run.events if e.type == "text.delta"
+        ) == partial
+
+    asyncio.run(test())

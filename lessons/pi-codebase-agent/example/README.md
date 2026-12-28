@@ -14,7 +14,7 @@ npm start
 首次安装依赖需要 npm 软件源。测试和默认演示均不调用远程模型。`npm run build` 使用 TypeScript 做严格类型检查，运行入口由 tsx 加载。
 
 1. 在 `src/scenario.ts` 查看预设的五次回复，第一轮故意提前结束。
-2. 在 `src/agent-runner.ts` 看 pi 如何把 `FINAL_REJECTED` 交回模型。第三轮读三个文件，仍只算一轮。
+2. 在 `src/agent-runner.ts` 看 pi 如何把 `FINAL_REJECTED` 交回模型。第三轮读三个文件，仍只算一轮。把其中两个请求改成相同编号，本轮的三个读取都会被拦下。
 3. 阅读 `src/runtime.ts` 和 `src/pi-tools.ts`，对照 `toolCallId`、读取证据和错误回执。
 4. 读回每次新建的 `run-*/artifacts/login-flow.md`，核对引用和 401 路径。程序只验证所需路径的读写回执，准确性还需人工对照。
 

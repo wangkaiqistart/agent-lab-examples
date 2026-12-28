@@ -34,6 +34,7 @@ for choices, expected in [
     (choice("stop", " "), "empty_text"),
     (choice("stop", "正文", refusal="拒绝"), "refusal"),
     (choice("tool_calls", None, tool_calls=[{}]), "tool_request"),
+    (choice("stop", "拟查询", function_call={}), "tool_request"),
 ]:
     llm.client.chat.completions.create.return_value.choices = choices
     for call in [lambda: llm.chat("问题"), lambda: llm.chat_with_history(history)]:

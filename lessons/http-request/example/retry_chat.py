@@ -24,6 +24,7 @@ def call_llm_api(prompt, api_key, *, transport, sleep=time.sleep):
             except (KeyError, IndexError, TypeError, ValueError) as exc:
                 raise ValueError("响应结构异常") from exc
             if (reason != "stop" or message.get("refusal") or message.get("tool_calls")
+                    or message.get("function_call") is not None
                     or not isinstance(text, str) or not text.strip()):
                 raise ValueError("没有完整文本")
             return text
@@ -48,7 +49,7 @@ if __name__ == "__main__":
     assert run([500] * 3) == (500, [2, 2], 3)
     assert run([429] * 4) == (429, [1, 2, 4], 4)
     assert run([500, 429, 500, 429]) == (429, [2, 1, 2], 4)
-    for extra in ({"refusal": "拒答"}, {"tool_calls": [{"id": "t1"}]}):
+    for extra in ({"refusal": "拒答"}, {"tool_calls": [{"id": "t1"}]}, {"function_call": {}}):
         try:
             run([200], extra)
         except ValueError:

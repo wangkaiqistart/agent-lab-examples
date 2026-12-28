@@ -10,4 +10,4 @@
 1. 为离线模型准备两轮回复。第一轮输出一个 JSON 对象，三个字段 type、name、arguments 分别为 tool_call、get_weather 和 {"city":"北京"}。第二轮只从上轮回执提取天气。普通文本结束，缺少参数或不完整的对象必须失败，禁止把坏请求当文字。
 2. 用 ToolCall 和 ToolResult 保存工具请求和回执，双方共用 tool_call_id。ToolRuntime 按名称选择本地处理函数。get_weather 只返回北京固定样本“晴，27 ℃”。run_python 用 AST 解释最多 64 字符的整数加减乘，限制中间值，拒绝其他表达式，不执行任意代码。未知工具和参数错误各有错误码。
 3. 实现异步 AgentLoop.run，默认最多问模型四轮，每轮只处理一个请求。先保存模型输出，再经 runtime.execute 执行，追加同编号回执后才进入下一轮。verbose 显示开始、增量、消息结束、工具开始和结束、轮次和退出。验证正常时工具执行一次，改动回执影响答案，缺参时执行零次，连续请求时不发出第五次调用。
-4. 可选在线适配器延迟导入 openai。仅 USE_LIVE_MODEL=1 时才读取 DEEPSEEK_API_KEY，模型用 DEEPSEEK_MODEL，示例值 deepseek-v4-flash。向兼容 Chat 接口发送系统说明和文本消息，启用 stream=True 及 extra_body={"thinking":{"type":"disabled"}}。用替身验证只有完整 stop 的文本才交给解析器，拒绝截断和空流。
+4. 可选在线适配器延迟导入 openai。仅 USE_LIVE_MODEL=1 时才读取 DEEPSEEK_API_KEY，模型用 DEEPSEEK_MODEL，示例值 deepseek-v4-flash。向兼容 Chat 接口发送系统说明和文本消息，启用 stream=True 及 extra_body={"thinking":{"type":"disabled"}}。用替身验证只有完整 stop 的文本才交给解析器，拒绝截断、空流、拒答及混有原生工具请求的响应（含旧字段 function_call）。

@@ -2,7 +2,7 @@
 
 在空目录创建本机订单问答工程。使用 Python 3.12、FastAPI、pytest 和 Node.js 24，补齐 requirements.txt、package.json 和运行说明。仅监听 127.0.0.1，不调用外部模型。
 1. 在 model_adapter.py 用异步生成器依次模拟空块、正文“收到”“问题”“：”和用户问题、stop、仅有用量的尾块。先测正文和用量都能取到。events.py 编码 UTF-8 SSE，字段 id、event 与 JSON data 中的 seq、type 一致，data 还含 run_id、schema_version、created_at 和事件数据。心跳只发注释。
-2. run_store.py 每个 Run 一份内存日志，seq 从 0 连续增加，先存再通知。loop.py 只允许一个写者。记录首个非空文本的耗时，保留末尾用量，写入唯一终态。缺 stop 记失败。只在没有正文、结束原因和用量时因超时重试一次。中途失败或取消保留部分文字。
+2. run_store.py 每个 Run 一份内存日志，seq 从 0 连续增加，先存再通知。loop.py 只允许一个写者。记录首个非空文本的耗时，保留末尾用量，写入唯一终态。只接受有正文且以 stop 结束的单候选文本。结束后只收用量。拒答、工具请求、先 length 后 stop 或结束后又发正文都记失败。只在没有正文、结束原因和用量时因超时重试一次。中途失败或取消保留部分文字。
 3. app.py 用 POST /v1/runs 接收 prompt，返回 201 和 run_id。GET /v1/runs/{run_id}/events 从 Last-Event-ID 后订阅，默认 -1。POST /v1/runs/{run_id}/cancel 通知任务退出。重复订阅不再启动任务，断线不自动取消。
 4. browser.ts 用 fetch 增量解码 UTF-8，兼容 LF 与 CRLF。核对任务、序号和事件类型，重复帧跳过，缺号抛错并保留最后成功游标。subscribe 每次只订阅一次，由调用方携带原游标重连。
 5. 在 tests/ 用 python3 -m pytest -q 测空增量、两种超时、取消竞争、重放次数。用 node test_client.ts 逐字节切分中文和粘连事件，验证缺号后能从旧游标补齐。启动 uvicorn 后用 node demo.ts 发送“订单到哪了？”，读完编号 1 断开，再订阅得到 2 到 5，末尾是 run.completed。核对一次创建、两次订阅和完整正文“收到问题：订单到哪了？”。
