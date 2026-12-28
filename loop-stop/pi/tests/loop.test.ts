@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { fauxAssistantMessage as reply, fauxToolCall as call } from '@earendil-works/pi-ai';
 import { analyze } from '../src/agent-runner.js';
 import { paths, Runtime } from '../src/runtime.js';
 import { fingerprint } from '../src/loop-guard.js';
@@ -117,4 +118,31 @@ test('网关的逻辑模型可以完成本地注册', () => {
   const { models, model } = gateway();
   expect(model.id).toBe('agent-default');
   expect(models.getProvider(model.provider)?.id).toBe('local-gateway');
+});
+
+test('不同文件用相同调用号，整轮读取次数为零', async () => {
+  const calls = ['route.ts', 'service.ts'].map((path) => call('read_file', { path }, { id: 'x' }));
+  const result = await analyze({ ...replay([reply(calls), final()]), runtime, limit: 2 });
+  expect(result.reason).toBe('MODEL_ERROR');
+  expect(result.turn).toBe(1);
+  expect(runtime.calls).toHaveLength(0);
+  expect(result.reads).toHaveLength(0);
+});
+
+test('后续轮次重用编号时，只保留第一次成功读取的证据', async () => {
+  const read = (path: string) => action('id-1', 'read_file', { path });
+  const replies = replay([read('route.ts'), read('service.ts')]);
+  const result = await analyze({ ...replies, runtime, limit: 2 });
+  expect(result.reason).toBe('MODEL_ERROR');
+  expect(runtime.calls).toHaveLength(1);
+  expect(result.reads).toEqual(['route.ts']);
+});
+
+test('工具参数碰巧完整也不能执行被截断的请求', async () => {
+  const part = call('read_file', { path: 'route.ts' });
+  const model = replay([reply(part, { stopReason: 'length' }), final()]);
+  const result = await analyze({ ...model, runtime, limit: 2 });
+  expect(result.reason).toBe('MODEL_ERROR');
+  expect(model.inputs).toHaveLength(1);
+  expect(runtime.calls).toHaveLength(0);
 });

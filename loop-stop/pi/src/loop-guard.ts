@@ -1,4 +1,5 @@
 import type { AgentLoopConfig, AgentMessage } from '@earendil-works/pi-agent-core';
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 
 export function fingerprint(name: string, args: unknown) {
   return JSON.stringify([name, args], (_key, value) => {
@@ -19,6 +20,26 @@ export class LoopGuard {
   writes = new Set<string>();
   counts = new Map<string, number>();
   feedback: AgentMessage[] = [];
+
+  // pi 先发布完整的助手消息，再逐个执行工具。提前核对整批，避免第一项已经落地。
+  private readonly ids = new Set<string>();
+
+  checkReply(message: AssistantMessage) {
+    if (message.stopReason === 'aborted') this.reason ??= 'ABORTED';
+    if (message.stopReason === 'error' || message.stopReason === 'length') {
+      this.reason ??= 'MODEL_ERROR';
+    }
+    if (this.reason) return;
+    const calls = message.content.filter((part) => part.type === 'toolCall');
+    if (message.stopReason === 'toolUse' && calls.length === 0) this.reason = 'MODEL_ERROR';
+    for (const { id } of calls) {
+      if (typeof id !== 'string' || !id.trim() || this.ids.has(id)) {
+        this.reason = 'MODEL_ERROR';
+        return;
+      }
+      this.ids.add(id);
+    }
+  }
 
   constructor(
     readonly limit: number,
@@ -43,6 +64,7 @@ export class LoopGuard {
     return {
       beforeToolCall: async ({ toolCall, args }) => {
         if (signal?.aborted) this.reason ??= 'ABORTED';
+        if (this.reason) return { block: true, reason: this.reason };
         const key = fingerprint(toolCall.name, args);
         const count = (this.counts.get(key) ?? 0) + 1;
         this.counts.set(key, count);

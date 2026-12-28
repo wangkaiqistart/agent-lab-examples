@@ -55,9 +55,8 @@ export async function analyze({
         if (part.type === 'text_delta') onDelta?.(part.delta);
         return;
       }
-      if (event.type === 'turn_end' && event.message.role === 'assistant') {
-        if (event.message.stopReason === 'error') guard.reason ??= 'MODEL_ERROR';
-        if (event.message.stopReason === 'aborted') guard.reason ??= 'ABORTED';
+      if (event.type === 'message_end' && event.message.role === 'assistant') {
+        guard.checkReply(event.message);
       }
       trace.push({
         runId,
